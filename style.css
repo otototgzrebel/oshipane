@@ -197,8 +197,8 @@ body.re #hand .dead em{background:var(--fill);color:#fff}
 body.re .bub{width:178px;background:var(--glass);color:#fff;box-shadow:inset 0 0 0 2px var(--mem),0 4px 12px #0006;pointer-events:none}
 body.re .bub b{color:var(--mem)}
 body.re .bub::after{display:none}
-body.re .bub.hot{background:#7a2a1ef0;box-shadow:inset 0 0 0 2px var(--red),0 4px 12px #0006}
-body.re .bub.hot b{color:#ffc1b6}
+body.re .bub.hot{background:#12382cee;box-shadow:inset 0 0 0 2px #f6f8f3b0,0 4px 12px #0006}
+body.re .bub.hot b{color:#fff}
 body.re .bub.hot strong{color:#fff}
 body.re .bub.dim{box-shadow:none;opacity:.72}
 body.re .bub.dim b{color:var(--sub)}
@@ -384,7 +384,7 @@ aside #readers h3{margin-top:0}
 .bub{--ink:#fff;--sub:#b3cfc4;background:#0c2a21cc;color:#fff}.bub i{background:#ffffff33}.bub u{background:#6fd0a6}
 .b1::after{border-left-color:#0c2a21cc}.b2::after{border-bottom-color:#0c2a21cc}.b3::after{border-right-color:#0c2a21cc}
 .bub.mid2{background:#5f420cdd}.b1.mid2::after{border-left-color:#5f420cdd}.b2.mid2::after{border-bottom-color:#5f420cdd}.b3.mid2::after{border-right-color:#5f420cdd}.mid2 u{background:var(--gold)}
-.bub.hot{background:#8a2a1ce0}.b1.hot::after{border-left-color:#8a2a1ce0}.b2.hot::after{border-bottom-color:#8a2a1ce0}.b3.hot::after{border-right-color:#8a2a1ce0}.hot u{background:var(--red)}.bub.hot strong{color:#fff}
+.bub.hot{background:#12382cee;box-shadow:inset 0 0 0 2px #f6f8f3b0,0 4px 12px #0006}.b1.hot::after{border-left-color:#f6f8f3b0}.b2.hot::after{border-bottom-color:#f6f8f3b0}.b3.hot::after{border-right-color:#f6f8f3b0}.hot u{background:var(--red)}.bub.hot strong{color:#fff}
 dialog.home[open]{display:flex;flex-direction:column}.home .bd{flex:1;min-height:0}
 
 #acts>span:empty{display:none!important}
@@ -469,3 +469,6 @@ body.sm .bark b{font-size:36px}body.sm .pop.bark small{font-size:21px}
 .pop.op.bark{max-width:800px}#pop:has(.bark){left:10px;right:10px}body.sm .pop.op.bark{max-width:840px}
 .tight .goal span,.tight .b1>i~*{display:none}
 .note.kinds{margin:0 0 2px;break-inside:avoid}
+#call,.pop.op{transition:opacity .3s}#call.bye,.pop.op.bye{opacity:0}#call:not(.bye){transition:none}
+/* キャラの発声の枠。黒板になじむ緑に白チョークの線。赤は危険の知らせに残す */
+#call .cutin{background:#12382cf2;box-shadow:inset 0 0 0 2px #f6f8f3b0,0 8px 24px #0008}

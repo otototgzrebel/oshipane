@@ -59,15 +59,25 @@ const Sound = (() => {
   const synth = globalThis.speechSynthesis;
   // 端末の中だけで読み上げる日本語の声。なければ使わない(文字を外へ送る声は選ばない)
   const voices = () => synth ? synth.getVoices().filter(v => /^ja/i.test(v.lang) && v.localService) : [];
+  // 読み上げの声は、麻雀の言葉を読み違える(中=なか、和了=わりょう など)。声に渡す前にかなにする。画面の文字は変えない
+  const TILE = { 東: 'トン', 南: 'ナン', 西: 'シャー', 北: 'ペー', 白: 'ハク', 發: 'ハツ', 中: 'チュン' }, SUIT = { 萬: 'マンズ', 筒: 'ピンズ', 索: 'ソーズ' }, NUM = ['', 'イー', 'リャン', 'サン', 'スー', 'ウー', 'ロー', 'チー', 'パー', 'キュー'];
+  const READ = [
+    [/役牌 ?([東南西北白發中])/g, (_, k) => 'ヤクハイの' + TILE[k]], [/三色同順\((\d)(\d)(\d)\)/g, (_, a, b, c) => `サンショク、${NUM[a]}${NUM[b]}${NUM[c]}`], [/一色\(([萬筒索])\)/g, (_, k) => '一色、' + SUIT[k]], [/一気通貫\(([萬筒索])\)/g, (_, k) => 'イッツウ、' + SUIT[k]],
+    [/([1-9])([萬筒索])/g, (_, n, k) => NUM[n] + { 萬: 'マン', 筒: 'ピン', 索: 'ソウ' }[k]], [/[東南西北白發中](?=$|[をはがと、。！])/g, k => TILE[k]],
+    ['混一色', 'ホンイツ'], ['清一色', 'チンイツ'], ['対々和', 'トイトイ'], ['七対子', 'チートイツ'], ['国士無双', 'コクシムソウ'], ['四暗刻', 'スーアンコー'], ['大三元', 'ダイサンゲン'], ['字一色', 'ツーイーソー'], ['緑一色', 'リューイーソー'], ['断么九', 'タンヤオ'], ['立直', 'リーチ'], ['平和', 'ピンフ'],
+    ['役満', 'ヤクマン'], ['満貫', 'マンガン'], ['跳満', 'ハネマン'], ['倍満', 'バイマン'], ['流局', 'リュウキョク'], ['嶺上開花', 'リンシャンカイホウ'], ['海底', 'ハイテイ'], ['河底', 'ホウテイ'], ['槍槓', 'チャンカン'], ['一発', 'イッパツ'],
+    ['和了ろう', 'あがろう'], ['和了', 'あが'], ['鳴', 'な'], ['引く', 'ひく'], ['引け', 'ひけ'], ['押せ', 'おせ'], ['降り', 'おり'], ['突っ張', 'つっぱ'], ['狙', 'ねら'], ['打点', 'だてん'], ['剛腕', 'ごうわん'], ['勇者', 'ゆうしゃ'], ['一打', 'いちだ'], ['牌', 'ハイ'], ['1手', 'いって'], ['4着', 'よんちゃく'], ['手だ', 'てだ'],
+  ];
+  const read = t => READ.reduce((s, [a, b]) => typeof a === 'string' ? s.replaceAll(a, b) : s.replace(a, b), t);
   const PITCH = [1.05, 1.35, 0.7, 0.9];
   function say(text, seat = 0, vol = 1, after = false) { // vol: 小さな声にするとき 1 より下げる。after: いまの声が終わってから言う
     const vs = conf.voice && conf.vol ? voices() : [];
     if (!vs.length) return false;
-    const u = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(read(text));
     u.voice = vs[seat % vs.length]; u.lang = 'ja-JP'; u.pitch = PITCH[seat]; u.rate = 1.15; u.volume = conf.vol * vol;
     if (!after) synth.cancel(); synth.speak(u);
     return true;
   }
   synth?.getVoices(); // 声の一覧は遅れて届くので、先に頼んでおく
-  return { SE, play, say, wake, set(c) { conf = { ...conf, ...c }; if (!conf.voice || !conf.vol) synth?.cancel(); }, hasVoice: () => voices().length > 0 };
+  return { SE, play, say, read, wake, set(c) { conf = { ...conf, ...c }; if (!conf.voice || !conf.vol) synth?.cancel(); }, hasVoice: () => voices().length > 0 };
 })();

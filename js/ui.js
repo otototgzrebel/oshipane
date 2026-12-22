@@ -105,7 +105,9 @@
         const x = 130 + i * 30 + (drew && i === P.hand.length - 1 ? 10 : 0);
         out.push(open ? tile(id, x, 742, '', 30) : tile(null, x, 742, 'back', 30));
       });
-      let x = 770;
+      // 上家の鳴いた牌は、言い切りの帯の上に出るところまで寄せる
+      const end = 180 + P.hand.length * 30, wide = P.melds.reduce((a, m) => a + meldHtml(m, p, 0, 0, 30)[1] + 8, 0);
+      let x = p === 3 ? Math.min(770, Math.max(640, end + wide)) : 770;
       for (const m of P.melds) { const wd = meldHtml(m, p, 0, 0, 30)[1]; x -= wd; out.push(...meldHtml(m, p, x, 742, 30)[0]); x -= 8; }
     }
     return out;
@@ -198,7 +200,28 @@
     const names = P.riichi ? ['リーチ'] : ys.slice(0, 2).map(y => y.label.replace(/\((.)\)$/, ' $1'));
     return `<div class="goal"><b>あなたの狙い</b><strong>${names.length ? names.join('<br>') : 'まず手を進める'}</strong><span>目標 <u>${point(t.han)}${t.han >= 13 ? '' : '〜'}</u></span><span>今の手 ${t.have < 1 ? '役なし' : `約${point(t.have)}`}</span></div>`;
   }
-  const drawPop = () => { $('pop').innerHTML = popHtml(myActs()); $('stage').classList.toggle('cutting', !!$('pop').querySelector('.cut')); clear(); };
+  // 卓の上の文は捨て牌にかかることがあるので、数秒で消す。同じ場面では出し直さず、結論はコーチの欄に残す
+  const STAY = 5000, CALL = 2500, FADE = 300;
+  let popKey = '', faded = '', popTimer = 0;
+  const quiet = () => popKey !== '' && faded === popKey;
+  function fading(h) {
+    if (!h.includes('pop op')) return h;
+    const key = [g.started, g.hand, g.honba, g.retry || 0, g.acts?.length, h].join();
+    if (key !== popKey) {
+      popKey = key; clearTimeout(popTimer);
+      popTimer = setTimeout(() => {
+        if (key !== popKey) return; $('pop').querySelector('.op')?.classList.add('bye');
+        popTimer = setTimeout(() => { if (key !== popKey) return; faded = key; drawPop(); raise(); $('advice').innerHTML = adviceHtml(myActs()); panel.sync(); }, FADE);
+      }, STAY);
+    }
+    return quiet() ? '' : h;
+  }
+  // 発声(リーチ、ポンなど)も、あなたが考えている間に残り続けないように消す。和了の発声は結果の画面まで残す
+  function hush() {
+    $('call').classList.remove('bye'); const s = shout; if (!s || g.phase === 'end' || s.timer) return;
+    s.timer = setTimeout(() => { if (shout !== s) return; $('call').classList.add('bye'); setTimeout(() => { if (shout === s) { shout = null; $('call').innerHTML = ''; } }, FADE); }, CALL);
+  }
+  const drawPop = () => { $('pop').innerHTML = fading(popHtml(myActs())); $('stage').classList.toggle('cutting', !!$('pop').querySelector('.cut')); clear(); };
   // 言い切りの帯が左右の札にかかるときは、札の下のほうの行をたたむ(同じ中身は「狙い」と「相手」の欄にある)
   function clear() {
     const s = $('stage'), b = $('pop').querySelector('.bark'), cards = [...s.querySelectorAll('.goal,.b1')]; s.classList.remove('tight'); for (const e of cards) e.style.visibility = ''; if (!b) return;
@@ -261,7 +284,7 @@
     if (g.phase === 'react' && acts.length > 1 && advice?.a) {
       if (hint() !== 'before') return '';
       if (!shown()) return '<h2>鳴く？ 見送る？</h2><button type="button" id="peek">答えを見る</button>';
-      const o = set.pops ? null : order();
+      const o = set.pops && !quiet() ? null : order();
       return `${o ? `<p class="bk">${o.text}</p>` : ''}<h2>${advice.a.t === 'pass' ? advice.cheap ? '和了を見送る' : '鳴かずに見送る' : LABEL[advice.a.t] + 'する'}${advice.a.use ? advice.a.use.map(mini).join('') : ''}</h2><p>${advice.why}</p>`;
     }
     if (g.phase === 'discard' && g.turn === 0) {
@@ -269,11 +292,11 @@
       if (P.riichi) return '<h2>リーチ中</h2><p>和了牌が出るまで、自動でツモ切りします。</p>';
       if (hint() !== 'before' || !advice) return '<p class="note" style="margin-top:14px">あなたの番です。切った後に講評します。</p>';
       if (!shown()) return `<h2>何を切る？</h2><p>今は${Coach.shName(advice.now)}です。</p><button type="button" id="peek">答えを見る</button>`;
-      const b = advice.best, order = [b, ...(advice.mode === 'fold' ? advice.list.slice().sort((x, y) => x.danger - y.danger) : advice.list).filter(o => o !== b)].slice(0, 5);
-      const max = Math.max(1, ...order.map(o => o.total)), th = advice.threats.length || advice.guard;
-      const o = set.pops ? null : order();
+      const b = advice.best, rows = [b, ...(advice.mode === 'fold' ? advice.list.slice().sort((x, y) => x.danger - y.danger) : advice.list).filter(o => o !== b)].slice(0, 5);
+      const max = Math.max(1, ...rows.map(o => o.total)), th = advice.threats.length || advice.guard;
+      const o = set.pops && !quiet() ? null : order();
       return `${o ? `<p class="bk">${o.text}</p>` : ''}<h2>${mini(b.id)}${advice.mode === 'fold' ? '切りで守る' : advice.riichi ? '切りリーチ' : 'を切る'}</h2><p>${Bark.explain(g, advice)}</p>
-        <ol class="cand">${order.map(o => `<li>${mini(o.id)}<div><b>${o.total}枚</b> ${Coach.shName(o.sh)}${Game.isOpen(P) && o.routes ? !o.routes.length ? '(役なし)' : o.routes[0].sh > o.sh ? `(役まであと${o.routes[0].sh}手)` : '' : ''}${o.sh <= 1 && o.win !== undefined ? ` ・ 和了率の目安 ${Math.round(o.win * 100)}%` : ''}
+        <ol class="cand">${rows.map(o => `<li>${mini(o.id)}<div><b>${o.total}枚</b> ${Coach.shName(o.sh)}${Game.isOpen(P) && o.routes ? !o.routes.length ? '(役なし)' : o.routes[0].sh > o.sh ? `(役まであと${o.routes[0].sh}手)` : '' : ''}${o.sh <= 1 && o.win !== undefined ? ` ・ 和了率の目安 ${Math.round(o.win * 100)}%` : ''}
           <div class="bar"><i style="width:${o.total / max * 100}%"></i></div>
           <small>${o.uke.filter(u => u.n).slice(0, 12).map(u => kname(u.k)).join(' ') || '手が進む牌なし'}${o.uke.length > 12 ? ' ほか' : ''}</small>
           ${th ? `<small class="${dcls(o.danger)}">放銃: ${Coach.dangerName(o.danger)}(${o.why}、約${o.danger}%)</small>` : ''}</div></li>`).join('')}</ol>
@@ -333,9 +356,9 @@
     for (const l of document.querySelectorAll('.sw')) l.hidden = hint() === 'off' && !((g.re || looped()) && l.contains($('stop')));
     $('sim').hidden = hint() === 'off' || (hint() === 'before' && !shown()) || !g.start || g.pl[0].riichi || !advice || acts.length < 2;
     $('grade').innerHTML = lastGrade && hint() !== 'off' ? `<div class="g ${lastGrade.rank}"><b>前の打牌: ${{ best: '最善', good: 'よい一打', miss: 'もっと良い手がありました' }[lastGrade.rank]}</b>${lastGrade.text}</div>` : '';
-    $('call').innerHTML = callHtml();
+    $('call').innerHTML = callHtml(); hush();
     $('hintmode').hidden = !!g.exam || !!g.re || looped();
-    $('mode').textContent = g.fate ? `${fateOf().title}・${g.loop.loops + 1}周目` : `${g.exam ? '級の判定・' : looped() || choosing ? '引き返し中・' : ''}${g.length === 4 ? '東風戦' : '半荘'}${Game.extra(g) ? '(' + Game.stage(g) + ')' : ''}・赤ドラ${g.red ? 'あり' : 'なし'}${g.retry ? `・${tryName(g.retry)}` : ''}${g.mat ? `・待った${g.mat}回` : ''}`;
+    $('mode').textContent = g.fate ? `${fateOf().title}・${g.loop.loops + 1}回目の挑戦` : `${g.exam ? '級の判定・' : looped() || choosing ? '引き返し中・' : ''}${g.length === 4 ? '東風戦' : '半荘'}${Game.extra(g) ? '(' + Game.stage(g) + ')' : ''}・赤ドラ${g.red ? 'あり' : 'なし'}${g.retry ? `・${tryName(g.retry)}` : ''}${g.mat ? `・待った${g.mat}回` : ''}`;
     const undo = $('wait'), u = waitSpot(); undo.hidden = !!g.exam || !!g.won; undo.disabled = !u || costOf(u) > purse(); undo.innerHTML = '待った' + (u ? `<small>−${costOf(u)}pt</small>` : '');
     $('skipCall').setAttribute('aria-pressed', set.skipCall); $('skipWin').setAttribute('aria-pressed', skipWin); $('autoWin').setAttribute('aria-pressed', set.auto);
     $('readers').innerHTML = readersHtml();
@@ -938,19 +961,19 @@
   const allSeen = () => [1, 2, 3].every(q => Memory.knows(g.loop, q).wait);
   function dangerHtml() {
     const l = g.loop, all = allSeen(), ks = [...new Set(g.pl[0].hand.map(kind))], li = [];
-    if (g.phase === 'end') return '<h2>この周は終わった</h2><p>時間の帯から、引き返したい一打を選べます。</p>';
-    if (!l.loops) return '<h2>1周目</h2><p>指導は出ません。まずは自分の読みで打ってください。失敗したら、その記憶を持って好きな一打へ引き返せます。</p>';
+    if (g.phase === 'end') return '<h2>この局は終わった</h2><p>画面の下に並んだ、切った牌を選ぶと、そこから同じ山で打ち直せます。</p>';
+    if (!l.loops) return '<h2>まずは自力で</h2><p>指導は出ません。自分の読みで打ってください。失敗したら、前に切った牌のところまで時間を戻して打ち直せます。そのとき、相手の狙いや当たり牌が見えるようになります。</p>';
     for (const k of ks) { const h = Memory.hits(g, l, k); if (h.length) li.push(`<li class="bad">${mini(plain(k))}<span><b>切ると当たる。</b>${h.map(x => `${NAMES[x.q]}に${x.pt}点`).join('、')}</span></li>`); }
-    for (const k of ks) if (!Memory.hits(g, l, k).length) { const m = Memory.past(l, k)[0]; if (m) li.push(`<li class="old">${mini(plain(k))}<span><b>${all ? '今なら通る。' : 'いずれ当たる牌。'}</b>前の周では${m.turn}巡目までに${NAMES[m.q]}の当たり牌になった</span></li>`); }
-    return `<h2>危ない牌</h2>${li.length ? `<ul class="adv">${li.join('')}</ul>` : `<p>${all ? '手の中に、いま当たる牌はありません。' : '手の中に、記憶にある危険牌はありません。まだ見えていない相手の待ちには注意してください。'}</p>`}`;
+    for (const k of ks) if (!Memory.hits(g, l, k).length) { const m = Memory.past(l, k)[0]; if (m) li.push(`<li class="old">${mini(plain(k))}<span><b>${all ? '今なら通る。' : 'いずれ当たる牌。'}</b>さっきは${m.turn}巡目までに${NAMES[m.q]}の当たり牌になった</span></li>`); }
+    return `<h2>危ない牌</h2>${li.length ? `<ul class="adv">${li.join('')}</ul>` : `<p>${all ? '手の中に、いま当たる牌はありません。' : '手の中に、さっき当たり牌だった牌はありません。まだ見えていない相手の待ちには注意してください。'}</p>`}`;
   }
   function drawsHtml() {
     if (!looped() || g.phase === 'end') return '';
     const d = Memory.nextDraws(g, g.loop); if (!d.length) return '';
-    return `<h3>このあと引く牌の記憶</h3><div class="ds">${d.map((id, i) => `<span class="d">${id === null ? '<span class="unk">?</span>' : mini(id)}${i ? i + 1 + '回先' : '次'}</span>`).join('')}</div><p class="note" style="margin-top:6px">誰かが鳴くと、引く順番がずれます。</p>`;
+    return `<h3>このあと引く牌</h3><div class="ds">${d.map((id, i) => `<span class="d">${id === null ? '<span class="unk">?</span>' : mini(id)}${i ? i + 1 + '回先' : '次'}</span>`).join('')}</div><p class="note" style="margin-top:6px">誰かが鳴くと、引く順番がずれます。</p>`;
   }
-  const depthHtml = () => `<h3>記憶の深さ</h3><ul class="lv">${Memory.STEPS.slice(1).map((x, i) => `<li class="${i < Memory.level(g.loop) ? 'got' : ''}"><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ul>`;
-  const lapsHtml = () => g.loop.tries.length ? `<h3>これまでの周</h3><ul class="lv">${g.loop.tries.map((t, i) => `<li class="got"><b>${i + 1}周目</b><span>${t}</span></li>`).reverse().join('')}</ul>` : '';
+  const depthHtml = () => `<h3>やり直すたびに見えるもの</h3><ul class="lv">${Memory.STEPS.slice(1).map((x, i) => `<li class="${i < Memory.level(g.loop) ? 'got' : ''}"><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ul>`;
+  const lapsHtml = () => g.loop.tries.length ? `<h3>これまでの結果</h3><ul class="lv">${g.loop.tries.map((t, i) => `<li class="got"><b>${i + 1}回目</b><span>${t}</span></li>`).reverse().join('')}</ul>` : '';
   const SPOT = { pass: '見送り', pon: 'ポン', chi: 'チー', minkan: 'カン', ankan: 'カン', kakan: 'カン', riichi: 'リーチ', kyuushu: '九種' };
   function renderLoop() {
     const on = re() && !!g.loop && g.started && g.phase !== 'over', n = g.spots?.length;
@@ -961,13 +984,13 @@
     if (!on) return;
     $('points').innerHTML = `<span>残り</span><b>${purse()}</b>pt`;
     $('p-time').classList.toggle('pick', choosing);
-    $('timehead').innerHTML = `<span>${!n ? '切った牌がここに並びます。どの一打にも、ポイントを払えば引き返せます。' : choosing ? '引き返したい一打を選んでください。遡るほど高くなります。' : 'どの一打にも引き返せます。牌の下の数字が、いま引き返すと失うポイントです。'}</span>`;
+    $('timehead').innerHTML = `<span>${!n ? '切った牌がここに並びます。ポイントを払うと、選んだ一打の前まで時間を戻せます。' : choosing ? 'やり直したい一打を選んでください。前に戻るほど、ポイントが多く要ります。' : '選んだ一打の前まで時間を戻せます。牌の下の数字は、使うポイントです。'}</span>`;
     const ok = canBack(), pt = purse();
     patch($('line'), [...g.spots.map((s, i) => { const c = costOf(s); return `<button type="button" data-i="${i}" ${ok && c <= pt ? '' : 'disabled'} aria-label="${s.turn}巡目へ引き返す。${c}ポイント">${SPOT[s.t] || s.turn + '巡'}${mini(s.id)}<small>−${c}</small></button>`; }), `<span class="here">${g.phase === 'end' ? '終局' : 'いま'}</span>`]);
   }
 
   // 局面 x で id を切る手と、別の打牌を最大3つ並べる
-  function compare(x, id, when = '前の周で') {
+  function compare(x, id, when = 'さっき') {
     const l = g.loop, all = allSeen(), list = Coach.analyze(x, 0).list, me = list.find(o => o.k === kind(id)), hit = o => Memory.hits(x, l, o.k);
     // 待ちを知っている相手は記憶で確定、知らない相手が攻めているときは見えている牌からの目安
     const risk = o => { const h = hit(o), m = Memory.past(l, o.k)[0]; return h.length ? `放銃確定 ${h.map(y => `${NAMES[y.q]}に${y.pt}点`).join('、')}` : all ? '今は当たらない' : m ? `${when}${NAMES[m.q]}の当たり牌` : o.danger ? `放銃率 約${o.danger}%` : ''; };
@@ -986,7 +1009,7 @@
     g.loop.again = null; Store.saveGame(g);
     const c = cut ? compare(g, a.id) : null, tag = t => `<span>${t}</span>`;
     const back = () => { close(); picking = false; sel = null; render(); };
-    open(`<h2>ちょっとまて！</h2><p class="say">${cut ? About.re.again : About.re.againCall}</p><p>前の周は、ここで${cut ? `${mini(a.id)}${a.t === 'riichi' ? 'を切ってリーチした' : 'を切った'}` : `「${LABEL[a.t]}」を選んだ`}。結果: ${o.was}</p>
+    open(`<h2>ちょっとまて！</h2><p class="say">${cut ? About.re.again : About.re.againCall}</p><p>さっきは、ここで${cut ? `${mini(a.id)}${a.t === 'riichi' ? 'を切ってリーチした' : 'を切った'}` : `「${LABEL[a.t]}」を選んだ`}。結果: ${o.was}</p>
       <p class="tags">${c ? tag(`受け入れ ${c.me.total}枚`) + (c.risk(c.me) ? tag(c.risk(c.me)) : '') : ''}${tag(`引き返した代償 −${o.cost}pt`)}</p>${c?.other.length ? `<h3>比べてみる別の打牌</h3><ul class="adv">${c.html}</ul>` : ''}
       <div class="row"><button class="go" id="redo" type="button">考え直す</button><button id="force" type="button">${cut ? 'このまま切る' : 'このまま進む'}</button></div>`, back, 'wait');
     Sound.play('stop'); Sound.say('ちょっと待て！', 0);
@@ -998,9 +1021,9 @@
   // 局の結果に付ける「引き返す」。自分が和了った局には出さない(運命の一局は、和了っても目標に届かなければ出す)
   const canRe = () => !g.exam && !g.won && g.spots?.length > 0 && (!!g.fate || !g.result.wins?.some(w => w.p === 0));
   const least = () => costOf(g.spots.at(-1));
-  const backNote = () => !canRe() ? '' : `<p class="gain"><b>${g.loop.loops < 4 ? '引き返すと見えるもの' : '記憶はもう最大です'}</b><br>${Memory.STEPS[Math.min(4, g.loop.loops + 1)][1]}<br>残り${purse()}pt。${least() > purse() ? `あと${least() - purse()}pt足りません。` : g.re || g.redone ? '' : 'やり直した対局は、級と平均順位に数えません。'}</p>`;
-  const backBtns = () => !canRe() ? '' : `<button id="just" type="button" class="rew" ${least() > purse() ? 'disabled' : ''}>引き返す −${least()}pt</button>`;
-  const farBtn = () => !canRe() || g.spots.length < 2 ? '' : opt('far', 'もっと前から選ぶ', '切った牌の並びから、引き返す一打を選びます', least() > purse() ? 'disabled' : '');
+  const backNote = () => !canRe() ? '' : `<p class="gain"><b>${least() > purse() ? 'この局のやり直しには、ポイントが足りません' : 'この局、やり直せるぞ！'}</b><br>${least() > purse() ? `直前の一打からやり直すのに${least()}pt要ります。この対局の残りは${purse()}ptです。` : `前に切った牌のところまで時間を戻し、同じ山で打ち直せます。<br>今度は、${Memory.STEPS[Math.min(4, g.loop.loops + 1)][1].replace(/見える$/, '見えます')}。<br>使うポイント ${least()}pt〜(この対局の残り ${purse()}pt)${g.re || g.redone ? '' : '<br>やり直した対局は、級や平均順位に入りません。'}`}</p>`;
+  const backBtns = () => !canRe() ? '' : `<button id="just" type="button" class="rew" ${least() > purse() ? 'disabled' : ''}>直前の一打からやり直す −${least()}pt</button>`;
+  const farBtn = () => !canRe() || g.spots.length < 2 ? '' : opt('far', 'もっと前からやり直す', '切った牌の並びから、やり直す一打を選びます', least() > purse() ? 'disabled' : '');
   const view = () => { looking = true; close(); render(); }; // 結果を閉じて卓を見る。操作の帯から結果に戻れる
   const LOOK = '<button id="look" type="button">卓を見る</button>';
   function bindBack() {
@@ -1031,7 +1054,7 @@
     Store.saveGame(g); render();
     const go = () => { close(); tick(); };
     open(`<h2>${f.title}</h2><section class="pg split"><p class="say">${f.intro}</p><p class="gain"><b>目標: ${f.want}</b>${f.level ? `<br>難しさ ${'★'.repeat(f.level)}${'☆'.repeat(3 - f.level)}` : ''}</p><p class="col">ふつうに打つと、目標に届かない運命です。</p>
-      <p>この局だけは、専用の${Purse.FATE}ポイントで引き返せます。尽きたら運命が確定します。成績には数えません。</p>
+      <p>この局だけは、専用の${Purse.FATE}ポイントを使って、前に切った牌のところから打ち直せます。尽きたら運命が確定します。成績には数えません。</p>
       <p class="note">牌山は、公平に切った山の中から、突破口のあるものを選びました。対局中に山を操作することはありません。</p></section>
       <div class="row"><button class="go" id="gofate" type="button">この局に挑む</button></div>`, go);
     $('gofate').onclick = go;
@@ -1045,7 +1068,7 @@
       ${w ? saidHtml([w.p, w.from]) : ''}<div class="col"><p>あなたは ${g.scores[0]}点(${sign(r.delta[0])})で <b>${rank}着</b>。目標は「${fateOf().want}」です。</p></div>
       ${g.won ? `<p>${g.loop.loops ? `${g.loop.loops}回引き返して、${Purse.FATE - g.purse}ポイントを失いました。残りは${g.purse}ptです。` : '一度も引き返さずに切り抜けました。お見事です。次の運命にも挑んでみてください。'}</p>` : w && w.from !== 0 && w.p !== 0 ? '<p>自分が放銃しなくても、ほかの人の和了で届かなくなります。もっと前から流れを変える必要がありそうです。</p>' : ''}
       ${!g.won && f?.again ? `<p class="taunt">${About.re.taunt}</p>` : ''}${backNote()}`, 'split')}${!g.won && shot ? pg('放銃解剖', cardHtml(shot, looped() ? guideHtml() : '')) : ''}
-      ${pg('ほかの道', `<div class="opts">${lost ? '' : farBtn()}${g.won ? '' : next}${opt('fagain', '記憶を消して最初から', '同じ局に、1周目から挑み直します')}${opt('fend', 'この局を終える', '題名の画面に戻ります')}</div>`)}
+      ${pg('ほかの道', `<div class="opts">${lost ? '' : farBtn()}${g.won ? '' : next}${opt('fagain', '何も見えない状態で最初から', '同じ局に、1回目から挑み直します')}${opt('fend', 'この局を終える', '題名の画面に戻ります')}</div>`)}
       <div class="row">${g.won ? '<button id="fnext" type="button" class="go">別の運命に挑む</button><button id="share" type="button">Xに投稿</button>' : lost ? '' : backBtns()}${LOOK}</div>`, view, g.won ? 'won' : '');
     bindBack();
     if ($('share')) $('share').onclick = () => showShare(showFate, { title: fateOf().title, want: fateOf().want, loops: g.loop.loops });
@@ -1055,10 +1078,10 @@
   function showRe(go, label) {
     showTitle(() => {
       open(`<h2>${About.re.title}の遊び方</h2>
-        <h3>引き返す</h3><p>切った牌が画面の下に並びます。選ぶと、その一打の直前へ引き返します。牌山は同じなので、同じ打ち方なら同じ結果、違う打ち方なら違う未来になります。</p>
-        <h3>代償</h3><p>引き返すたびにポイントを失います。1巡前なら${Purse.price(1)}、5巡前なら${Purse.price(5)}、10巡前なら${Purse.price(10)}。1対局で使えるのは${Purse.LIMIT}ptまでです。次の対局では、また${Purse.LIMIT}ptから始まります。</p>
-        <h3>記憶</h3><p>引き返すたびに、相手の狙い、当たり牌、手牌の順に見えてきます。相手は記憶を持たず、自分の手と場に見えている牌だけで考えています。</p>
-        <h3>成績</h3><p>引き返した局の結果は、そのまま持ち点に反映します。引き返した対局は、級と平均順位に数えません。</p>
+        <h3>引き返す(時間を戻してやり直す)</h3><p>切った牌が画面の下に並びます。選ぶと、その一打の直前まで時間が戻ります。牌山は同じなので、同じ打ち方なら同じ結果、違う打ち方なら違う未来になります。</p>
+        <h3>使うポイント</h3><p>やり直すたびにポイントを使います。1巡前なら${Purse.price(1)}、5巡前なら${Purse.price(5)}、10巡前なら${Purse.price(10)}。1対局で使えるのは${Purse.LIMIT}ptまでです。次の対局では、また${Purse.LIMIT}ptから始まります。</p>
+        <h3>見えるもの</h3><p>やり直すたびに、相手の狙い、当たり牌、手牌の順に見えてきます。相手はやり直したことを知らず、自分の手と場に見えている牌だけで考えています。</p>
+        <h3>成績</h3><p>やり直した局の結果が、そのまま持ち点になります。やり直した対局は、級と平均順位に入りません。</p>
         <div class="row"><button class="go" id="rego" type="button">${label}</button></div>`, go);
       $('rego').onclick = go; $('rego').focus({ preventScroll: true });
     }, '遊び方へ', About.re);
