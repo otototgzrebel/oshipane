@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おしパネ</title>
+<meta name="description" content="雀○・ホ○じゃん・一番○等の雪辱を晴らす1人用リーチ麻雀『おしパネ』。指導打ち麻雀。データ指導とループでランク上位を目指し、「もう推しに親っパネを振り込ませない」。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yomogi&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>おしパネ</h1>
+  <p id="mode"></p>
+  <div id="points" aria-live="polite"></div>
+  <button id="mute" type="button" aria-label="音"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+  <button id="menu" type="button">メニュー</button>
+</header>
+<section id="fit" aria-label="卓"><div id="stage">
+      <div id="bubs"></div>
+      <div class="seat s0"></div><div class="seat s1"></div><div class="seat s2"></div><div class="seat s3"></div>
+      <div id="center"></div>
+      <div id="call" aria-live="polite"></div>
+      <div id="goal"></div>
+      <div id="hand"></div>
+      <div id="pop"></div>
+      <div id="notice" aria-live="polite"></div>
+    </div></section>
+<div id="acts"></div>
+<aside id="panel" aria-label="コーチ">
+  <div class="tabs" role="group" aria-label="見る内容"></div>
+  <div class="bd">
+    <div class="pg" data-tab="一手" id="p-now"><div id="grade"></div><div id="advice"></div><button type="button" id="sim" hidden>シミュレーションで比べる</button></div>
+    <div class="pg" data-tab="記憶" id="p-mem"><div id="mem"></div></div>
+    <div class="pg" data-tab="表示" id="p-opt">
+      <div id="hintmode" role="group" aria-label="指導のタイミング">
+        <button type="button" data-h="before">切る前</button><button type="button" data-h="after">切った後</button><button type="button" data-h="off">なし</button>
+      </div>
+      <label class="sw"><input type="checkbox" id="teach"><span>上達に合わせて自動で減らす</span></label>
+      <label class="sw"><input type="checkbox" id="mark"><span>おすすめの牌<small></small></span></label>
+      <label class="sw"><input type="checkbox" id="dan"><span>危ない牌の印<small></small></span></label>
+      <label class="sw"><input type="checkbox" id="bub"><span>相手の読み<small></small></span></label>
+      <label class="sw"><input type="checkbox" id="anal"><span>狙う役と点数<small></small></span></label>
+      <label class="sw"><input type="checkbox" id="pops"><span>牌ごとの解説<small></small></span></label>
+      <label class="sw"><input type="checkbox" id="phase"><span>序盤・中盤・終盤の方針</span></label>
+      <label class="sw"><input type="checkbox" id="stop"><span id="stopt">悪い打牌に「ちょっとまて！」</span></label>
+    </div>
+  </div>
+  <div class="pgr"></div>
+</aside>
+<aside id="side" aria-label="読みと狙い">
+  <div class="tabs" role="group" aria-label="見る内容"></div>
+  <div class="bd">
+    <div class="pg" data-tab="狙い" id="p-aim"><div id="flow"></div><div id="aim"></div></div>
+    <div class="pg" data-tab="危険" id="p-risk"><div id="risk"></div></div>
+    <div class="pg" data-tab="相手" id="p-read"><div id="readers"></div></div>
+    <div class="pg" data-tab="時間" id="p-time"><div id="timehead"></div><div id="line"></div></div>
+  </div>
+  <div class="pgr"></div>
+</aside>
+<div id="skips">
+  <button type="button" id="wait">待った</button>
+  <button type="button" id="skipCall" aria-pressed="false">鳴き<wbr>スキップ</button>
+  <button type="button" id="skipWin" aria-pressed="false">和了<wbr>スキップ</button>
+  <button type="button" id="autoWin" aria-pressed="false">自動で<wbr>和了</button>
+</div>
+</main>
+<dialog id="dlg"></dialog>
+<script src="js/book.js"></script>
+<script src="js/lesson.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/game.js"></script>
+<script src="js/rank.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/lab.js"></script>
+<script src="js/aim.js"></script>
+<script src="js/phase.js"></script>
+<script src="js/read.js"></script>
+<script src="js/nag.js"></script>
+<script src="js/judge.js"></script>
+<script src="js/store.js"></script>
+<script src="js/about.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/share.js"></script>
+<script src="js/memory.js"></script>
+<script src="js/fates.js"></script>
+<script src="js/fates-make.js"></script>
+<script src="js/fates-pool.js"></script>
+<script src="js/purse.js"></script>
+<script src="js/cast.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
