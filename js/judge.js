@@ -20,11 +20,51 @@ const Judge = (() => {
     yaku: ['鳴き仕掛け型', '半分以上の局で鳴いています。役と打点の見通しが立った鳴きかを見直すと伸びます。'],
     novice: ['無鉄砲型', 'リーチを受けても危ない牌を切っています。押すなら、見合う手かどうかを先に考えましょう。'],
   };
+  // ---- 門前の手の作り方 ----
+  // 局の終わりに、門前でテンパイかあと1手まで来ていた手を見て、付きそうな手役の傾向を数える。和了だけで数えるより、少ない局数で分かる
+  const LUCK = /立直|一発|門前清自摸和|ドラ|海底|河底|嶺上|槍槓/, HARD = /三色|一気通貫|一盃口|二盃口|全帯么/;
+  const GROUPS = { hei: ys => ys.some(y => y[0] === '平和'), kata: ys => ys.some(y => HARD.test(y[0])), tan: ys => ys.some(y => y[0] === '断么九'), waza: ys => ys.reduce((s, y) => s + y[1], 0) >= 3 };
+  function shape(g, p) {
+    const P = g.pl[p], won = g.result?.wins?.find(w => w.p === p), out = { hei: 0, kata: 0, tan: 0, waza: 0 }; let all = 0;
+    if (G.isOpen(P)) return null;
+    const add = (r, n) => { const ys = r.yaku.filter(y => !LUCK.test(y[0])); all += n; for (const k in GROUPS) if (r.yakuman ? k === 'waza' : GROUPS[k](ys)) out[k] += n; };
+    if (won) add(won.r, 1);
+    else {
+      const hand = P.hand.slice(), nm = P.melds.length; if (hand.length % 3 === 2) return null;
+      const c = R.count(hand), sh = R.shanten(c, nm); if (sh > 1) return null;
+      const seen = c.slice(); for (const Q of g.pl) { for (const d of Q.river) if (!d.called) seen[kind(d.id)]++; for (const m of Q.melds) for (const i of m.tiles) seen[kind(i)]++; }
+      const ready = (H, c, w) => { for (const k of R.waits(c, nm)) { const n = Math.max(0, 4 - seen[k]); if (!n) continue; const id = k * 4 + 1, r = G.score(g, p, [...H, id], id, false, { chankan: false, rinshan: false, first: false, last: false, hideUra: true, riichi: 1, ippatsu: false }); if (r) add(r, n * w); } };
+      if (sh === 0) ready(hand, c, 1);
+      else for (let j = 0; j < 34; j++) {
+        const n = Math.max(0, 4 - seen[j]); if (!n || c[j] >= 4) continue; c[j]++;
+        if (R.shanten(c, nm) === 0) { let best = null; for (const id of new Map([...hand, j * 4 + 1].map(i => [kind(i), i])).values()) { const k = kind(id); c[k]--; if (R.shanten(c, nm) === 0) { const w = R.waits(c, nm).reduce((s, x) => s + Math.max(0, 4 - seen[x]), 0); if (w && (!best || w > best.w)) best = { w, id, c: c.slice() }; } c[k]++; } if (best) { const H = [...hand, j * 4 + 1]; H.splice(H.indexOf(best.id), 1); ready(H, best.c, n / best.w); } }
+        c[j]--;
+      }
+    }
+    if (!all) return null; for (const k in out) out[k] /= all; return out;
+  }
+  function addShape(o, s) { const t = o.shape ??= { n: 0, hei: 0, kata: 0, tan: 0, waza: 0 }; t.n++; for (const k in s) t[k] += s[k]; }
   const newObs = () => ({ h: 0, call: 0, ri: 0, win: 0, pts: 0, deal: 0, threat: 0, safe: 0, yaku: {} });
-  const sum = list => list.reduce((a, o) => { for (const k in o) if (k !== 'yaku') a[k] += o[k]; return a; }, newObs());
+  const sum = list => list.reduce((a, o) => { for (const k in o) if (k !== 'yaku' && k !== 'shape') a[k] += o[k]; if (o.shape) { const t = a.shape ??= { n: 0, hei: 0, kata: 0, tan: 0, waza: 0 }; for (const k in t) t[k] += o.shape[k]; } return a; }, newObs());
+  // 門前勝負型の中の分け方。[ふつうの割合, 33手ぶん見たときのばらつき](tools/types.js。1局面ごとに、付きそうな手役を待ちの枚数で重みづけした割合)
+  const HABIT = { hei: [0.18, 0.064], kata: [0.075, 0.044], tan: [0.17, 0.063], waza: [0.055, 0.04] }, NEED = 10;
+  const CLOSED = {
+    hei: ['門前・正統派', '平和とリーチを軸に、両面を残してまっすぐ進む打ち方です。', '平和'],
+    kata: ['門前・手役派', '三色や一気通貫、一盃口を組み込んで、門前の打点を上げる打ち方です。形を決めすぎて、受け入れを狭めていないかがカギです。', '三色・一気通貫・一盃口'],
+    tan: ['門前・タンヤオ派', '1・9・字牌を早めに払い、タンヤオを絡めて打点と速さを両立させる打ち方です。', 'タンヤオ'],
+    waza: ['門前・大技派', '役をいくつも重ねたり染めたりして、一撃の大きさを狙う打ち方です。遠回りした手で押しすぎないかがカギです。', '手役だけで3翻以上'],
+  };
+  // 偏りがはっきりした手役を選ぶ。はっきりしなければ、リーチ中心の正統派とみる
+  function closed(s) {
+    if (!s || s.n < NEED) return { key: 'big', name: '門前勝負型', text: `ほとんど鳴かず、リーチで高い手を狙います。${s?.n ? `狙う役の傾向は、門前で進んだ手があと${NEED - s.n}局ぶん集まると出ます。` : ''}` };
+    const z = {}; for (const k in HABIT) z[k] = (s[k] / s.n - HABIT[k][0]) / (HABIT[k][1] * Math.sqrt(33 / s.n));
+    const k = z.waza >= 1 && z.waza >= z.kata * 0.8 && z.waza >= z.tan ? 'waza' : z.tan >= 1 && z.tan >= z.kata ? 'tan' : z.kata >= 1 ? 'kata' : 'hei', [name, text, what] = CLOSED[k], pc = x => Math.round(x * 100);
+    return { key: 'big', sub: k, name, text: `${text}${k === 'hei' && z.hei < 0.5 ? 'ほかの役への目立った偏りはありません。' : `門前で進んだ${s.n}局の手に${what}が付く割合は、約${pc(s[k] / s.n)}%です(ふつうは約${pc(HABIT[k][0])}%)。`}` };
+  }
   function type(o) {
     const f = [o.call / o.h, o.ri / o.h, o.threat >= 5 ? o.safe / o.threat : null], sd = [0.12, 0.09, 0.08];
     const best = Object.keys(MEAN).map(k => [k, MEAN[k].reduce((a, m, i) => a + (f[i] === null ? 0 : ((f[i] - m) / sd[i]) ** 2), 0)]).sort((a, b) => a[1] - b[1])[0][0];
+    if (best === 'big') return closed(o.shape);
     return { key: best, name: TYPES[best][0], text: TYPES[best][1] };
   }
   const FAULTS = {
@@ -137,6 +177,6 @@ ${paceLine(g.times || [])}
 【棋譜】
 ${g.book.join('\n\n')}`;
   }
-  return { pace, AWAY, newObs, sum, type, faults, result, level, handText, prompt, TYPES, MEAN };
+  return { pace, AWAY, shape, addShape, closed, newObs, sum, type, faults, result, level, handText, prompt, TYPES, MEAN };
 })();
 if (typeof module !== 'undefined') module.exports = Judge;

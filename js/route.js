@@ -15,6 +15,9 @@ const Route = (() => {
     // いちばん速い一打から外れるのに要る、値打ちの差(倍)。同じ手数、門前で1手戻る、鳴いた手の同じ手数、鳴いた手で1手戻る(tools/route.js で決めた)
     // 戻ってよいのは、鳴いた手では「速いほうに役がない」ときだけ。役があるのに戻ると平均約700点の損だった(tools/back.js)
     same: 1.2, back: 2.5, sameOpen: 1.02, backOpen: 1.02,
+    cap: 1, // 降りる場面でも、放銃率がこの%以下の牌の中からは、手がいちばん進む牌を選ぶ
+    // 回し打ちにする手数と巡目(何巡目まで)、ベタオリとの差の平均(点)。リーチを受けた場面を同じ山で打ち比べた(tools/around.js)。これより遠い、遅い場面は差がないか損
+    turn: { 1: [12, 440], 2: [9, 140], 3: [6, 190] },
     hold: [6, 1, 0.5], // 降りるとき、放銃率の差がこの%以内なら手を崩さない牌を選ぶ。[テンパイ, あと1手, それより遠い]
     take: 1.4, leave: 0.8, // 速さだけの判断を、鳴くほう・見送るほうに変えるのに要る差
     big: 7700, huge: 11000, line: 0, // 攻められていても押す道の、最低の点数と、期待収支の線(tools/push.js で決めた)
@@ -157,6 +160,8 @@ const Route = (() => {
     if (r.mode !== 'fold') return r;
     const b = r.best, low = r.list.reduce((m, o) => Math.min(m, o.sh), 9), gap = set.hold[Math.min(2, Math.max(0, low))];
     const near = r.list.filter(o => o.sh < b.sh && o.danger <= b.danger + (o.sh === low ? gap : set.hold[2])).sort((x, y) => x.sh - y.sh || x.danger - y.danger)[0];
+    const safe = near?.sh === 0 || r.guard || r.duty ? [] : r.list.filter(o => o.danger <= (r.now <= 3 ? set.cap : 0)).sort((x, y) => x.sh - y.sh || y.eff - x.eff || x.danger - y.danger);
+    if (safe.length) { if (safe[0] !== b) { r.best = safe[0]; if (safe[0].danger > b.danger + 0.05) r.held = b; } return r; }
     if (!near || (near.sh === 0 && (!near.total || near.noYaku || !near.points))) return r;
     r.best = near; r.held = b; if (near.sh === 0) r.mode = 'push'; // テンパイを保つのは、降りるのではなく押し
     return r;
@@ -259,6 +264,11 @@ const Route = (() => {
     if (G.isOpen(g.pl[0]) && x.sh > r.best.sh) return `狙いは${x.label}。形だけなら${r.best.sh ? `あと${r.best.sh}手` : 'テンパイ'}でも、役を付けるにはあと${x.sh}手です。`;
     return `狙いは${x.label}。`;
   }
-  return { label, aims, follow, grade, reason, set, weigh, call, defs, routes, scene, refine, DUTY, dare, worthOf, chance, points, alive, breaks, lone };
+  // 回し打ちの場面か。リーチを受けていて、安全な牌が切れて、まだ追いつく見込みがある
+  function around(g, p, r) {
+    const w = set.turn[r.now], t = g.pl[p].river.length + 1;
+    return r.mode === 'fold' && !r.duty && !r.guard && w && t <= w[0] && r.best.danger <= 3 && r.threats.some(x => x.riichi) ? { gain: w[1] } : null;
+  }
+  return { around, label, aims, follow, grade, reason, set, weigh, call, defs, routes, scene, refine, DUTY, dare, worthOf, chance, points, alive, breaks, lone };
 })();
 if (typeof module !== 'undefined') module.exports = Route;

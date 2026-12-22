@@ -12,7 +12,7 @@ const Bark = (() => {
 
   // あなたへの助言に使う分析。CPUの判断(Coach.analyze)に、終盤で遠い手なら守る、役に向かう一打を選ぶ、を足す
   function analyze(g, p = 0) {
-    const r = T.refine(g, p, guard(g, p, C.analyze(g, p))); r.aim = T.follow(g, r); return r;
+    const r = T.refine(g, p, guard(g, p, C.analyze(g, p))); r.around = T.around(g, p, r); r.aim = T.follow(g, r); return r;
   }
   function guard(g, p, r) {
     const t = F.turnOf(g, p);
@@ -38,7 +38,8 @@ const Bark = (() => {
   // ツモで和了れるとき、見送ったほうがよい安さなら点数を返す
   function cheapTsumo(g, p = 0) { const s = G.score(g, p, g.pl[p].hand, g.drawn, true); return s && C.cheap(g, p, s) ? s.total : 0; }
 
-  const explain = (g, r) => r.guard ? `${C.shName(r.now)}で、あなたの番は残り約${Math.floor(G.left(g) / 4)}回です。手を崩してよいので、${kname(r.best.k)}のような通りやすい牌から切ります(放銃率の目安 約${r.best.danger}%)。` : r.held && r.mode === 'fold' ? C.explain(g, r).replace('で、いちばん安全です(', `です。いちばん安全な${kname(r.held.k)}との差が小さいので、手を崩さずに切れます(`) : (r.held && r.mode === 'push' ? `いちばん安全なのは${kname(r.held.k)}ですが、差は${Math.max(0.1, Math.round((r.best.danger - r.held.danger) * 10) / 10)}%です。テンパイを崩すほどではありません。` : '') + T.reason(g, r) + C.explain(g, r);
+  const explain = (g, r) => { const s = basic(g, r); return r.around ? s.replace('無理をせず降りる場面です。', '安全な牌だけを切りながら、手を残す場面です。') : s; };
+  const basic = (g, r) => r.guard ? `${C.shName(r.now)}で、あなたの番は残り約${Math.floor(G.left(g) / 4)}回です。手を崩してよいので、${kname(r.best.k)}のような通りやすい牌から切ります(放銃率の目安 約${r.best.danger}%)。` : r.held && r.mode === 'fold' ? C.explain(g, r).replace('で、いちばん安全です(', `です。いちばん安全な${kname(r.held.k)}との差が小さいので、手を崩さずに切れます(`) : (r.held && r.mode === 'push' ? `いちばん安全なのは${kname(r.held.k)}ですが、差は${Math.max(0.1, Math.round((r.best.danger - r.held.danger) * 10) / 10)}%です。テンパイを崩すほどではありません。` : '') + T.reason(g, r) + C.explain(g, r);
 
   const pct = v => v < 0.01 ? '1%未満' : `約${Math.round(v * 100)}%`;
   // 上との差。「トップと20400点差」
@@ -78,6 +79,7 @@ const Bark = (() => {
       return d.me === 3 ? say('duty4', '4着だ。降りるな、押せ！', `${at}の4着に、失う順位はない。${d.up ? `${n}で、和了れば順位が上がる。` : `いま${n}。`}${gain}`) : say('duty' + (d.me + 1), d.up ? '和了れば順位が上がる。押せ！' : 'テンパイだ。降りるな、押せ！', `${at}の${d.me + 1}着で、上と${d.gap}点差。${n}。${gain}`);
     }
     if (r.brave) { const x = r.brave.x, big = x.pt >= 32000; return say(big ? 'yakuman' : 'bigpush', big ? '役満だ。突っ張れ！' : '高い手だ。引くな、押せ！', `${T.label(x.name)}まであと${x.sh}手、約${Math.round(x.pt / 100) * 100}点。和了の見込みは${pct(r.brave.win)}、放銃率は${b.danger < 1 ? '1%未満' : `約${Math.round(b.danger)}%`}。見合う勝負だ。`); }
+    if (r.around) return say('around' + sh, '回し打ちだ。安全に手を残せ！', `${t}巡目で${C.shName(sh)}、まだ間に合う。${kname(b.k)}なら${b.danger < 1 ? 'ほぼ通る' : `放銃率は約${Math.round(b.danger)}%`}。安全な牌がなくなったら降りろ。打ち比べでは、ベタオリより平均${r.around.gain}点得。`);
     if (r.mode === 'fold') {
       const o = F.odds(t, sh, r.threats.some(x => x.riichi)), win = o ? pct(o.win / 100) : top.win !== undefined ? pct(top.win) : '', safe = b.danger < 1 ? 'ほぼ通る' : `放銃率は約${Math.round(b.danger)}%`;
       const why = `${t}巡目で${C.shName(sh)}${win ? `、和了の見込みは${win}` : ''}${sh >= 2 ? '' : 'で、損に見合わない'}。${kname(b.k)}なら${safe}。`;

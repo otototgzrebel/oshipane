@@ -36,7 +36,7 @@ const Read = (() => {
     const lines = C.lines(g, q, seen), suji = [], wall = [], outer = [], rates = [];
     for (let k = 0; k < 34; k++) {
       const r = C.rate(g, q, k, seen, lines.length);
-      rates.push({ k, v: r.v, why: r.why, left: 4 - seen[k] });
+      rates.push({ k, v: r.v, why: r.why, out: r.out, left: 4 - seen[k] });
       if (r.why.startsWith('スジ')) suji.push({ k, by: [k - 3, k + 3].filter(x => x >= 0 && x < 27 && suit(x) === suit(k) && safe.has(x)) });
       if (r.out !== null) outer.push({ k, by: r.out });
     }
@@ -103,6 +103,43 @@ const Read = (() => {
       }
     }
   }
-  return { yaku, waits, drill, progress, risks, openHan, kname };
+  // ---- リーチの待ちを絞る要点 ----
+  // リーチしたときの待ちに出る癖。10人の自動対局 10,000局で数えた割合(tools/riichi.js)。全体との差がはっきりしたものだけを書く
+  const HABIT = {
+    honor: '字牌で待つことが54%もある(全体では6%)。まだ見えていない字牌を切るな',
+    yaku: '染め手のリーチが11%(全体では1%)。捨て牌に少ない色を疑え',
+    toitoi: 'シャンポンか単騎が38%(全体では31%)。スジを頼りすぎるな',
+    yakuman: 'シャンポンか単騎が39%(全体では31%)。スジを頼りすぎるな',
+    dora: 'ドラで待つことが12%(全体では9%)、満貫以上が52%(全体では47%)。当たると高い',
+    fast: '1・9で待つことが21%(全体では17%)。端の牌でも気を抜くな',
+    big: 'リーチする割合が全体の約2倍。待ちの形に、目立つ癖はない',
+    novice: '両面が34%と少ない(全体では39%)。スジでも当たりやすい',
+    std: '待ちの形に、目立つ癖はない。捨て牌だけで読め', beta: '待ちの形に、目立つ癖はない。捨て牌だけで読め',
+  };
+  // [見出し, 牌の種類, 文]。hand は自分の手にある種類。手にある牌を先に選ぶ
+  function clues(g, p, q, who, hand = new Set()) {
+    const w = waits(g, p, q), out = [], mine = L => L.slice().sort((a, b) => hand.has(b.k ?? b) - hand.has(a.k ?? a)), pct = v => `約${Math.round(v)}%`;
+    const hot = w.top.slice(0, 4); if (hot.length) out.push(['危ない', hot.map(r => r.k), `${hot[0].why.replace(/・.*/, '')}など。1枚切ると${pct(hot[0].v)}当たる`]);
+    const safe = mine([...new Set([...w.own, ...w.passed])]).slice(0, 5); if (safe.length) out.push(['当たらない', safe, 'もう通っている牌(現物)']);
+    const s = mine(w.suji.filter(x => w.rates[x.k].left > 0)).slice(0, 4), o = mine(w.outer.filter(x => w.rates[x.k].left > 0)).slice(0, 4);
+    if (o.length) out.push(['薄い', o.map(x => x.k), `早く切った${kname(o[0].by)}の外側。危なさは、ふつうの無スジの約4割`]); else if (s.length) out.push(['薄い', s.map(x => x.k), 'スジなので、両面では当たらない']);
+    const n = [0, 1, 2].map(c => w.lines.filter(k => suit(k) === c).length), m = Math.max(...n); if (m && n.filter(x => x === m).length === 1) out.push(['残る筋', [], `両面の筋が一番多く残るのは${'萬筒索'[n.indexOf(m)]}子で${m}本(全部で${w.lines.length}本)`]);
+    if (who && HABIT[who]) out.push(['癖', [], HABIT[who]]);
+    return out;
+  }
+  // 和了る直前に、見えている牌だけから、当たり牌 k をどこまで読めたか。x: 和了の直前の局面
+  // level: 2 危ない牌として上位に見えた、1 当たりうる牌の1つには見えた、0 読めない
+  function hindsight(x, p, q, k, who) {
+    const w = waits(x, p, q), P = x.pl[q], pr = progress(x, q), r = w.rates[k], f = pr.riichi ? 1 : pr.ten / 100 * (pr.n ? openFactor(P, pr.n, k) : 1), v = r.v * f, at = w.top.findIndex(t => t.k === k) + 1, all = w.top.length;
+    if (!pr.riichi && !pr.n) return { level: 0, v, at, all, why: '', dama: true, text: 'リーチも鳴きもない、ダマの和了。捨て牌から待ちは読めない。' };
+    const cat = r.why.replace(/・.*/, ''), sure = who === 'honor' && k >= 27 && pr.riichi;
+    if (r.v <= 0) return { level: 0, v, at: 0, all, why: cat, text: `${kname(k)}は${cat}で、いちばん安全に見える牌。これは読めない。` };
+    if (sure) return { level: 2, v, at, all, why: cat, text: '字牌党のリーチは、字牌待ちが54%。見えていない字牌は疑えた。' };
+    if (at > 0 && at <= Math.ceil(all / 4) && v >= 3) return { level: 2, v, at, all, why: cat, text: `${cat}で、残っていた${all}種のうち${at}番目に危ない牌。${pr.riichi ? '警戒はできた' : 'テンパイと読めていれば、警戒はできた'}。ただし、これ1種に絞ることまではできない。` };
+    if (r.out !== null) return { level: 0, v, at, all, why: r.why, text: `早く切った${kname(r.out)}の外側で、薄く見える牌。これは読めない。` };
+    if (cat.startsWith('無スジ') || cat.startsWith('片スジ') || cat === '生牌の字牌') return { level: 1, v, at, all, why: cat, text: `${cat}。残っていた${all}種のうち${at}番目で、候補の1つには見えた。決め手はなかった。` };
+    return { level: 0, v, at, all, why: cat, text: `${cat}なので、安全寄りに見える牌。これは読めない。` };
+  }
+  return { HABIT, clues, hindsight, yaku, waits, drill, progress, risks, openHan, kname };
 })();
 if (typeof module !== 'undefined') module.exports = Read;

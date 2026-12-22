@@ -23,6 +23,7 @@
       <div id="center"></div>
       <div id="call" aria-live="polite"></div>
       <div id="goal"></div>
+      <div id="strip"></div>
       <div id="hand"></div>
       <div id="pop"></div>
       <div id="notice" aria-live="polite"></div>
@@ -32,6 +33,7 @@
 <aside id="panel" aria-label="コーチ">
   <div class="tabs" role="group" aria-label="見る内容"></div>
   <div class="bd">
+    <div class="pg" data-tab="皮算用" id="p-plan"><div id="plan"></div></div>
     <div class="pg" data-tab="一手" id="p-now"><div id="grade"></div><div id="advice"></div><button type="button" id="sim" hidden>シミュレーションで比べる</button></div>
     <div class="pg" data-tab="記憶" id="p-mem"><div id="mem"></div></div>
     <div class="pg" data-tab="表示" id="p-opt">
@@ -53,6 +55,7 @@
 <aside id="side" aria-label="読みと狙い">
   <div class="tabs" role="group" aria-label="見る内容"></div>
   <div class="bd">
+    <div class="pg" data-tab="これから" id="p-wall"><div id="wall"></div></div>
     <div class="pg" data-tab="狙い" id="p-aim"><div id="flow"></div><div id="aim"></div></div>
     <div class="pg" data-tab="危険" id="p-risk"><div id="risk"></div></div>
     <div class="pg" data-tab="相手" id="p-read"><div id="readers"></div></div>
@@ -76,6 +79,7 @@
 <script src="js/coach.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/lab.js"></script>
+<script src="js/dream.js"></script>
 <script src="js/aim.js"></script>
 <script src="js/phase.js"></script>
 <script src="js/read.js"></script>

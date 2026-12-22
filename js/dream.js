@@ -1,0 +1,180 @@
+// 未来予測のモードの計算。牌山を全部知っている立場で、「鳴きが入らなければ、いつ、どんな手で和了れるか」を組み立てる。
+// 使うのは自分の手と牌山だけ。相手の手は見ない。相手の打ち手には、山のことを一切教えない
+const Dream = (() => {
+  const R = typeof Rules !== 'undefined' ? Rules : require('./rules.js'), G = typeof Game !== 'undefined' ? Game : require('./game.js');
+  const { kind, isYao, isRed, suit } = R;
+
+  // これからツモる牌を順に。who はツモる人、n はその人にとって何回目か。鳴きが入ると、ここから先の who がずれる
+  function future(g) {
+    if (g.phase === 'end' || g.phase === 'over') return [];
+    let who = ((g.phase === 'react' ? g.react.from : g.turn) + 1) % 4; const out = [], n = [0, 0, 0, 0];
+    for (let i = g.pos; i < g.end; i++) { out.push({ id: g.wall[i], who, n: ++n[who], at: i }); who = (who + 1) % 4; }
+    return out;
+  }
+  const rinshan = g => g.wall.slice(g.kans, 4); // まだ残っている嶺上牌
+  const doras = (g, n = g.doraN) => Array.from({ length: n }, (_, i) => g.wall[4 + i * 2]), uras = (g, n = g.doraN) => Array.from({ length: n }, (_, i) => g.wall[5 + i * 2]);
+
+  // 手 hand に draws を順に足していくとき、組める和了を大きい順に。seat をずらすと「鳴きでツモ順がずれたあと」を試せる
+  // 返すもの: { t: 何回目のツモで和了るか, total, limit, han, yaku, ids: 和了形の牌, win, kans, rin: 嶺上牌で和了るか, riichi }
+  function plans(g, opt = {}) {
+    const P = g.pl[0], mine = opt.draws || future(g).filter(x => x.who === 0).map(x => x.id), last = future(g).at(-1), myTurn = g.phase === 'discard' && g.turn === 0;
+    const open = P.melds.some(m => m.type !== 'ankan'), have = P.hand.filter(i => i !== opt.cut);
+    if (P.riichi) return fixed(g, mine);
+    const rin = rinshan(g), best = new Map(), pool = [];
+    have.forEach(id => pool.push({ id, at: 0 })); mine.forEach((id, i) => pool.push({ id, at: i + 1 }));
+    // カンの組み合わせ。暗槓と、ポンした牌に足すカン
+    const by = Array.from({ length: 34 }, () => []); for (const x of pool) by[kind(x.id)].push(x);
+    const quads = []; for (let k = 0; k < 34; k++) { if (by[k].length === 4) quads.push({ k, at: by[k][3].at, t: 'ankan' }); }
+    for (const m of P.melds) if (m.type === 'pon' && by[m.k].length) quads.push({ k: m.k, at: by[m.k][0].at, t: 'kakan' });
+    quads.sort((a, b) => a.at - b.at);
+    const sets = [[]]; for (const q of quads.slice(0, 5)) for (const s of sets.slice()) if (s.length < Math.min(3, rin.length)) sets.push([...s, q]);
+    for (const ks of sets) build(ks);
+    return [...best.values()].sort((a, b) => b.total - a.total || a.t - b.t);
+
+    function build(ks) {
+      const from = myTurn || !ks.length ? 0 : 1, rs = ks.map((q, i) => ({ id: rin[i], at: Math.max(q.at, from), rin: i }));
+      const ps = by.map((l, k) => ks.some(q => q.k === k) ? [] : l.slice());
+      for (const r of rs) ps[kind(r.id)].push(r); for (const l of ps) l.sort((a, b) => a.at - b.at || (a.rin ?? -1) - (b.rin ?? -1));
+      const melds = P.melds.map(m => { const q = ks.find(q => q.t === 'kakan' && q.k === m.k); return q ? { ...m, type: 'kakan', tiles: [...m.tiles, by[q.k][0].id] } : m; });
+      for (const q of ks) if (q.t === 'ankan') melds.push({ type: 'ankan', k: q.k, tiles: by[q.k].map(x => x.id) });
+      const need = 4 - melds.length, n = ps.map(l => l.length); if (need < 0) return;
+      const ind = doras(g, Math.min(5, g.doraN + g.pendingDora + ks.length)).map(i => R.doraOf(kind(i))), dv = new Array(34).fill(0); for (const k of ind) dv[k]++;
+      const fixedK = melds.map(m => m.k), ankou = melds.filter(m => m.type === 'ankan').length, tops = new Map(), W = [27 + 0, 0];
+      W[0] = G.roundWind(g); W[1] = G.seatWind(g, 0);
+      const c = new Array(34).fill(0), kou = [], shun = [];
+      // 候補を、おおまかな翻数で絞ってから正確に数える
+      const offer = (cnt, est, chi) => {
+        let t = -1, wins = null; const reds = [];
+        for (let k = 0; k < 34; k++) if (cnt[k]) {
+          est += dv[k] * cnt[k]; const x = ps[k][cnt[k] - 1]; if (x.at > t) t = x.at;
+          if (k < 27 && k % 9 === 4) { const r = ps[k].findIndex(x => isRed(x.id)); if (r >= 0 && r < cnt[k]) est++; else if (r >= 0 && g.red) reds.push(k); }
+        }
+        for (const q of ks) t = Math.max(t, q.at);
+        push(cnt, est, t, null, chi);
+        for (const k of reds) { const r = ps[k].find(x => isRed(x.id)); push(cnt, est + 1, Math.max(t, r.at), k, chi); }
+      };
+      const push = (cnt, est, t, red, chi) => {
+        if (t < 1 && !(t === 0 && ks.length && myTurn)) return;
+        let l = tops.get(t); if (!l) tops.set(t, l = []);
+        if (l.length >= 14 && l.at(-1).est >= est) return;
+        l.push({ est, c: cnt.slice(), red, chi }); l.sort((a, b) => b.est - a.est); if (l.length > 14) l.pop();
+      };
+      const estimate = pair => { // 手役のおおまかな翻数
+        let e = 0, ms = 0, hon = false, yao = false, allYao = true, kn = kou.length;
+        for (let k = 0; k < 34; k++) if (c[k]) { if (k >= 27) hon = true; else ms |= 1 << suit(k); if (isYao(k)) yao = true; else allYao = false; }
+        for (const m of melds) { const ks2 = m.type === 'chi' ? [0, 1, 2].map(i => kind(m.tiles[i])) : [m.k]; for (const k of ks2) { if (k >= 27) hon = true; else ms |= 1 << suit(k); if (isYao(k)) yao = true; else allYao = false; } if (m.type !== 'chi') kn++; }
+        const one = ms === 1 || ms === 2 || ms === 4;
+        if (!ms) e += 26; else if (one) e += hon ? (open ? 2 : 3) : (open ? 5 : 6);
+        if (!yao) e++; if (allYao) e += ms ? 2 : 13; if (kn === 4) e += 2;
+        if (kou.length + ankou === 4) e += 26; else if (kou.length + ankou === 3) e += 2;
+        const ws = []; for (const k of [...kou, ...fixedK.filter((_, i) => melds[i].type !== 'chi')]) { if (k >= 31) { e++; ws.push(k); } if (k === W[0]) e++; if (k === W[1]) e++; if (k < 27 && k >= 0) { const o = [...kou, ...fixedK]; if (k < 9 && o.includes(k + 9) && o.includes(k + 18)) e += 2; } }
+        if (ws.length === 3) e += 26; else if (ws.length === 2 && pair >= 31) e += 4;
+        const ss = [...shun, ...melds.filter(m => m.type === 'chi').map(m => m.k)];
+        for (let i = 0; i < 7; i++) if (ss.includes(i) && ss.includes(i + 9) && ss.includes(i + 18)) { e += open ? 1 : 2; break; }
+        for (const s of [0, 9, 18]) if (ss.includes(s) && ss.includes(s + 3) && ss.includes(s + 6)) e += open ? 1 : 2;
+        if (!open) { const d = {}; for (const s of shun) d[s] = (d[s] || 0) + 1; const pp = Object.values(d).reduce((a, v) => a + (v >> 1), 0); e += pp === 2 ? 3 : pp; if (shun.length === 4 && pair < 27) e++; }
+        return e;
+      };
+      const go = (i, m, pair) => {
+        if (m === need && pair >= 0) return offer(c, estimate(pair), false);
+        for (let j = i; j < 34 * 2; j++) { // 前半は刻子、後半は順子
+          if (m === need) break;
+          if (j < 34) { if (n[j] - c[j] < 3) continue; c[j] += 3; kou.push(j); go(j + 1, m + 1, pair); kou.pop(); c[j] -= 3; }
+          else { const k = j - 34; if (k >= 27 || k % 9 > 6 || c[k] >= n[k] || c[k + 1] >= n[k + 1] || c[k + 2] >= n[k + 2]) continue; c[k]++; c[k + 1]++; c[k + 2]++; shun.push(k); go(j, m + 1, pair); shun.pop(); c[k]--; c[k + 1]--; c[k + 2]--; }
+        }
+      };
+      for (let k = 0; k < 34; k++) if (n[k] >= 2) { c[k] = 2; go(0, 0, k); c[k] = 0; }
+      if (!melds.length) { // 七対子と国士無双
+        const two = []; for (let k = 0; k < 34; k++) if (n[k] >= 2) two.push(k);
+        for (const [f, e] of [[() => 1, 2], [k => !isYao(k), 3], [k => isYao(k), 4], ...[0, 1, 2].flatMap(s => [[k => k >= 27 || suit(k) === s, 5], [k => k < 27 && suit(k) === s, 8]])]) {
+          const l = two.filter(f); if (l.length < 7) continue;
+          for (const T of new Set(l.map(k => ps[k][1].at))) { const x = l.filter(k => ps[k][1].at <= T), must = x.filter(k => ps[k][1].at === T); if (x.length < 7) continue; const v = k => dv[k] * 2 + (k < 27 && k % 9 === 4 && ps[k].slice(0, 2).some(y => isRed(y.id)) ? 1 : 0); const p = [must[0], ...x.filter(k => k !== must[0]).sort((a, b) => v(b) - v(a)).slice(0, 6)]; p.forEach(k => { c[k] = 2; }); offer(c, e, true); p.forEach(k => { c[k] = 0; }); }
+        }
+        if (R.YAO.every(k => n[k]) ) for (const d of R.YAO) if (n[d] > 1) { R.YAO.forEach(k => { c[k] = 1; }); c[d] = 2; offer(c, 13, true); R.YAO.forEach(k => { c[k] = 0; }); }
+      }
+      for (const [t, l] of tops) for (const x of l) {
+        const pick = []; let ok = true;
+        for (let k = 0; k < 34 && ok; k++) if (x.c[k]) { let s = ps[k].slice(0, x.c[k]); if (x.red === k) { const r = ps[k].find(y => isRed(y.id)); s = [r, ...ps[k].filter(y => y !== r).slice(0, x.c[k] - 1)]; } pick.push(...s); }
+        // 最後に入る牌が和了牌。同じ回に入る牌(嶺上牌)があれば、嶺上開花
+        const late = pick.filter(y => y.at === t), rn = late.filter(y => y.rin !== undefined).sort((a, b) => b.rin - a.rin)[0], isRin = rn ? rn.rin === ks.length - 1 : false, lk = ks.some(q => q.at === t);
+        let win = isRin ? rn : late.find(y => y.rin === undefined);
+        if (!win || (!isRin && lk && t > 0) || (!isRin && late.length > 1)) { if (!isRin) continue; }
+        eva(win, t, isRin);
+        // 完成したまま待って、海底まで引っぱる形は数えない(先に和了れるなら和了る)
+        function eva(win, t, isRin) {
+          const reach = !open && !isRin && g.scores[0] >= 1000 && (t > 1 || myTurn) && leftAt(t - 1) - ks.length >= 4 && !(ks.some(q => q.at > t - 1));
+          if (leftAt(t) < ks.length) return; // カンをした分だけ、山の終わりが早まる
+          const kak = isRin && ks.at(-1).t === 'kakan', dn = Math.min(5, g.doraN + (kak ? Math.max(0, ks.length - 1) : g.pendingDora + ks.length));
+          const g2 = { ...g, doraN: dn, pl: [{ ...P, melds, riichi: 0 }, g.pl[1], g.pl[2], g.pl[3]] };
+          const r = G.score(g2, 0, pick.map(y => y.id), win.id, true, { riichi: reach ? (t === 1 && !P.river.length && !g.calls && !ks.length ? 2 : 1) : 0, ippatsu: reach, last: !isRin && leftAt(t) === ks.length, rinshan: isRin, first: false, ...(reach ? { ura: uras(g2).reduce((s, i) => s + [...pick.map(y => y.id), ...melds.flatMap(m => m.tiles)].filter(j => kind(j) === R.doraOf(kind(i))).length, 0) } : {}) });
+          if (!r) return;
+          const key = t + (isRin ? 'r' : ''), old = best.get(key), sig = x.c.join('');
+          if (!old || r.total > old.total) best.set(key, { t, total: r.total, limit: r.limit, han: r.han, yakuman: r.yakuman, yaku: r.yaku, ids: pick.map(y => y.id), win: win.id, melds, kans: ks.map(q => q.k), rin: isRin, riichi: reach, sig });
+        }
+      }
+    }
+    // t 回目の自分のツモのあとに残る牌の数
+    function leftAt(t) { if (opt.draws) return Math.max(0, G.left(g) - 4 * t); if (t <= 0) return G.left(g); const f = future(g).filter(x => x.who === 0)[t - 1]; return f ? g.end - f.at - 1 : 0; }
+  }
+  // リーチのあとは手が決まっているので、待ちの牌が来るかどうかだけを見る
+  function fixed(g, mine) {
+    const P = g.pl[0], hand = P.hand.length % 3 === 2 && g.drawn !== null && g.turn === 0 && g.phase === 'discard' ? P.hand.filter(i => i !== g.drawn) : P.hand, w = R.waits(R.count(hand), P.melds.length, R.count(P.melds.flatMap(m => m.tiles)));
+    return mine.flatMap((id, i) => { if (!w.includes(kind(id))) return []; const r = G.score(g, 0, [...hand, id], id, true, { ippatsu: P.ippatsu && i === 0, last: false, rinshan: false, first: false }); return r ? [{ t: i + 1, total: r.total, limit: r.limit, han: r.han, yakuman: r.yakuman, yaku: r.yaku, ids: [...hand, id], win: id, melds: P.melds, kans: [], rin: false, riichi: true }] : []; }).slice(0, 1);
+  }
+  // ---- 誘導 ----
+  // 和了の見込み: 遠いツモほど、先に誰かに和了られたり、鳴きで順番がずれたりして届きにくい(tools/dream.js の打ち比べで決めた値)
+  const set = { keep: 0.9, drift: 0.35, fear: 12000 };
+  const worth = ps => ps.reduce((b, x) => Math.max(b, x.total * set.keep ** x.t), 0);
+  const pick = ps => ps.reduce((b, x) => !b || x.total * set.keep ** x.t > b.total * set.keep ** b.t ? x : b, null);
+  // 鳴きでツモ順が1〜3人ぶんずれたときのツモ
+  const shifted = (g, d) => future(g).filter(x => x.who === d).map(x => x.id);
+  const drift = (g, cut) => (worth(plans(g, { cut, draws: shifted(g, 1) })) + worth(plans(g, { cut, draws: shifted(g, 2) })) + worth(plans(g, { cut, draws: shifted(g, 3) }))) / 3;
+  const copy = g => { const { log, tally, start, acts, all, judge, obs, book, guess, times, sec, nags, loop, spots, purse, story, path, dream, ...x } = g; return JSON.parse(JSON.stringify(x)); };
+  // 打牌の候補を、残る未来の大きさ順に。risk(k) は放銃率(%)。{ id, plan, v }
+  function cuts(g, risk, noise) {
+    const P = g.pl[0], seen = new Set(), out = [];
+    for (const id of P.hand) {
+      const key = kind(id) + (isRed(id) && g.red ? 'r' : ''); if (seen.has(key) || g.kuikae.includes(kind(id)) || (P.riichi && id !== g.drawn)) continue; seen.add(key);
+      const plan = pick(plans(g, { cut: id })); out.push({ id, plan, v: plan ? plan.total * set.keep ** plan.t : 0 });
+    }
+    out.sort((a, b) => b.v - a.v); const top = out[0]?.v || 0;
+    out.forEach((o, i) => { o.v = o.v * (1 - set.drift) - (risk ? risk(kind(o.id)) / 100 * set.fear : 0); if (!P.riichi && i < 7 && set.drift && (!top || o.v > top * 0.45 - set.fear * 0.2)) o.v += set.drift * drift(g, o.id); });
+    if (noise) for (const o of out) o.v *= 1 + (noise() - 0.5) * 0.7;
+    return out.sort((a, b) => b.v - a.v);
+  }
+  // いま選べる手の中で、いちばん明るい未来につながるもの。{ a: 操作, plan: ねらう和了, list: 打牌の候補, now: いま和了れる点, opts: 鳴きやカンを選んだ場合 }
+  function advise(g, acts, risk, noise) {
+    const win = acts.find(a => a.t === 'tsumo' || a.t === 'ron');
+    const now = !win ? 0 : win.t === 'tsumo' ? G.score(g, 0, g.pl[0].hand, g.drawn, true).total : G.score(g, 0, [...g.pl[0].hand, g.react.id], g.react.id, false, { chankan: g.react.chankan, rinshan: false, first: false }).total;
+    const after = a => { const x = copy(g); if (x.phase === 'react') { x.react.opts = { 0: x.react.opts[0] }; x.react.ans = {}; } G.act(x, 0, a); if (x.phase === 'end') return { v: 0 }; if (x.phase === 'discard' && x.turn === 0) { const c = cuts(x, risk, noise)[0]; return c || { v: 0 }; } const p = plans(x); return { v: worth(p), plan: pick(p) }; };
+    let best;
+    if (g.phase === 'discard') {
+      const list = cuts(g, risk, noise), c = list[0], r = c.plan?.t === 1 && c.plan.riichi && acts.some(a => a.t === 'riichi' && a.id === c.id);
+      best = { a: { t: r ? 'riichi' : 'discard', id: c.id }, plan: c.plan, v: c.v, list };
+    } else { const p = plans(g); best = { a: { t: 'pass' }, plan: pick(p), v: worth(p) * (1 - set.drift) + set.drift * drift(g) }; }
+    const opts = g.phase === 'react' ? [{ a: best.a, plan: best.plan, v: best.v }] : [];
+    for (const a of acts) if (['ankan', 'kakan', 'pon', 'chi', 'minkan'].includes(a.t)) { const o = after(a); opts.push({ a, plan: o.plan, v: o.v }); if (o.v > best.v * (a.t === 'ankan' ? 1 : 1.05)) best = { ...best, a, plan: o.plan, v: o.v }; }
+    if (win && now >= best.v) best = { ...best, a: win, plan: null, v: now };
+    return { ...best, now, opts };
+  }
+  // ---- 終局後: 同じ山で、もっと明るい未来があったかを探す ----
+  // 始まりの局面 start から、相手は本物の打ち手のまま、あなたの打ち方だけを i 通りめに変えて最後まで打つ。相手の鳴きや和了も本当に起きるので、実際に届いた手だけが残る
+  const TRIES = 96, WAYS = [[0.9, 0.35], [1, 0.35], [0.95, 0], [0.8, 0.35], [1, 0], [0.7, 0], [0.97, 0.6], [0.85, 0]];
+  function attempt(start, i) {
+    const C = typeof Coach !== 'undefined' ? Coach : require('./coach.js'), S = typeof Sim !== 'undefined' ? Sim : require('./sim.js');
+    const g = copy(start), old = { ...set }, [keep, dr] = WAYS[i % WAYS.length], noise = i < WAYS.length ? null : S.seeded(i * 7919);
+    let turn = 0, guard = 0;
+    try {
+      Object.assign(set, { keep, drift: dr });
+      while (g.phase !== 'end' && guard++ < 900) {
+        const q = G.waitingFor(g)[0]; if (q) { G.act(g, q, C.decide(g, q)); continue; }
+        const acts = G.actions(g, 0); if (g.phase === 'discard') turn = g.pl[0].river.length + 1;
+        G.act(g, 0, acts.length === 1 ? acts[0] : advise(g, acts, null, noise).a);
+      }
+    } finally { Object.assign(set, old); }
+    const w = g.result?.wins?.find(w => w.p === 0); return w ? digest(w, turn) : null;
+  }
+  const digest = (w, turn) => ({ total: w.r.total, limit: w.r.limit, yaku: w.r.yaku.map(y => y[0]), ids: w.hand, win: w.id, melds: w.melds, tsumo: w.from === null, turn });
+  return { future, rinshan, doras, uras, plans, pick, cuts, advise, attempt, digest, TRIES, set };
+})();
+if (typeof module !== 'undefined') module.exports = Dream;

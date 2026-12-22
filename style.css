@@ -439,7 +439,8 @@ h1,h2,.big,.genre,.cp,.taunt,.modes b,#notice b{-webkit-text-stroke:.03em curren
 .fxw b{display:block;font:400 118px/1.1 var(--display);color:var(--gold);-webkit-text-stroke:10px #0c2a21;paint-order:stroke fill;text-shadow:0 8px 22px #000a}
 .fxw small{display:inline-block;margin-top:8px;padding:4px 18px;border-radius:20px;background:#0c2a21e6;color:#fff;font-size:26px;font-weight:700}
 .fxs{position:absolute;translate:-50% -100%;padding:3px 10px;border-radius:14px;background:var(--gold);color:var(--on);font:400 22px/1.2 var(--display);-webkit-text-stroke:.03em currentColor;white-space:nowrap;animation:plop 1.3s both}
-body.sm .fxs{font-size:32px}body.sm .fxw small{font-size:32px}
+body.sm .fxs{font-size:32px}
+.fxs.wide{font-size:38px;padding:5px 20px;border-radius:22px;animation-duration:1.7s}body.sm .fxs.wide{font-size:44px}body.sm .fxw small{font-size:32px}
 .fxt{position:absolute;left:430px;top:330px;width:0;height:0;animation:gone 2.6s both}
 .fxt .tile{box-shadow:0 14px 26px #000b;animation:slam .34s cubic-bezier(.6,0,.9,.4) both}
 .fxt i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;border:10px solid var(--gold);animation:ring .7s .17s ease-out both}
@@ -472,3 +473,26 @@ body.sm .bark b{font-size:36px}body.sm .pop.bark small{font-size:21px}
 #call,.pop.op{transition:opacity .3s}#call.bye,.pop.op.bye{opacity:0}#call:not(.bye){transition:none}
 /* キャラの発声の枠。黒板になじむ緑に白チョークの線。赤は危険の知らせに残す */
 #call .cutin{background:#12382cf2;box-shadow:inset 0 0 0 2px #f6f8f3b0,0 8px 24px #0008}
+/* リーチの待ちを絞る要点 */
+.tell{list-style:none;margin:6px 0 12px;padding:0}.tell li{display:grid;grid-template-columns:5.2em 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}.tell b{color:var(--gold);font-weight:700}
+.tell .mini{--w:22px;width:22px;height:32px;margin-right:2px;vertical-align:middle}
+.mk{box-shadow:0 0 0 3px var(--gold);border-radius:5px}
+.tl{margin:8px 0;font-size:15px;line-height:1.5}.tl b{color:var(--gold)}.tl .mini{--w:20px;width:20px;height:29px;margin:0 1px;vertical-align:middle}
+
+/* 未来予測のモード: 手牌の上に、これからツモる牌を並べる */
+#strip{position:absolute;left:0;top:718px;width:860px;height:52px;pointer-events:none}
+#strip .tile:not(.use){filter:brightness(.72)}
+#strip .use{box-shadow:0 0 0 3px var(--gold)}#strip .win1{box-shadow:0 0 0 4px var(--fill),0 0 0 6px #fff}
+#strip small{position:absolute;top:-21px;width:38px;text-align:center;font-size:15px;line-height:18px;color:var(--sub);font-weight:700;white-space:nowrap}
+#strip .win1+small{color:var(--gold)}
+#hand .nofut:not(.rec){filter:brightness(.72)}
+#hand .fut{box-shadow:0 5px 0 0 var(--gold),0 0 0 2px var(--gold)}
+.dh .yet .tile{filter:brightness(.82)}.dh .goal1 .tile{box-shadow:0 0 0 3px var(--fill),0 0 0 4px #fff}
+.fw{display:grid;grid-template-columns:repeat(4,1fr);justify-items:center;align-items:center;break-inside:avoid;padding:2px 0;border-bottom:1px solid var(--line)}
+.fw>:first-child{background:#ffe07a38;border-radius:5px;padding:0 8px}.fw.hd1{font-size:13px;color:var(--sub);border:0}
+.wl b{display:inline-block;min-width:5.6em;font-size:14px}.wl .off{opacity:.45}
+.modes #m-1{grid-column:1/-1}
+body.dream .goal{top:520px}
+@media(max-width:520px){.modes #dream b{letter-spacing:-.05em;font-size:18px;white-space:nowrap}}
+@media(max-width:720px) and (max-height:700px) and (orientation:portrait){.modes .cont,.modes .cont~#m-1{grid-column:auto}.modes .cont small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(max-height:480px){.modes .cont,.modes .cont~#m-1{grid-column:auto}}
