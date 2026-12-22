@@ -3,7 +3,7 @@
   const { kind, kname } = Rules, $ = id => document.getElementById(id);
   const NAMES = ['あなた', '下家', '対面', '上家'];
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-  const set = Store.settings({ length: 4, red: true, hint: 'before', phase: true, fast: false, skipCall: false, stop: true, mark: true, auto: false, persona: 'guess', bub: true, anal: true, pops: true, exam: false, sound: true, se: true, voice: true, vol: 0.7, teach: true, nag: 'big', oshi: '', re: false, reSeen: false, fates: [], quips: [], fx: true, bark: true, dream: { n: 0, win: 0, best: 0 }, lead: true });
+  const set = Store.settings({ length: 4, red: true, hint: 'before', phase: true, fast: false, skipCall: false, stop: true, mark: true, auto: false, persona: 'guess', bub: true, anal: true, pops: true, exam: false, sound: true, se: true, voice: true, vol: 0.7, teach: true, nag: 'big', oshi: '', re: false, reSeen: false, fates: [], quips: [], fx: true, bark: true, dream: { n: 0, win: 0, best: 0 }, calm: { n: 0, win: 0, best: 0 }, still: true, lead: true });
   // 指導の要素。前の版の設定で消してあったものは、手動で消したものとして固定する
   set.dan ??= set.bub;
   if (!set.lesson) { set.lesson = Lesson.fresh(); for (const k of Lesson.KEYS) if (!set[k]) set.lesson.pin[k] = true; }
@@ -364,7 +364,7 @@
     $('plan').innerHTML = dreamPlan(acts); $('wall').innerHTML = dreamWall(); patch($('strip'), dreamStrip()); if (document.body.classList.contains('dream') !== !!g.dream) { document.body.classList.toggle('dream', !!g.dream); fit(); }
     $('call').innerHTML = callHtml(); hush();
     $('hintmode').hidden = !!g.dream || !!g.exam || !!g.re || looped();
-    $('mode').textContent = g.dream ? `${About.dream.title}${g.retry ? `・同じ未来に${g.retry + 1}回目` : ''}` : g.fate ? `${fateOf().title}・${g.loop.loops + 1}回目の挑戦` : `${g.exam ? '級の判定・' : looped() || choosing ? '引き返し中・' : ''}${g.length === 4 ? '東風戦' : '半荘'}${Game.extra(g) ? '(' + Game.stage(g) + ')' : ''}・赤ドラ${g.red ? 'あり' : 'なし'}${g.retry ? `・${tryName(g.retry)}` : ''}${g.mat ? `・待った${g.mat}回` : ''}`;
+    $('mode').textContent = g.dream ? `${About.dream.title}${g.calm ? '・相手は鳴かない' : ''}${g.retry ? `・同じ未来に${g.retry + 1}回目` : ''}` : g.fate ? `${fateOf().title}・${g.loop.loops + 1}回目の挑戦` : `${g.exam ? '級の判定・' : looped() || choosing ? '引き返し中・' : ''}${g.length === 4 ? '東風戦' : '半荘'}${Game.extra(g) ? '(' + Game.stage(g) + ')' : ''}・赤ドラ${g.red ? 'あり' : 'なし'}${g.retry ? `・${tryName(g.retry)}` : ''}${g.mat ? `・待った${g.mat}回` : ''}`;
     const undo = $('wait'), u = waitSpot(); undo.hidden = !!g.dream || !!g.exam || !!g.won; undo.disabled = !u || costOf(u) > purse(); undo.innerHTML = '待った' + (u ? `<small>−${costOf(u)}pt</small>` : '');
     $('skipCall').setAttribute('aria-pressed', set.skipCall); $('skipWin').setAttribute('aria-pressed', skipWin); $('autoWin').setAttribute('aria-pressed', set.auto);
     $('readers').innerHTML = readersHtml();
@@ -596,7 +596,7 @@
     const who = Game.waitingFor(g), cpu = who.find(p => p);
     if (cpu !== undefined) {
       render();
-      timer = setTimeout(() => apply(cpu, Coach.decide(g, cpu)), g.phase === 'react' ? 0 : wait);
+      timer = setTimeout(() => apply(cpu, Dream.move(g, cpu)), g.phase === 'react' ? 0 : wait);
       return;
     }
     const acts = myActs(), agari = set.auto && acts.find(a => a.t === 'ron' || a.t === 'tsumo');
@@ -1130,7 +1130,7 @@
     if (!dreamOn()) return '';
     if (!set.lead) return '';
     const p = advice?.plan || Dream.pick(seeAll());
-    return `<div class="goal"><b>本命の未来</b>${p ? `<strong>${p.limit || ''}${p.limit ? '<br>' : ''}${p.total}点</strong><span>${p.rin ? '嶺上牌' : nth(p.t)} ${mini(p.win)}</span>` : '<strong>まだ見えない</strong><span>ずれるのを待つ</span>'}</div>`;
+    return `<div class="goal"><b>本命の未来</b>${p ? `<strong>${p.limit || ''}${p.limit ? '<br>' : ''}${p.total}点</strong><span>${p.rin ? '嶺上牌' : nth(p.t)} ${mini(p.win)}</span>` : `<strong>まだ見えない</strong><span>${g.calm ? 'ロンか鳴きを待つ' : 'ずれるのを待つ'}</span>`}</div>`;
   }
   // 手牌の上に並べる、これから自分がツモる牌
   function dreamStrip() {
@@ -1144,14 +1144,14 @@
   }
   function dreamPlan(acts) {
     if (!dreamOn()) return '';
-    if (!set.lead) return `<h2>未来は見えている</h2><p>手牌の上に並んでいるのが、これからあなたがツモる牌です。どれを残し、どれを捨てれば一番高い和了になるか、自分で組み立ててください。</p><p>誰かが鳴くと、ツモる順番がずれます。</p>`;
+    if (!set.lead) return `<h2>未来は見えている</h2><p>手牌の上に並んでいるのが、これからあなたがツモる牌です。どれを残し、どれを捨てれば一番高い和了になるか、自分で組み立ててください。</p><p>${g.calm ? 'あなたが鳴くと' : '誰かが鳴くと'}、ツモる順番がずれます。</p>`;
     const all = seeAll(), row = (name, p) => p ? `<h3>${name}</h3><p><b>${dreamName(p)}</b><br>${yakuText(p)}</p>${dreamHand(p)}` : '', a = advice?.a, p = advice?.plan;
     if (g.pl[0].riichi) return `<h2>リーチ中</h2>${all[0] ? row('待っている未来', all[0]) : '<p>この並びのままでは、当たり牌は自分のツモに来ません。誰かの捨て牌か、鳴きで順番がずれるのを待ちます。</p>'}`;
     const big = all[0], soon = all.slice().sort((x, y) => x.t - y.t || y.total - x.total)[0], ok = acts.length > 0 && a;
-    const head = !ok ? '' : a.t === 'tsumo' || a.t === 'ron' ? `<h2>いま和了る</h2><p>${advice.now}点。ここから見える未来より、いまの和了のほうが確かです。</p>` : a.t === 'discard' || a.t === 'riichi' ? `<h2>${mini(a.id)}${a.t === 'riichi' ? '切りリーチ' : 'を切る'}</h2><p>${!p ? 'この並びのままでは、和了の未来が見えません。鳴きで順番がずれたあとに強い形を残します。' : `${dreamName(p)}を目指す。${p.riichi && a.t !== 'riichi' && p.t > 1 ? `リーチは、和了る直前(${nth(p.t - 1)}のあと)が一番高くつきます。` : p.kans.length ? `途中で${p.kans.map(kname).join('と')}をカンします。` : ''}`}</p>`
+    const head = !ok ? '' : a.t === 'tsumo' || a.t === 'ron' ? `<h2>いま和了る</h2><p>${advice.now}点。ここから見える未来より、いまの和了のほうが確かです。</p>` : a.t === 'discard' || a.t === 'riichi' ? `<h2>${mini(a.id)}${a.t === 'riichi' ? '切りリーチ' : 'を切る'}</h2><p>${!p ? `この並びのままでは、和了の未来が見えません。${g.calm ? '放銃を避けながら、ロンや鳴きの機会を待ちます。' : '鳴きで順番がずれたあとに強い形を残します。'}` : `${dreamName(p)}を目指す。${p.riichi && a.t !== 'riichi' && p.t > 1 ? `リーチは、和了る直前(${nth(p.t - 1)}のあと)が一番高くつきます。` : p.kans.length ? `途中で${p.kans.map(kname).join('と')}をカンします。` : ''}`}</p>`
       : `<h2>${a.t === 'pass' ? '見送る' : LABEL[a.t] + 'する'}</h2><p>${p ? `${dreamName(p)}を目指す。` : advice.opts?.some(o => o.plan) ? '鳴けば和了は見えますが、見送って順番がずれるのを待つほうが、高い未来を期待できます。' : 'どちらを選んでも、和了の未来はまだ見えません。'}</p>`;
     const calls = ok && g.phase === 'react' && advice.opts?.length > 1 ? `<h3>鳴くと、未来が変わる</h3><ul class="yk">${advice.opts.map(o => `<li><b>${o.a.t === 'pass' ? '見送る' : LABEL[o.a.t]}</b>${(o.a.use || []).map(mini).join('')}<small>${o.plan ? dreamName(o.plan) : '和了が見えない'}</small></li>`).join('')}</ul>` : '';
-    return head + calls + row('本命の未来', p || (ok ? null : Dream.pick(all))) + (big && big.total > (p?.total || 0) ? row('いちばん大きい未来', big) : '') + (soon && soon.t < (p?.t ?? 99) ? row('いちばん早い未来', soon) : '') + '<p class="note">誰も鳴かず、先に和了られなかった場合の未来です。相手は山のことを知りません。</p>';
+    return head + calls + row('本命の未来', p || (ok ? null : Dream.pick(all))) + (big && big.total > (p?.total || 0) ? row('いちばん大きい未来', big) : '') + (soon && soon.t < (p?.t ?? 99) ? row('いちばん早い未来', soon) : '') + `<p class="note">${g.calm ? 'あなたが鳴かず、' : '誰も鳴かず、'}先に和了られなかった場合の未来です。相手は山のことを知りません。</p>`;
   }
   function dreamWall() {
     if (!dreamOn()) return '';
@@ -1159,7 +1159,7 @@
     for (const x of l) { if (!rows.length || x.who <= rows.at(-1).at(-1).who) rows.push([]); rows.at(-1).push(x); }
     const d = Dream.doras(g, 5), u = Dream.uras(g, 5), r = Dream.rinshan(g);
     return `<h3>これから全員がツモる牌</h3><div class="fw hd1">${h.map(x => `<span>${x}</span>`).join('')}</div>${rows.map(w => `<div class="fw">${[0, 1, 2, 3].map(q => { const x = w.find(x => x.who === q); return x ? mini(x.id) : '<i></i>'; }).join('')}</div>`).join('')}
-      <h3>王牌</h3><p class="wl"><b>嶺上牌</b>${r.map(mini).join('') || 'なし'}</p><p class="wl"><b>ドラ表示</b>${d.map((i, n) => mini(i).replace('"mini"', `"mini${n < g.doraN ? '' : ' off'}"`)).join('')}</p><p class="wl"><b>裏ドラ表示</b>${u.map((i, n) => mini(i).replace('"mini"', `"mini${n < g.doraN ? '' : ' off'}"`)).join('')}</p><p class="note">薄い牌は、カンのたびに左から開きます。誰かが鳴くと、ツモる人がずれます。</p>`;
+      <h3>王牌</h3><p class="wl"><b>嶺上牌</b>${r.map(mini).join('') || 'なし'}</p><p class="wl"><b>ドラ表示</b>${d.map((i, n) => mini(i).replace('"mini"', `"mini${n < g.doraN ? '' : ' off'}"`)).join('')}</p><p class="wl"><b>裏ドラ表示</b>${u.map((i, n) => mini(i).replace('"mini"', `"mini${n < g.doraN ? '' : ' off'}"`)).join('')}</p><p class="note">薄い牌は、カンのたびに左から開きます。${g.calm ? 'あなたが鳴くと' : '誰かが鳴くと'}、ツモる人がずれます。</p>`;
   }
   // 相手の鳴きで未来がずれたとき、前と後を並べて知らせる
   function swerve(was) {
@@ -1170,22 +1170,23 @@
   function startDream(start) {
     clearTimeout(timer); stopLive(); const tries = start ? (g.dream?.tries || 0) + 1 : 0, top = start ? g.dream?.top : null, seek = start ? g.dream?.seek : 0;
     const keep = [set.exam, set.re, set.length]; set.exam = set.re = false; set.length = 4; fresh(true); [set.exam, set.re, set.length] = keep;
+    if (!start && set.still) { g.calm = true; begin(); }
     if (start) { Object.assign(g, Sim.clone(start), { started: true }); begin(); }
     g.persona = 'show'; g.retry = tries; g.dream = { tries, top, seek }; sel = hov = null; Store.saveGame(g); render(); close(); tick();
   }
   function prepDream() {
-    const live = g.phase !== 'over' && g.started, d = set.dream;
-    open(`<h2>${About.dream.title}</h2><section class="pg split"><p class="say">${oshi(About.dream.copy)}</p><p>これからツモる牌が、全部見えています。どの牌を残せば一番高い手になるかを逆算して、最高の和了を目指す1局勝負です。</p><p>ただし、誰かが鳴くとツモる順番がずれて、未来が変わります。相手3人は山のことを知らず、いつもどおり打ってきます。</p>
-      <div class="col"><fieldset><legend>誘導</legend>${radio('lead', 1, 'あり(切る牌まで教える)', set.lead)}${radio('lead', 0, 'なし(未来だけ見える)', !set.lead)}</fieldset>${FIELD.red()}${FIELD.spd()}</div>
-      ${d.n ? `<p>これまで${d.n}局で${d.win}回和了。最高は<b>${d.best}点</b>です。</p>` : ''}<p class="note">${live ? '始めると、途中の対局は終わりになります。' : ''}牌山は公平に切ったままで、級や成績には数えません。</p></section>
+    const live = g.phase !== 'over' && g.started, score = (name, d) => d.n ? `<p>${name}: ${d.n}局で${d.win}回和了。最高は<b>${d.best}点</b>です。</p>` : '';
+    open(`<h2>${About.dream.title}</h2><section class="pg split"><p class="say">${oshi(About.dream.copy)}</p><p>これからツモる牌が、全部見えています。どの牌を残せば一番高い手になるかを逆算して、最高の和了を目指す1局勝負です。</p><p>ただし、相手が鳴くとツモる順番がずれて、未来が変わります。相手3人は山のことを知らず、先に和了ることもあります。</p>
+      <div class="col"><fieldset><legend>相手の鳴き</legend>${radio('still', 1, '鳴かない(予知どおり)', set.still)}${radio('still', 0, 'いつもどおり(未来がずれる)', !set.still)}</fieldset><fieldset><legend>誘導</legend>${radio('lead', 1, 'あり(切る牌まで教える)', set.lead)}${radio('lead', 0, 'なし(未来だけ見える)', !set.lead)}</fieldset>${FIELD.red()}${FIELD.spd()}</div>
+      ${score('鳴かない', set.calm)}${score('いつもどおり', set.dream)}<p class="note">${live ? '始めると、途中の対局は終わりになります。' : ''}牌山は公平に切ったままで、級や成績には数えません。</p></section>
       <div class="row"><button class="go" id="gods" type="button">未来を見る</button><button id="home" type="button">戻る</button></div>`, showHome);
-    const save = () => { set.lead = dlg.querySelector('[name=lead]:checked').value === '1'; saveForm(); };
+    const save = () => { set.still = dlg.querySelector('[name=still]:checked').value === '1'; set.lead = dlg.querySelector('[name=lead]:checked').value === '1'; saveForm(); };
     $('gods').onclick = () => { save(); startDream(); }; $('home').onclick = showHome; $('gods').focus({ preventScroll: true });
   }
   function showDream() {
     const r = g.result, w = r.wins?.find(x => x.p === 0), o = r.wins?.[0], D = g.dream;
     if (!D.done) { // 同じ未来に挑み直した局は、記録に数えない
-      D.done = true; if (!D.tries) { const d = set.dream; d.n++; if (w) { d.win++; d.best = Math.max(d.best, w.r.total); } Store.saveSettings(set); }
+      D.done = true; if (!D.tries) { const d = g.calm ? set.calm : set.dream; d.n++; if (w) { d.win++; d.best = Math.max(d.best, w.r.total); } Store.saveSettings(set); }
       if (w && w.r.total > (D.top?.total || 0)) D.top = { ...Dream.digest(w, g.pl[0].river.length + 1), you: true };
       Store.saveGame(g);
     }

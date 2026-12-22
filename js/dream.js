@@ -129,6 +129,8 @@ const Dream = (() => {
   // 鳴きでツモ順が1〜3人ぶんずれたときのツモ
   const shifted = (g, d) => future(g).filter(x => x.who === d).map(x => x.id);
   const drift = (g, cut) => (worth(plans(g, { cut, draws: shifted(g, 1) })) + worth(plans(g, { cut, draws: shifted(g, 2) })) + worth(plans(g, { cut, draws: shifted(g, 3) }))) / 3;
+  // 相手の一手。「鳴かない」を選んだ対局(g.calm)では、ポン、チー、カンの声だけをかけない。ロンとツモはいつもどおり
+  function move(g, q) { const a = (typeof Coach !== 'undefined' ? Coach : require('./coach.js')).decide(g, q); return g.calm && ['pon', 'chi', 'minkan'].includes(a.t) ? { t: 'pass' } : a; }
   const copy = g => { const { log, tally, start, acts, all, judge, obs, book, guess, times, sec, nags, loop, spots, purse, story, path, dream, ...x } = g; return JSON.parse(JSON.stringify(x)); };
   // 打牌の候補を、残る未来の大きさ順に。risk(k) は放銃率(%)。{ id, plan, v }
   function cuts(g, risk, noise) {
@@ -144,6 +146,10 @@ const Dream = (() => {
   }
   // いま選べる手の中で、いちばん明るい未来につながるもの。{ a: 操作, plan: ねらう和了, list: 打牌の候補, now: いま和了れる点, opts: 鳴きやカンを選んだ場合 }
   function advise(g, acts, risk, noise) {
+    const old = set.drift; if (g.calm) set.drift = 0; // 順番がずれないので、ずれたあとの備えはいらない
+    try { return counsel(g, acts, risk, noise); } finally { set.drift = old; }
+  }
+  function counsel(g, acts, risk, noise) {
     const win = acts.find(a => a.t === 'tsumo' || a.t === 'ron');
     const now = !win ? 0 : win.t === 'tsumo' ? G.score(g, 0, g.pl[0].hand, g.drawn, true).total : G.score(g, 0, [...g.pl[0].hand, g.react.id], g.react.id, false, { chankan: g.react.chankan, rinshan: false, first: false }).total;
     const after = a => { const x = copy(g); if (x.phase === 'react') { x.react.opts = { 0: x.react.opts[0] }; x.react.ans = {}; } G.act(x, 0, a); if (x.phase === 'end') return { v: 0 }; if (x.phase === 'discard' && x.turn === 0) { const c = cuts(x, risk, noise)[0]; return c || { v: 0 }; } const p = plans(x); return { v: worth(p), plan: pick(p) }; };
@@ -161,13 +167,13 @@ const Dream = (() => {
   // 始まりの局面 start から、相手は本物の打ち手のまま、あなたの打ち方だけを i 通りめに変えて最後まで打つ。相手の鳴きや和了も本当に起きるので、実際に届いた手だけが残る
   const TRIES = 96, WAYS = [[0.9, 0.35], [1, 0.35], [0.95, 0], [0.8, 0.35], [1, 0], [0.7, 0], [0.97, 0.6], [0.85, 0]];
   function attempt(start, i) {
-    const C = typeof Coach !== 'undefined' ? Coach : require('./coach.js'), S = typeof Sim !== 'undefined' ? Sim : require('./sim.js');
+    const S = typeof Sim !== 'undefined' ? Sim : require('./sim.js');
     const g = copy(start), old = { ...set }, [keep, dr] = WAYS[i % WAYS.length], noise = i < WAYS.length ? null : S.seeded(i * 7919);
     let turn = 0, guard = 0;
     try {
       Object.assign(set, { keep, drift: dr });
       while (g.phase !== 'end' && guard++ < 900) {
-        const q = G.waitingFor(g)[0]; if (q) { G.act(g, q, C.decide(g, q)); continue; }
+        const q = G.waitingFor(g)[0]; if (q) { G.act(g, q, move(g, q)); continue; }
         const acts = G.actions(g, 0); if (g.phase === 'discard') turn = g.pl[0].river.length + 1;
         G.act(g, 0, acts.length === 1 ? acts[0] : advise(g, acts, null, noise).a);
       }
@@ -175,6 +181,6 @@ const Dream = (() => {
     const w = g.result?.wins?.find(w => w.p === 0); return w ? digest(w, turn) : null;
   }
   const digest = (w, turn) => ({ total: w.r.total, limit: w.r.limit, yaku: w.r.yaku.map(y => y[0]), ids: w.hand, win: w.id, melds: w.melds, tsumo: w.from === null, turn });
-  return { future, rinshan, doras, uras, plans, pick, cuts, advise, attempt, digest, TRIES, set };
+  return { future, rinshan, doras, uras, plans, pick, cuts, move, advise, attempt, digest, TRIES, set };
 })();
 if (typeof module !== 'undefined') module.exports = Dream;
