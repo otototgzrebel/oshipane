@@ -3,7 +3,7 @@
   const { kind, kname } = Rules, $ = id => document.getElementById(id);
   const NAMES = ['あなた', '下家', '対面', '上家'];
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-  const set = Store.settings({ length: 4, red: true, hint: 'before', phase: true, fast: false, skipCall: false, stop: true, mark: true, auto: false, persona: 'guess', bub: true, anal: true, pops: true, exam: false, sound: true, se: true, voice: true, vol: 0.7, teach: true, nag: 'big', oshi: '', re: false, reSeen: false, fates: [] });
+  const set = Store.settings({ length: 4, red: true, hint: 'before', phase: true, fast: false, skipCall: false, stop: true, mark: true, auto: false, persona: 'guess', bub: true, anal: true, pops: true, exam: false, sound: true, se: true, voice: true, vol: 0.7, teach: true, nag: 'big', oshi: '', re: false, reSeen: false, fates: [], quips: [] });
   // 指導の要素。前の版の設定で消してあったものは、手動で消したものとして固定する
   set.dan ??= set.bub;
   if (!set.lesson) { set.lesson = Lesson.fresh(); for (const k of Lesson.KEYS) if (!set[k]) set.lesson.pin[k] = true; }
@@ -89,12 +89,12 @@
   function seatHtml(p) {
     const P = g.pl[p], out = [], w = 40, h = 54.4;
     if (P.riichi && g.riichiPending !== p) out.push('<span class="stick"></span>');
-    const xs = [280, 280, 280];
+    const xs = [280, 280, 280], over = P.river.length - 12, tight = over > 6 ? 205 / (over - 1) : 41; // 3段目が6枚を超えたら、少しずつ重ねて吹き出しにかからないようにする
     P.river.forEach((d, i) => {
       const r = Math.min(2, Math.floor(i / 6)), y = 526 + r * 58, last = g.react ? g.react.id === d.id : i === P.river.length - 1 && g.lastFrom === p && !d.called;
       const cls = (d.tsumogiri ? 'giri ' : '') + (d.called ? 'called ' : '') + (last ? 'last ' : '') + (isDora(d.id) ? 'dora ' : '');
-      if (d.riichi) { out.push(tile(d.id, xs[r] + (h - w) / 2, y, cls + 'side', w)); xs[r] += h + 1; }
-      else { out.push(tile(d.id, xs[r], y, cls, w)); xs[r] += w + 1; }
+      if (d.riichi) { out.push(tile(d.id, xs[r] + (h - w) / 2, y, cls + 'side', w)); xs[r] += r === 2 ? tight + h - w : h + 1; }
+      else { out.push(tile(d.id, xs[r], y, cls, w)); xs[r] += r === 2 ? tight : w + 1; }
     });
     if (p) {
       const res = g.phase === 'end' && g.result, open = (looped() && Memory.knows(g.loop, p).hand) || res && (res.wins?.some(x => x.p === p) || res.tenpai?.includes(p));
@@ -311,8 +311,8 @@
     raise(); panel.sync(); side.sync();
   }
   // 画面は必ずウィンドウにぴったり収める。横長なら卓の右、縦長なら卓の下に、コーチ欄を置く
-  let lift = 138;
-  const raise = () => { $('pop').style.bottom = (buttons.length ? lift : 138) + 'px'; };
+  let lift = 138, low = 138; // low: ボタンがなく、「切る牌を選んでください」などの一言だけが出ているとき
+  const raise = () => { $('pop').style.bottom = (buttons.length ? lift : $('acts').textContent ? low : 138) + 'px'; };
   function fit() {
     const W = innerWidth, H = innerHeight, b = document.body, f = $('fit');
     const full = Math.min(W, H * 860 / 905), both = (W - full) / 2 >= 228, wide = !both && Math.min((W - 260) / 860, H / 905) >= Math.min(W / 860, (H - 330) / 905);
@@ -328,7 +328,7 @@
     $('stage').style.transform = `translate(${(f.clientWidth - 860 * s) / 2}px,${y}px) scale(${s})`;
     // 横長のときは、ポンなどのボタンを手牌のすぐ上に重ねる。半透明の説明は、その上に逃がす
     $('acts').style.marginBottom = over ? y + 101 * s + 'px' : '';
-    lift = over ? 108 + 52 / s : 138; raise();
+    lift = over ? 108 + 52 / s : 138; low = over ? Math.max(138, 108 + 32 / s) : 138; raise();
     if (over) $('advice').before($('grade')); else $('sim').after($('grade')); // 縦長では、次の一手を先に見せる
     panel.layout(); side.layout(); win?.layout();
   }
@@ -416,6 +416,7 @@
     if (Coach.category(g, q, kind(a.id), Coach.seenBy(g, p)) === '現物') g.obs[p].safe++;
   }
   function closeHand() {
+    if (g.story) g.story = Story.add(g.story, g); // 前の版から途中の対局には記録がないので、作らない
     if (!g.obs) return;
     if (!again()) g.obs.forEach((o, p) => {
       o.h++; if (Game.isOpen(g.pl[p])) o.call++; if (g.pl[p].riichi) o.ri++;
@@ -431,10 +432,10 @@
     clearTimeout(timer); stopLive(); close();
     const { tally, judge, all, obs, book, who, persona, times } = g, n = (g.retry || 0) + 1;
     const tries = [...(g.tries || []), ...(g.result ? [{ n: g.retry || 0, d: g.result.delta[0] }] : [])];
-    const { start, purse } = g, acts = g.acts.slice(0, at), log = at ? g.log.filter(l => l.at < at) : [];
+    const { start, purse, story, backs } = g, acts = g.acts.slice(0, at), log = at ? g.log.filter(l => l.at < at) : [];
     g = Sim.rebuild(start, acts);
     Object.assign(g, { tally, judge, all, obs, book, who, persona, times, guess: {}, log, started: true });
-    Object.assign(g, { start, acts, purse, loop: newLoop(), spots: [], retry: n, tries, redone: true, ...more });
+    Object.assign(g, { start, acts, purse, story, backs, loop: newLoop(), spots: [], retry: n, tries, redone: true, ...more });
     if (!more.loop && at) retrack();
     advice = lastGrade = shout = null; picking = skipWin = peek = choosing = false; sel = hov = clock = null;
     Store.saveGame(g); tick();
@@ -755,10 +756,14 @@
   async function judgeHtml() {
     verdict = null;
     if (!g.judge) return {};
-    const rec = (await Store.records()).filter(r => r.judge && r.obs && !!r.exam === !!g.exam).slice(-10), one = Judge.result(g.judge);
+    const past = (await Store.records()).filter(r => r.judge && r.obs && !!r.exam === !!g.exam), rec = past.slice(-10), one = Judge.result(g.judge);
     if (!one) return {};
     const all = rec.reduce((a, r) => { for (const k in a) a[k] += r.judge[k]; return a; }, { n: 0, miss: 0, aidN: 0, aidMiss: 0 }), total = Judge.result(all), o = Judge.sum(rec.map(r => r.obs)), t = Judge.type(o), fs = Judge.faults(g.all);
     verdict = { level: g.exam ? total.level : '', type: t.name, provisional: !!g.exam && rec.length < 3 };
+    if (g.exam && rec.length > 3) { // この対局の前までの級と比べる
+      const was = Judge.result(past.slice(-11, -1).reduce((a, r) => { a.n += r.judge.n; a.miss += r.judge.miss; return a; }, { n: 0, miss: 0, aidN: 0, aidMiss: 0 }));
+      if (was && was.rate > total.rate && was.level !== total.level) verdict.up = total.level;
+    }
     const seen = {}; for (const r of rec) for (const [k, n] of r.faults || []) seen[k] = (seen[k] || 0) + 1;
     return { rank: `<div class="rankbox"><h3>${g.exam ? '級の判定' : '打ち方のタイプ'}${rec.length < 3 ? '(暫定)' : ''}</h3><p class="big">${g.exam ? total.level + '・' : ''}${t.name}</p><p>${t.text}</p>
       <p class="note">${rec.length > 1 ? `直近${rec.length}対局の` : 'この対局の'}${total.n}打のうち、見直したい打牌が${total.m}打(${Math.round(total.rate * 100)}%)。${g.exam ? rec.length > 1 ? `この対局だけなら${one.level}です。` : '' : '指導つきの練習なので、級は付けません。級は「級の判定」で打つと出ます。'}${rec.length < 3 ? '3対局たまるまでは暫定です。' : ''}</p></div>`, phase: phaseHtml(rec), faults: `<h3>繰り返した失敗</h3>${fs.length ? `<ul class="yk">${fs.slice(0, 3).map(f => `<li><b>${f.name}</b> ${f.n}回${seen[f.key] > 1 ? `(直近${rec.length}対局のうち${seen[f.key]}対局で)` : ''}<small>${f.tip}</small><small>例: ${f.ex.name} ${f.ex.turn}巡目 ${mini(f.ex.cut)} ${f.ex.text}</small></li>`).join('')}</ul>` : '<p>見直したい打牌はありませんでした。</p>'}`, pace: paceHtml(rec), note: !g.exam ? '' : `<p class="note">級は順位ではなく、このソフトの計算と違う打牌の割合で決めます。わざと間違えるCPUを約1,080対局させると、割合が高いほど成績が下がりました。</p>`, ai: g.book?.length ? '<button id="ai" type="button">AIに判定してもらう</button>' : '' };
@@ -773,17 +778,30 @@
     if (!g.style || !g.obs) return '';
     return `<h3>CPUの個性</h3><ul class="yk">${[1, 2, 3].map(q => { const s = Coach.STYLES[g.style[q]], w = g.who?.[q]; return `<li class="cast"><i>${Cast.svg(g.style[q], moodOf(q))}</i><div><b>${NAMES[q]}: ${Cast.LIST[g.style[q]].name}(${s.name})</b>${g.persona === 'guess' ? w ? (w === g.style[q] ? ' <b class="plus">当たり</b>' : ` <b class="minus">予想は${Coach.STYLES[w].name}</b>`) : ' 予想なし' : ''}<small>${s.note}</small><small>「${Cast.line(g.style[q], moodOf(q))}」 ${Cast.LIST[g.style[q]].intro}</small></div></li>`; }).join('')}</ul>`;
   }
-  function showShare() {
-    const base = { rank: Game.ranking(g).indexOf(0) + 1, score: g.scores[0], length: g.length, redone: !!g.redone, level: '', type: '', ...verdict };
+  // 牌の画像は、印象的な和了を選んだときだけ投稿用の画像に載せる
+  const src = id => `tiles/${FILE(kind(id))}${Game.isRed(g, id) ? '-Dora' : ''}.svg`;
+  function showShare(exit = showFinal, fate = null) {
+    const base = { rank: Game.ranking(g).indexOf(0) + 1, score: g.scores[0], scores: g.scores, length: g.length, redone: !!g.redone, level: '', type: '', story: g.story, loops: g.re && g.backs, purse: g.redone ? purse() : undefined, ...(fate ? { fate } : verdict) };
+    let list = [], at = 0;
     open(`<h2>Xに投稿する</h2><section class="pg split"><p>文章は書き換えられます。ボタンを押すとXの投稿画面が開くので、確かめてから投稿してください。</p>
       ${set.oshi ? `<label class="who"><input type="checkbox" id="xname">推しの名前(${esc(set.oshi)})を入れる</label>` : ''}
-      <textarea id="xtext" rows="5" aria-label="投稿する文章"></textarea><p class="note" id="xlen"></p>
+      <textarea id="xtext" rows="5" aria-label="投稿する文章"></textarea><p><button id="xmore" type="button">別のひとこと</button></p><p class="note" id="xlen"></p>
       <div class="col"><img id="ximg" alt="結果の画像" hidden></div><p class="note">画像は自動では付きません。保存してから、投稿画面で添えてください。</p></section>
-      <div class="row"><a class="go btn" id="xgo" target="_blank" rel="noopener">Xの投稿画面を開く</a><a class="btn" id="xsave" download="oshippane.png">画像を保存</a><button id="back5" type="button">結果に戻る</button></div>`, showFinal);
+      <div class="row"><a class="go btn" id="xgo" target="_blank" rel="noopener">Xの投稿画面を開く</a><a class="btn" id="xsave" download="oshippane.png">画像を保存</a><button id="back5" type="button">結果に戻る</button></div>`, exit);
     const t = $('xtext');
     const count = () => { const n = Share.weight(t.value, About.url); $('xlen').textContent = n > 280 ? `長すぎます。日本語で約${Math.ceil((n - 280) / 2)}文字減らしてください。` : `あと日本語で約${Math.floor((280 - n) / 2)}文字入ります。`; $('xgo').href = Share.link(t.value, About.url); };
-    const draw = () => { const d = { ...base, oshi: $('xname')?.checked ? set.oshi : '' }; t.value = Share.text(d); count(); Share.image(d).then(u => { if ($('ximg')) { $('ximg').src = $('xsave').href = u; $('ximg').hidden = false; } }); };
-    t.oninput = count; if ($('xname')) $('xname').onchange = draw;
+    const draw = () => {
+      const oshi = $('xname')?.checked ? set.oshi : '', c = list[at], w = c.win?.win, turnNo = ++drawn;
+      const d = { ...base, oshi, quip: c.text, more: c.more, tiles: w ? [w.hand.map(src), [src(w.id)], ...w.melds.map(m => m.map(src))] : null };
+      set.quips = [c.id, ...set.quips.filter(x => x !== c.id)].slice(0, 40); Store.saveSettings(set);
+      t.value = Share.text(d); count();
+      Share.image(d).then(u => { if ($('ximg') && turnNo === drawn) { $('ximg').src = $('xsave').href = u; $('ximg').hidden = false; } });
+    };
+    let drawn = 0; // 続けて押されたとき、古い画像であとから上書きしない
+    // 推しの名前を入れても、同じひとことのまま名前だけ変える
+    const pick = () => { const oshi = $('xname')?.checked ? set.oshi : '', id = list[at]?.id; const order = list.map(x => x.id); list = Story.choices({ ...base, oshi }, set.quips).filter(c => Share.weight(Share.text({ ...base, oshi, quip: c.text }), About.url) <= 280); if (id) { list.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); at = Math.max(0, list.findIndex(x => x.id === id)); } draw(); };
+    t.oninput = count; if ($('xname')) $('xname').onchange = pick;
+    $('xmore').onclick = () => { at = (at + 1) % list.length; draw(); };
     // Claudeのページ上では直接ダウンロードできないので、専用の保存機能を使う。ほかの場所では普通のリンクのまま
     let saver = null; if (window.claude?.use) window.claude.use('downloads').then(d => { saver = d; }).catch(() => {});
     $('xsave').onclick = e => {
@@ -791,7 +809,7 @@
       e.preventDefault(); const raw = atob($('xsave').href.split(',')[1]);
       saver.save({ filename: 'oshippane.png', data: Uint8Array.from(raw, c => c.charCodeAt(0)) }).catch(err => { if (err?.code !== 'declined' && $('xlen')) $('xlen').textContent = '画像を保存できませんでした。画像を長押しか右クリックで保存してください。'; });
     };
-    $('back5').onclick = showFinal; draw();
+    $('back5').onclick = exit; pick();
   }
   function showExport() {
     open(`<h2>AIに判定してもらう</h2><p>下の文章をコピーして、ふだん使っているAIに貼り付けてください。指示、集計、棋譜が入っています。このページからAIへ送ることはありません。</p>
@@ -832,8 +850,8 @@
     const c = costOf(s), l = g.loop; if (c > purse()) return;
     if (g.phase !== 'end') l.tries.push(`${turnNow()}巡目で見切り、${s.turn}巡目へ戻った`);
     l.again = { at: s.at, a: g.acts[s.at][1], cost: c, was: l.tries.at(-1) }; // 前の周でここから選んだ手
-    l.loops++; l.fall = null; spend(c);
-    rollback(s.at, { loop: l, spots: g.spots.slice(0, i) });
+    l.loops++; l.fall = null; spend(c); const backs = (g.backs || 0) + 1;
+    rollback(s.at, { loop: l, spots: g.spots.slice(0, i), backs });
     Sound.play('stop');
   }
   // 局の終わりに、次の周へ持っていく記憶を作る
@@ -975,8 +993,9 @@
       ${g.won ? `<p>${g.loop.loops ? `${g.loop.loops}回引き返して、${Purse.FATE - g.purse}ポイントを失いました。残りは${g.purse}ptです。` : '一度も引き返さずに切り抜けました。お見事です。次の運命にも挑んでみてください。'}</p>` : w && w.from !== 0 && w.p !== 0 ? '<p>自分が放銃しなくても、ほかの人の和了で届かなくなります。もっと前から流れを変える必要がありそうです。</p>' : ''}
       ${!g.won && f?.again ? `<p class="taunt">${About.re.taunt}</p>` : ''}${backNote()}`, 'split')}${!g.won && shot ? pg('放銃解剖', cardHtml(shot, looped() ? guideHtml() : '')) : ''}
       ${pg('ほかの道', `<div class="opts">${lost ? '' : farBtn()}${g.won ? '' : next}${opt('fagain', '記憶を消して最初から', '同じ局に、1周目から挑み直します')}${opt('fend', 'この局を終える', '題名の画面に戻ります')}</div>`)}
-      <div class="row">${g.won ? '<button id="fnext" type="button" class="go">別の運命に挑む</button>' : lost ? '' : backBtns()}${LOOK}</div>`, view, g.won ? 'won' : '');
+      <div class="row">${g.won ? '<button id="fnext" type="button" class="go">別の運命に挑む</button><button id="share" type="button">Xに投稿</button>' : lost ? '' : backBtns()}${LOOK}</div>`, view, g.won ? 'won' : '');
     bindBack();
+    if ($('share')) $('share').onclick = () => showShare(showFate, { title: fateOf().title, want: fateOf().want, loops: g.loop.loops });
     $('fagain').onclick = () => startFate(fateOf()); $('fnext').onclick = () => startFate();
     $('fend').onclick = () => { close(); fresh(false); Store.saveGame(null); render(); showHome(); };
   }
@@ -1086,7 +1105,7 @@
       <div class="col">${j.rank || ''}</div>`, 'split')}
       ${pg('繰り返した失敗', j.faults)}${pg('序盤・中盤・終盤', j.phase)}${pg('考える時間', j.pace)}${g.re ? '' : pg('練習の等級', rankHtml(), 'split')}${pg('CPUの個性', personaHtml())}${pg('成績', await statsHtml() + (j.note || ''))}
       <div class="row"><button class="go" id="again" type="button">題名へ</button><button id="share" type="button">結果をXに投稿</button>${j.ai || ''}</div>`);
-    $('share').onclick = showShare;
+    $('share').onclick = () => showShare();
     $('again').onclick = showHome;
     if ($('ai')) $('ai').onclick = showExport;
     if ($('tolec')) $('tolec').onclick = () => showLecture(showFinal, +$('tolec').dataset.i);
@@ -1234,14 +1253,16 @@
       const ps = Coach.PERSONAS.slice(); g.style = {};
       for (let q = 1; q < 4; q++) g.style[q] = ps.splice(Math.floor(random() * ps.length), 1)[0];
     }
-    begin(); lastGrade = shout = null; skipWin = false; choosing = false;
+    g.story = []; begin(); lastGrade = shout = null; skipWin = false; choosing = false;
     if (started) Store.saveGame(g);
   }
 
   (async () => {
-    await reviewPast(true);
+    await reviewPast(true).catch(e => console.error(e));
     const s = await Store.loadGame();
-    if (s && s.v === 1 && s.started) { g = s; if (!g.loop) retrack(); fit(); tick(); }
-    else { fresh(false); fit(); render(); showHome(); }
+    try { // 続きから始める。読めない保存データなら、別の名前で残して題名から始める
+      if (s && s.v === 1 && s.started) { g = s; if (!g.loop) retrack(); fit(); tick(); return; }
+    } catch (e) { console.error(e); clearTimeout(timer); if (dlg.open) close(); await Store.setAside(); }
+    fresh(false); fit(); render(); showHome();
   })();
 }

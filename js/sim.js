@@ -7,7 +7,7 @@ const Sim = (() => {
   const K = typeof Rank !== 'undefined' ? Rank : require('./rank.js');
   const { kind, count } = R;
   const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const clone = g => { const { log, tally, start, acts, all, judge, obs, book, guess, times, sec, nags, loop, spots, purse, ...rest } = g; return JSON.parse(JSON.stringify(rest)); };
+  const clone = g => { const { log, tally, start, acts, all, judge, obs, book, guess, times, sec, nags, loop, spots, purse, story, ...rest } = g; return JSON.parse(JSON.stringify(rest)); };
 
   // ---- 棋譜: 局の始まりと操作の列だけを持ち、途中の局面は打ち直して作る ----
   function begin(g) { g.start = clone(g); g.acts = []; }
