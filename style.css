@@ -242,7 +242,8 @@ body.re .bub.dim strong{font-size:19px}
 .who1 svg{flex:none;width:58px;height:58px;border-radius:10px}
 .who1 small{display:block;font-size:14px;color:var(--sub);white-space:nowrap}
 #call span b{font-weight:400}
-#call .cutin{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:18px;padding:10px 24px 10px 10px}
+#call .c1{left:auto!important;right:10px;translate:0 -50%}#call .c3{left:10px!important;translate:0 -50%}
+#call .cutin{width:max-content;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:18px;padding:10px 24px 10px 10px}
 .cutin svg{grid-row:1/3;width:150px;height:150px;border-radius:8px}
 .cutin b:last-child{grid-row:1/3}
 .cutin small{font:700 19px/1.4 "Zen Kaku Gothic New",sans-serif;white-space:normal;max-width:210px}
@@ -465,3 +466,6 @@ body.sm .fxs{font-size:32px}body.sm .fxw small{font-size:32px}
 body.sm .bark b{font-size:36px}body.sm .pop.bark small{font-size:21px}
 .bk{font:400 21px/1.3 var(--display);color:var(--gold);margin:0 0 6px;-webkit-text-stroke:.03em currentColor}
 .path{list-style:none;margin:0 0 12px;padding:0 0 0 12px;border-left:2px solid var(--gold)}.path li{margin:0 0 5px;line-height:1.35}.path b{margin-right:8px}.path small{color:var(--sub);margin-right:4px}
+.pop.op.bark{max-width:800px}#pop:has(.bark){left:10px;right:10px}body.sm .pop.op.bark{max-width:840px}
+.tight .goal span,.tight .b1>i~*{display:none}
+.note.kinds{margin:0 0 2px;break-inside:avoid}

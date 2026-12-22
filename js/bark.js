@@ -71,7 +71,7 @@ const Bark = (() => {
     const k = kan(g); if (k) return k;
     if (r.mode === 'fold') {
       const o = F.odds(t, sh, r.threats.some(x => x.riichi)), win = o ? pct(o.win / 100) : top.win !== undefined ? pct(top.win) : '', safe = b.danger < 1 ? 'ほぼ通る' : `放銃率は約${Math.round(b.danger)}%`;
-      const why = `${t}巡目で${C.shName(sh)}${win ? `、和了の見込みは${win}` : ''}${sh >= 2 ? '' : 'で、放銃の損に見合わない'}。${kname(b.k)}なら${safe}。`;
+      const why = `${t}巡目で${C.shName(sh)}${win ? `、和了の見込みは${win}` : ''}${sh >= 2 ? '' : 'で、損に見合わない'}。${kname(b.k)}なら${safe}。`;
       if (sh >= 2 && late) return say('beta', 'あがりを目指すな。ベタオリだ！', why);
       if (sh >= 2) return say('fold', '降りろ！その手で戦うな。', why);
       return say('fold1', sh ? 'あと1手でも、ここは引け！' : 'テンパイでも、ここは引け！', why);

@@ -17,24 +17,63 @@ const Coach = (() => {
     beta: { name: '石橋', push: 2500, call: 'normal', wary: true, note: '攻められるとすぐ降りる。2つ鳴かれただけでも警戒する' },
     big: { name: '勝負師', push: 0, bigPush: -9000, call: 'big', note: '安い手では引くが、3翻以上が見えると突っ張る' },
     fast: { name: '早あがり', push: -500, oyaPush: -4000, call: 'more', loose: true, note: '安くても鳴いて早く和了る。親番では特に押して連荘を狙う' },
-    yaku: { name: '役職人', push: -1500, call: 'normal', fix: true, note: '染め手や対々和にこだわり、遠回りでも役を追う' },
+    yaku: { name: '染め手職人', push: -1500, call: 'normal', fix: 'flush', note: '混一色と清一色にこだわり、遠回りでも1色に寄せる' },
     novice: { name: '素人', push: -1e9, call: 'more', loose: true, naive: true, note: '危険牌も点差も気にしない。大差の最下位でも、安い手でさっさと和了る' },
+    dora: { name: 'ボマー', push: -500, doraPush: -6000, call: 'normal', keep: 'dora', note: 'ドラと赤を手放さず、ドラを増やすカンも好む。2枚以上あると強気に押す' },
+    honor: { name: '字牌党', push: -500, call: 'normal', keep: 'honor', note: '字牌を抱えて重なるのを待ち、役牌はすぐ鳴く。白は降りるときも絶対に捨てない' },
+    toitoi: { name: 'トイトイ党', push: -1500, call: 'normal', fix: 'pair', noChi: true, note: '対々和ばかり狙う。ポンはするが、チーはしない' },
+    yakuman: { name: '役満狙い', push: -1500, call: 'never', fix: 'yakuman', note: '役満ばかり追う。緑の牌が多いと緑一色、ほかは国士無双や四暗刻など。見込みがなくなると門前でリーチを狙う' },
   };
-  const PERSONAS = ['std', 'beta', 'big', 'fast', 'yaku', 'novice'];
-  // こだわる役。染め手は同じ色と字牌で8枚以上、対々和は対子か刻子が4組以上で狙い始める
-  function target(g, p) {
-    const P = g.pl[p], c = count(P.hand), melds = P.melds;
-    let best = null;
-    for (let s = 0; s < 3; s++) {
-      const f = k => k >= 27 || R.suit(k) === s;
-      if (!melds.every(m => f(m.k))) continue;
-      const n = c.reduce((a, x, k) => a + (f(k) ? x : 0), 0) + melds.length * 3;
-      if (n >= 8 && (!best || n > best.n)) best = { n, f, sh: c => R.shantenNormal(c.map((x, k) => f(k) ? x : 0), melds.length), name: '混一色' };
-    }
-    if (!best && !melds.some(m => m.type === 'chi') && c.filter(x => x >= 2).length + melds.length >= 4)
-      best = { f: k => c[k] >= 2, name: '対々和', sh: c => { let t = melds.length, d = 0; for (const x of c) if (x >= 3) t++; else if (x === 2) d++; t = Math.min(4, t); return 8 - 2 * t - Math.min(Math.max(0, d - 1), 4 - t) - (d ? 1 : 0); } };
-    return best;
+  const PERSONAS = ['std', 'beta', 'big', 'fast', 'yaku', 'novice', 'dora', 'honor', 'toitoi', 'yakuman'];
+  const HAKU = 31, GREEN = [19, 20, 21, 23, 25, 32]; // 緑一色に使う牌
+  // こだわる役。{ name, f: 使う牌か, sh: 切ったあとの枚数配列から、その役までの遠さ }。狙える形でなければ null
+  const pairSh = (c, nm) => { let t = nm, d = 0; for (const x of c) if (x >= 3) t++; else if (x === 2) d++; t = Math.min(4, t); return 8 - 2 * t - Math.min(Math.max(0, d - 1), 4 - t) - (d ? 1 : 0); };
+  const TARGETS = {
+    // 染め手。同じ色と字牌で8枚以上から狙う。その色だけで10枚以上あり、1手の遠回りまでなら清一色にする
+    flush(c, melds) {
+      let best = null; const nm = melds.length;
+      for (let s = 0; s < 3; s++) {
+        const own = k => k < 27 && R.suit(k) === s, f = k => k >= 27 || own(k);
+        if (!melds.every(m => f(m.k))) continue;
+        const sum = f => c.reduce((a, x, k) => a + (f(k) ? x : 0), 0), n = sum(f) + nm * 3;
+        if (n < 8 || (best && n <= best.n)) continue;
+        const mk = (name, f) => ({ name, n, f, flush: true, sh: c => R.shantenNormal(c.map((x, k) => f(k) ? x : 0), nm) }), hon = mk('混一色', f), chin = mk('清一色', own);
+        best = melds.every(m => own(m.k)) && sum(own) + nm * 3 >= 10 && chin.sh(c) <= hon.sh(c) + 1 ? chin : hon;
+      }
+      return best;
+    },
+    // 対々和。対子と刻子が2組以上か、1つでもポンしていれば狙う
+    pair(c, melds) {
+      const nm = melds.length;
+      if (melds.some(m => m.type === 'chi') || (!nm && c.filter(x => x >= 2).length < 2)) return null;
+      return { name: '対々和', f: k => c[k] >= 2, pairs: true, sh: c => pairSh(c, nm) };
+    },
+    // 役満。いちばん近いものを選ぶが、緑の牌が3枚以上あれば緑一色を3手、国士無双を1手ひいきする。残りの巡目で届きそうになければあきらめる
+    yakuman(c, melds, left) {
+      const nm = melds.length, out = [], n = c.slice(); for (const m of melds) n[m.k] += 3;
+      if (!nm) out.push({ name: '国士無双', f: isYao, sh: R.shantenKokushi, bias: 1 });
+      if (melds.every(m => m.type === 'ankan')) out.push({ name: '四暗刻', f: k => c[k] >= 2, pairs: true, sh: c => pairSh(c, nm) });
+      const D = [31, 32, 33], side = melds.filter(m => m.k < 31).length;
+      if (side <= 1 && D.every(k => n[k])) out.push({ name: '大三元', f: k => k >= 31, open: true, sh: c => D.reduce((a, k) => a + Math.max(0, 3 - c[k] - (melds.some(m => m.k === k) ? 3 : 0)), 0) + R.shantenNormal(c.map((x, k) => k >= 31 ? 0 : x), 3 + side) });
+      if (melds.every(m => m.k >= 27)) out.push({ name: '字一色', f: isHonor, open: true, pairs: true, sh: c => pairSh(c.map((x, k) => k >= 27 ? x : 0), nm) });
+      const green = k => GREEN.includes(k);
+      if (melds.every(m => m.type === 'chi' ? m.k === 19 : green(m.k)) && GREEN.reduce((a, k) => a + n[k], 0) >= 3) out.push({ name: '緑一色', f: green, open: true, sh: c => R.shantenNormal(c.map((x, k) => green(k) ? x : 0), nm), bias: 3 });
+      const best = out.map(o => ({ o, d: o.sh(c) - (o.bias || 0) })).sort((a, b) => a.d - b.d)[0];
+      return best && (best.d <= 1 + left / 10 || melds.some(m => m.type !== 'ankan')) ? best.o : null;
+    },
+  };
+  const target = (g, p) => TARGETS[styleOf(g, p).fix](count(g.pl[p].hand), g.pl[p].melds, G.left(g));
+  // 手放したくない牌。遠回りしてよい手数で返す
+  function keepCost(g, p, o, c, seen) {
+    const keep = styleOf(g, p).keep;
+    if (keep === 'dora') return o.dora ? 3 : 0;
+    if (keep !== 'honor' || !isHonor(o.k)) return 0;
+    if (o.k === HAKU) return 1000;
+    const y = yakuhai(g, p, o.k), left = G.left(g);
+    return c[o.k] >= 3 ? 3 : seen[o.k] >= 4 - (c[o.k] === 1) ? 0 : c[o.k] === 2 ? (y ? 2 : left > 30 ? 1 : 0) : y && left > 40 ? 1 : 0;
   }
+  // リーチ中は引いた牌をそのまま切るしかない。白を捨てない打ち手は、白を切らされるおそれがなくなるまでリーチしない
+  const mayRiichi = (g, p, best, seen) => styleOf(g, p).keep !== 'honor' || seen[HAKU] >= 4 || best.uke.some(u => u.k === HAKU);
   const styleOf = (g, p) => STYLES[g.style?.[p]] || STYLES.std;
 
   // p から見えている枚数
@@ -239,27 +278,29 @@ const Coach = (() => {
       c[k]++;
     }
     const st = styleOf(g, p), fix = st.fix && !P.riichi ? target(g, p) : null;
-    if (fix) for (const o of list) { c[o.k]--; o.fix = fix.sh(c); c[o.k]++; if (!fix.f(o.k)) o.eff += 8; }
-    list.sort((a, b) => (fix ? a.fix - b.fix : 0) || a.sh - b.sh || b.eff - a.eff);
+    if (fix) for (const o of list) { c[o.k]--; o.fix = fix.sh(c) + (fix.flush && fix.f(o.k) ? 0.5 : 0); if (fix.pairs) o.eff = c.reduce((s, x, k) => s + (x && x < 3 ? (4 - seen[k]) * (x === 2 ? 3 : 1) : 0), 0) - o.dora; c[o.k]++; if (!fix.f(o.k)) o.eff += 8; }
+    const keep = st.keep && !P.riichi;
+    if (keep) for (const o of list) { o.fix = o.sh + keepCost(g, p, o, c, seen); if (st.keep === 'dora' && o.k < 27 && doras.some(d => d !== o.k && d < 27 && R.suit(d) === R.suit(o.k) && Math.abs(d - o.k) <= 2)) o.eff -= 4; }
+    list.sort((a, b) => (fix || keep ? a.fix - b.fix : 0) || a.sh - b.sh || b.eff - a.eff);
     // 押すか、降りるか
     let best = list[0], mode = 'attack';
     const han = roughHan(g, p);
     if (!g.light || th.length) for (const o of list) if (o.sh <= best.sh) Object.assign(o, outlook(g, p, o, han - o.dora, seen, th, val));
     if (th.length && !P.riichi) {
       // 進めたときの期待収支が、降りたときの目安(-500点)を上回るなら押す(値は打ち手の型による)
-      const line = st.bigPush && han >= 3 ? st.bigPush : st.oyaPush && p === G.dealer(g) ? st.oyaPush : st.push;
+      const line = st.doraPush && P.hand.filter(i => G.isRed(g, i) || doras.includes(kind(i))).length >= 2 ? st.doraPush : st.bigPush && han >= 3 ? st.bigPush : st.oyaPush && p === G.dealer(g) ? st.oyaPush : st.push;
       const go = list.filter(o => o.sh === best.sh && o.fix === best.fix).sort((a, b) => b.ev - a.ev)[0];
       if (go.ev > line) { best = go; mode = 'push'; }
-      else { best = list.slice().sort((a, b) => a.danger - b.danger || a.sh - b.sh || b.eff - a.eff)[0]; mode = 'fold'; }
+      else { const hold = o => st.keep === 'dora' ? (o.dora ? 6 : 0) : st.keep === 'honor' && o.k === HAKU ? 1000 : 0; best = list.slice().sort((a, b) => a.danger + hold(a) - b.danger - hold(b) || a.sh - b.sh || b.eff - a.eff)[0]; mode = 'fold'; }
     }
-    const riichi = mode !== 'fold' && best.sh === 0 && best.total > 0 && !best.furiten && G.actions(g, p).some(a => a.t === 'riichi' && a.id === best.id);
+    const riichi = mode !== 'fold' && best.sh === 0 && best.total > 0 && !best.furiten && mayRiichi(g, p, best, seen) && G.actions(g, p).some(a => a.t === 'riichi' && a.id === best.id);
     return { list, best, mode, riichi, threats: th, plan: pl, now: R.shanten(count(P.hand), nm) };
   }
 
   // ---- 槓してよいか ----
   function kanAdvice(g, p, a) {
     const P = g.pl[p], c = count(P.hand), before = R.shanten(c, P.melds.length);
-    if (threats(g, p).length && !P.riichi) return false;
+    if (threats(g, p).length && !P.riichi && !(styleOf(g, p).keep === 'dora' && before <= 1)) return false;
     c[a.k] -= a.t === 'ankan' ? 4 : 1;
     return R.shanten(c, P.melds.length + (a.t === 'ankan' ? 1 : 0)) <= Math.max(before, 0);
   }
@@ -276,27 +317,34 @@ const Coach = (() => {
   function callAdvice(g, p) {
     const acts = G.actions(g, p), ron = acts.find(a => a.t === 'ron');
     if (ron) return { a: ron, why: '和了できます。' + endRank(g, p, g.react.id, g.react.from) };
-    const call = styleOf(g, p).call;
+    const me = styleOf(g, p), call = me.call, pon = acts.find(a => a.t === 'pon');
+    if (me.keep === 'honor' && pon && kind(g.react.id) === HAKU) return { a: pon, why: '白は必ず鳴きます。' };
+    if (me.fix === 'yakuman') { const t = target(g, p), k = kind(g.react.id), a = t?.open && t.f(k) && !threats(g, p).length && (pon || (t.name === '緑一色' && acts.find(a => a.t === 'chi' && a.use.every(i => t.f(kind(i)))))); if (a) return { a, why: `${t.name}に近づきます。` }; }
     if (call === 'never') return { a: { t: 'pass' }, why: '門前で進めます。' };
     if (call === 'big' && roughHan(g, p) < 4) return { a: { t: 'pass' }, why: '高い手でないので鳴きません。' };
     const fix = styleOf(g, p).fix ? target(g, p) : null;
     const P = g.pl[p], pass = { t: 'pass' }, k = kind(g.react.id), c = count(P.hand), nm = P.melds.length;
     if (threats(g, p).length && R.shanten(c, nm) > 0) return { a: pass, why: '攻めてきている相手がいます。手を短くすると守りにくくなるので、見送りが無難です。' };
     const now = R.shanten(c, nm), seen = seenBy(g, p), ukeOf = (c, nm, sh) => { let t = 0; for (let j = 0; j < 34; j++) { if (c[j] >= 4) continue; c[j]++; if (R.shanten(c, nm) < sh) t += Math.max(0, 4 - seen[j]); c[j]--; } return t; };
+    // ボマーは、役が残って手が遠くならなければ、大明槓でもドラを増やす
+    const kan = me.keep === 'dora' && acts.find(a => a.t === 'minkan');
+    if (kan) { const h = c.slice(); h[k] = 0; if ((yakuhai(g, p, k) || (G.isOpen(P) && plan(g, p, h, [...P.melds, { type: 'minkan', k }]))) && R.shanten(h, nm + 1) <= now) return { a: kan, why: 'カンでドラを増やします。' }; }
+    if (me.keep === 'honor' && pon && yakuhai(g, p, k)) return { a: pon, why: '役牌はすぐ鳴きます。' };
     let best = null, noYaku = false, noGain = false;
-    for (const a of acts) if (a.t === 'pon' || a.t === 'chi') {
+    for (const a of acts) if (a.t === 'pon' || (a.t === 'chi' && !me.noChi)) {
       const h = count(P.hand.filter(i => !a.use.includes(i)));
       const melds = [...P.melds, { type: a.t, k: a.t === 'chi' ? Math.min(k, ...a.use.map(kind)) : k }];
       let sh = 9, uke = 0;
       const pl = plan(g, p, h, melds);
       for (let d = 0; d < 34; d++) if (h[d] && d !== k) { h[d]--; const s = R.shanten(h, nm + 1); if (s <= sh) { const u = ukeOf(h, nm + 1, s); if (s < sh || u > uke) { sh = s; uke = u; } } h[d]++; }
       if (fix) { // こだわる役に近づく鳴きだけ
-        if (![k, ...a.use.map(kind)].every(fix.f) && fix.name === '混一色') continue;
-        if (a.t === 'chi' && fix.name === '対々和') continue;
-        let s2 = 9; for (let d = 0; d < 34; d++) if (h[d] && d !== k) { h[d]--; s2 = Math.min(s2, fix.name === '混一色' ? R.shantenNormal(h.map((x, i) => fix.f(i) ? x : 0), nm + 1) : 8 - 2 * Math.min(4, nm + 1 + h.filter(x => x >= 3).length) - Math.min(h.filter(x => x === 2).length, 4)); h[d]++; }
+        if (![k, ...a.use.map(kind)].every(fix.f) && fix.flush) continue;
+        if (a.t === 'chi' && !fix.flush) continue;
+        let s2 = 9; for (let d = 0; d < 34; d++) if (h[d] && d !== k) { h[d]--; s2 = Math.min(s2, fix.flush ? R.shantenNormal(h.map((x, i) => fix.f(i) ? x : 0), nm + 1) : pairSh(h, nm + 1)); h[d]++; }
         if (s2 < fix.sh(c)) best ??= { a, sh: s2, uke: 0, pl: fix.name };
         continue;
       }
+      if (me.keep === 'dora' && a.t === 'pon' && pl && pl !== 'yakupair' && G.indicators(g).some(i => R.doraOf(kind(i)) === k)) { best = { a, sh, uke: 99, pl: 'yakuhai' }; break; } // ドラは役が残るなら必ずポン
       if (sh >= now) { noGain = true; continue; }
       if (!pl || (pl === 'yakupair' && !styleOf(g, p).loose)) { noYaku = true; continue; }
       const redLoss = a.use.some(i => G.isRed(g, i)) ? 0.5 : 0; // 同じ形なら赤を見せて使っても打点は同じ。余らせないほうを選ぶ
@@ -385,6 +433,6 @@ const Coach = (() => {
       : b.wait > m.wait ? `枚数はありますが、テンパイ時の待ちが平均${m.wait}枚と狭めです。${kname(b.k)}切りなら${b.wait}枚でした。` : `${kname(b.k)}切りのほうが手の価値を残せました。` };
   }
 
-  return { STYLES, PERSONAS, endRank, cheap, worth, analyze, callAdvice, kanAdvice, decide, explain, grade, hard, shName, dangerName, seenBy, category, lines, outside, rate, threats, roughHan };
+  return { STYLES, PERSONAS, target, endRank, cheap, worth, analyze, callAdvice, kanAdvice, decide, explain, grade, hard, shName, dangerName, seenBy, category, lines, outside, rate, threats, roughHan };
 })();
 if (typeof module !== 'undefined') module.exports = Coach;

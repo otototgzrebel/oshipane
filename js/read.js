@@ -7,9 +7,10 @@ const Read = (() => {
 
   // 染め手の割合。[鳴いた数][その色の捨て牌の枚数 0,1,2,3以上]。自動対局 約5,000局で数えた値(tools/persona.js)
   const FLUSH = [[0.003, 0.002, 0.001, 0.001], [0.016, 0.01, 0.006, 0.004], [0.084, 0.067, 0.045, 0.03], [0.35, 0.19, 0.18, 0.04]];
-  const FLUSH_FIX = [[0.034, 0.006, 0.002, 0.001], [0.146, 0.067, 0.015, 0.005], [0.34, 0.236, 0.15, 0.05], [0.75, 0.49, 0.49, 0.3]]; // 役にこだわる打ち手
-  const SIMPLE = [0, 0.49, 0.62, 0.75], PAIRS = [0, 0.019, 0.024, 0.05], PAIRS_FIX = [0, 0.076, 0.109, 0.25];
-  const mix = (a, b, who) => who === 'yaku' ? b : who ? a : a * 5 / 6 + b / 6;
+  const FLUSH_FIX = [[0.34, 0.041, 0.008, 0.001], [0.672, 0.262, 0.056, 0.006], [0.88, 0.70, 0.46, 0.03], [0.97, 0.95, 0.9, 0.43]]; // 染め手職人(yaku)
+  const SIMPLE = [0, 0.49, 0.62, 0.75], PAIRS = [0, 0.019, 0.024, 0.05], PAIRS_FIX = [0, 0.113, 0.175, 0.257]; // PAIRS_FIX はトイトイ党(toitoi)
+  const DORA_IN = [0.32, 0.27, 0.21, 0.2], HONOR_IN = [0.3, 0.19, 0.15, 0.07]; // ボマーがドラを2枚以上、字牌党が役牌の対子を、手の中に持つ割合
+  const mix = (a, b, who, key) => who === key ? b : who ? a : a * 0.9 + b * 0.1; // 個性が分からないときは10人のうちの1人とみる
 
   // 作っていそうな役。who は打ち手の個性(分かっているときだけ)
   function yaku(g, q, who) {
@@ -19,11 +20,13 @@ const Read = (() => {
     for (let s = 0; s < 3; s++) {
       if (!P.melds.every(m => m.k >= 27 || suit(m.k) === s)) continue;
       const d = P.river.filter(x => kind(x.id) < 27 && suit(kind(x.id)) === s).length, i = Math.min(3, d);
-      const pct = Math.round(100 * mix(FLUSH[n][i], FLUSH_FIX[n][i], who)), c = '萬筒索'[s];
+      const pct = Math.round(100 * mix(FLUSH[n][i], FLUSH_FIX[n][i], who, 'yaku')), c = '萬筒索'[s];
       if (pct >= 3 && P.river.length >= 5) out.push({ name: `染め手(${c}子)`, pct, suit: s, why: `${n ? `鳴いた牌が${c}子か字牌だけで、` : ''}捨て牌${P.river.length}枚のうち${c}子が${d}枚${d ? '' : 'もありません'}。` });
     }
     if (n && !hon.length && melds.every(m => m.type === 'chi' ? m.k % 9 > 0 && m.k % 9 < 6 : !isYao(m.k))) out.push({ name: '断么九', pct: Math.round(100 * SIMPLE[n]), why: '鳴いた牌が2〜8だけです。当たりなら1・9・字牌は安全です。' });
-    if (n && melds.every(m => m.type !== 'chi')) { const pct = Math.round(100 * mix(PAIRS[n], PAIRS_FIX[n], who)); if (pct >= 3) out.push({ name: '対々和', pct, why: 'ポンだけでチーがありません。当たりならスジは頼れません。' }); }
+    if (n && melds.every(m => m.type !== 'chi')) { const pct = Math.round(100 * mix(PAIRS[n], PAIRS_FIX[n], who, 'toitoi')); if (pct >= 3) out.push({ name: '対々和', pct, why: 'ポンだけでチーがありません。当たりならスジは頼れません。' }); }
+    if (who === 'dora') out.push({ name: '隠しドラ', pct: Math.round(100 * DORA_IN[n]), why: '手の中にドラが2枚以上ある割合です。ドラを引いたら手放さない打ち手です。ドラのまわりの牌にも気をつけます。' });
+    if (who === 'honor') out.push({ name: '役牌の対子', pct: Math.round(100 * HONOR_IN[n]), why: '手の中に役牌の対子がある割合です。字牌を重なるまで抱える打ち手です。生牌の字牌は鳴かれやすくなります。' });
     return out.sort((a, b) => b.pct - a.pct);
   }
 
@@ -46,10 +49,10 @@ const Read = (() => {
   }
 
   // ---- 進み具合と、リーチ以外も含めた放銃率 ----
-  // テンパイ率(%)。[鳴いた数][巡目 1-3,4-6,…,16以上]。RUN は直近3枚が続けてツモ切りのとき。自動対局で数えた値(tools/progress.js)
-  const TEN = [[0, 0, 0.2, 0.4, 1, 2], [3, 12, 26, 33, 34, 34], [16, 31, 49, 54, 54, 54], [74, 74, 85, 85, 85, 85]];
-  const RUN = [[0, 0, 0.2, 0.5, 1.5, 4], [3, 21, 42, 59, 70, 76], [16, 50, 56, 74, 82, 84], [74, 87, 87, 97, 95, 95]];
-  const NEAR = [[7, 27, 44, 47, 44, 42], [24, 51, 67, 69, 61, 55], [58, 80, 86, 85, 79, 76], [97, 97, 97, 97, 97, 97]]; // テンパイしていないときに、あと1手である率
+  // テンパイ率(%)。[鳴いた数][巡目 1-3,4-6,…,16以上]。RUN は直近3枚が続けてツモ切りのとき。10人の相手どうしの自動対局で数えた値(tools/progress.js)
+  const TEN = [[0, 0.3, 1, 1.7, 2.1, 2.9], [2, 10, 21, 28, 30, 30], [12, 27, 40, 43, 43, 43], [65, 65, 69, 69, 69, 69]];
+  const RUN = [[0, 0.7, 1.8, 4, 6.5, 8.6], [2, 19, 37, 55, 65, 70], [12, 38, 59, 71, 74, 76], [65, 84, 84, 88, 89, 89]];
+  const NEAR = [[6, 25, 42, 47, 45, 44], [23, 46, 60, 62, 60, 56], [58, 71, 76, 76, 76, 74], [90, 90, 90, 91, 91, 91]]; // テンパイしていないときに、あと1手である率
   function progress(g, q) {
     const P = g.pl[q], n = P.melds.filter(m => m.type !== 'ankan').length, t = P.river.length, i = Math.min(5, Math.max(0, Math.floor((t - 1) / 3)));
     const run = t >= 3 && P.river.slice(-3).every(d => d.tsumogiri);
@@ -57,14 +60,14 @@ const Read = (() => {
     return { n, run, ten, near: Math.round((100 - ten) * NEAR[Math.min(3, n)][i] / 100), riichi: !!P.riichi };
   }
   // 鳴いた手が当たる率は、同じ見え方のリーチより低い(役なし、フリテン、待ちの狭さのため)。リーチを1としたときの実測の比
-  const IN = [[0.84, 0.68, 0.63, 0.44], [0.83, 0.86, 0.91, 0.69]], OUT = [[0.56, 0.79, 0.86, 0.99], [0.52, 0.57, 0.79, 0.99]], HON = [0.8, 0.4];
+  const IN = [[1.04, 0.82, 0.61, 0.47], [1.14, 1.32, 1.06, 0.74]], OUT = [[0.51, 0.75, 0.83, 0.87], [0.25, 0.47, 0.75, 0.94]], HON = [1.5, 2.9];
   function openFactor(P, n, k) {
     const melds = P.melds.filter(m => m.type !== 'ankan');
     if (n >= 2) for (let s = 0; s < 3; s++) if (P.melds.every(m => m.k >= 27 || suit(m.k) === s)) {
       const d = Math.min(3, P.river.filter(x => kind(x.id) < 27 && suit(kind(x.id)) === s).length), i = n >= 3 ? 1 : 0;
       return k >= 27 ? HON[i] : (suit(k) === s ? IN : OUT)[i][d];
     }
-    if (melds.every(m => m.type === 'chi' ? m.k % 9 > 0 && m.k % 9 < 6 : !isYao(m.k))) return isYao(k) ? 0.12 : [0, 0.4, 0.52, 0.78][Math.min(3, n)];
+    if (melds.every(m => m.type === 'chi' ? m.k % 9 > 0 && m.k % 9 < 6 : !isYao(m.k))) return (isYao(k) ? [0, 0.21, 0.21, 0.37] : [0, 0.39, 0.53, 0.73])[Math.min(3, n)];
     return n === 1 ? 0.51 : 0.7;
   }
   // p が牌を切ったときの放銃率(%)。k ごとに {v: 合計, by: [{q, v, why}] 大きい順}

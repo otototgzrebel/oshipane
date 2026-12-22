@@ -33,20 +33,22 @@
   function callHtml() {
     if (!shout) return '';
     const p = shout.p, m = p && moodOf(p), at = `style="left:${[430, 690, 430, 170][p]}px;top:${[650, 400, 150, 400][p]}px"`;
-    return p ? `<span class="cutin" ${at}>${Cast.svg(castOf(p), m)}<b>${shout.text}</b>${m === 'win' || (m === 'riichi' && shout.text === 'リーチ') ? `<small>${Cast.line(castOf(p), m)}</small>` : ''}</span>` : `<span ${at}>${shout.text}</span>`;
+    return p ? `<span class="cutin c${p}" ${at}>${Cast.svg(castOf(p), m)}<b>${shout.text}</b>${m === 'win' || (m === 'riichi' && shout.text === 'リーチ') ? `<small>${Cast.line(castOf(p), m)}</small>` : shout.text === 'ポン' && Cast.pon(castOf(p)) ? `<small>${Cast.pon(castOf(p))}</small>` : ''}</span>` : `<span ${at}>${shout.text}</span>`;
   }
 
   // ---- 音 ----
   const tuneSound = () => { Sound.set({ se: set.sound && set.se, voice: set.sound && set.voice, vol: set.vol }); $('mute').setAttribute('aria-pressed', set.sound); $('mute').title = set.sound ? '音を消す' : '音を出す'; };
+  // 歌う打ち手は、ポンと和了で歌う。お面の間は castOf が面を返すので歌わない(正体が分かってしまうため)
+  const sing = () => { if (shout?.p && Cast.pon(castOf(shout.p))) Sound.play('song', shout.p); };
   // 1手ごとの音。shout は画面に出す発声(ポン、リーチなど)
   function sounds(p, a) {
     if (g.phase === 'end') {
       const wins = g.result.wins;
-      if (wins) { Sound.say(shout.text + '！', shout.p); Sound.play(wins.some(w => w.p === 0) ? 'win' : wins[0].from === 0 ? 'lose' : 'draw'); }
+      if (wins) { Sound.say(shout.text + '！', shout.p); Sound.play(wins.some(w => w.p === 0) ? 'win' : wins[0].from === 0 ? 'lose' : 'draw'); sing(); }
       else { if (a.t === 'discard') Sound.play('tile', p); Sound.play('draw'); Sound.say('流局', 0); }
       return;
     }
-    if (shout) { Sound.play(a.t === 'riichi' ? 'riichi' : 'call', shout.p); Sound.say(shout.text + '！', shout.p); }
+    if (shout) { Sound.play(a.t === 'riichi' ? 'riichi' : 'call', shout.p); if (shout.text === 'ポン') sing(); Sound.say(shout.text + '！', shout.p); }
     else if (a.t === 'discard') Sound.play('tile', p);
   }
 
@@ -196,7 +198,13 @@
     const names = P.riichi ? ['リーチ'] : ys.slice(0, 2).map(y => y.label.replace(/\((.)\)$/, ' $1'));
     return `<div class="goal"><b>あなたの狙い</b><strong>${names.length ? names.join('<br>') : 'まず手を進める'}</strong><span>目標 <u>${point(t.han)}${t.han >= 13 ? '' : '〜'}</u></span><span>今の手 ${t.have < 1 ? '役なし' : `約${point(t.have)}`}</span></div>`;
   }
-  const drawPop = () => { $('pop').innerHTML = popHtml(myActs()); $('stage').classList.toggle('cutting', !!$('pop').querySelector('.cut')); };
+  const drawPop = () => { $('pop').innerHTML = popHtml(myActs()); $('stage').classList.toggle('cutting', !!$('pop').querySelector('.cut')); clear(); };
+  // 言い切りの帯が左右の札にかかるときは、札の下のほうの行をたたむ(同じ中身は「狙い」と「相手」の欄にある)
+  function clear() {
+    const s = $('stage'), b = $('pop').querySelector('.bark'), cards = [...s.querySelectorAll('.goal,.b1')]; s.classList.remove('tight'); for (const e of cards) e.style.visibility = ''; if (!b) return;
+    const top = b.getBoundingClientRect().top, over = e => (e.getBoundingClientRect().bottom - top) * 860 / s.getBoundingClientRect().width;
+    s.classList.toggle('tight', cards.some(e => over(e) > 1)); for (const e of cards) if (over(e) > 18) e.style.visibility = 'hidden'; // たたんでも大きくかかる狭い画面では、出している間だけ隠す
+  }
   // 自分の手で、放銃しそうな牌と通りやすい牌
   function riskHtml() {
     const ks = [...new Set(g.pl[0].hand.map(kind))].map(k => ({ k, ...risk(k) })).sort((a, b) => b.v - a.v);
@@ -336,7 +344,7 @@
   }
   // 画面は必ずウィンドウにぴったり収める。横長なら卓の右、縦長なら卓の下に、コーチ欄を置く
   let lift = 138, low = 138; // low: ボタンがなく、「切る牌を選んでください」などの一言だけが出ているとき
-  const raise = () => { $('pop').style.bottom = (buttons.length ? lift : $('acts').textContent ? low : 138) + 'px'; };
+  const raise = () => { $('pop').style.bottom = (buttons.length ? lift : $('acts').textContent ? low : 138) - ($('pop').querySelector('.bark') && !buttons.length ? 15 : 0) + 'px'; clear(); };
   function fit() {
     const W = innerWidth, H = innerHeight, b = document.body, f = $('fit');
     const full = Math.min(W, H * 860 / 905), both = (W - full) / 2 >= 228, wide = !both && Math.min((W - 260) / 860, H / 905) >= Math.min(W / 860, (H - 330) / 905);
@@ -646,9 +654,11 @@
     if (w) return `${w.from === null ? 'ツモ' : 'ロン'} ${w.limit || ''}${w.total}点`;
     return r.wins.map(x => `${NAMES[x.p]}の${x.from === null ? 'ツモ' : 'ロン'}`).join('、') + (r.deal ? 'に放銃' : '');
   }
+  // 決まった牌を集めるだけの打ち手は、自分の打ち方と比べる相手にならないので解析から外す
+  const COLLECTORS = ['dora', 'honor', 'toitoi', 'yakuman'];
   function showLab() {
     const id = JSON.stringify([g.hand, g.honba, g.start.wall.slice(0, 20), g.acts]);
-    if (lab?.id !== id) lab = { id, list: decisions(), styles: Object.keys(Coach.STYLES), sel: 0 };
+    if (lab?.id !== id) lab = { id, list: decisions(), styles: Object.keys(Coach.STYLES).filter(k => !COLLECTORS.includes(k)), sel: 0 };
     lab.wall ??= Sim.sameWall(g.start, 0, lab.styles);
     const actual = g.result.before[0] + g.result.delta[0] - g.start.scores[0];
     let job = null;
@@ -737,7 +747,7 @@
     const p = (a, b) => b ? Math.round(a / b * 100) + '%' : '-', who = persona(q);
     const ys = Object.entries(o.yaku).map(e => e[0] + (e[1] > 1 ? '×' + e[1] : '')).join('、');
     return `<h3>この対局での打ち筋</h3><p>${o.h}局で、鳴いた局 ${p(o.call, o.h)}、リーチ ${p(o.ri, o.h)}、和了 ${o.win}回${o.win ? `(平均${Math.round(o.pts / o.win / 100) * 100}点)` : ''}、放銃 ${o.deal}回。リーチを受けて現物を切ったのは${o.threat}打中${o.safe}打。${ys ? `和了った役は${ys}。` : ''}</p>`
-      + (who ? `<p><b>${Coach.STYLES[who].name}</b>: ${Coach.STYLES[who].note}。</p>` : g.persona === 'guess' ? `<p>${whoSelect(q)}</p><p class="note">${Coach.PERSONAS.map(k => `${Coach.STYLES[k].name}: ${Coach.STYLES[k].note}`).join('<br>')}</p>` : '');
+      + (who ? `<p><b>${Coach.STYLES[who].name}</b>: ${Coach.STYLES[who].note}。</p>` : g.persona === 'guess' ? `<p>${whoSelect(q)}</p>${Coach.PERSONAS.map(k => `<p class="note kinds">${Coach.STYLES[k].name}: ${Coach.STYLES[k].note}</p>`).join('')}` : '');
   }
   const whoSelect = q => `<label class="who">${NAMES[q]}はどの型？ <select id="who-${q}" data-who="${q}"><option value="">まだ分からない</option>${Coach.PERSONAS.map(k => `<option value="${k}" ${g.who?.[q] === k ? 'selected' : ''}>${Coach.STYLES[k].name}</option>`).join('')}</select></label>`;
   function yakuHtml(q) {
@@ -1001,7 +1011,9 @@
 
   // 運命の一局: 突破口があると確かめてある局だけに挑む。専用のポイントを使い、成績には数えない
   FATES.push(...fateEntries());
-  const fateOf = () => FATES.find(f => f.id === g.fate) || FATES[0];
+  // 選び直しで一覧から外れた局を打ちかけていたときは、番号から同じ局を作り直す
+  const gone = {}, remake = id => { const f = FateMake.make(id); return { ...f, won: x => FateMake.won(f, x) }; };
+  const fateOf = () => FATES.find(f => f.id === g.fate) || (gone[g.fate] ??= remake(g.fate));
   // 一覧からランダムに選ぶ。まだ出していない局を先に、同じ局は続けない
   function pickFate() {
     let left = FATES.filter(f => !set.fates.includes(f.id));
@@ -1301,7 +1313,7 @@
     g = Game.create({ length: set.length, red: set.red, names: NAMES, random });
     g.log = []; g.tally = { best: 0, good: 0, miss: 0 }; g.started = started;
     g.judge = { n: 0, miss: 0, aidN: 0, aidMiss: 0 }; g.all = []; g.obs = [0, 1, 2, 3].map(Judge.newObs); g.book = []; g.times = []; g.guess = {}; g.who = {}; g.persona = set.persona; g.exam = set.exam; g.re = set.re;
-    if (set.persona !== 'off') { // 6つの個性から、重ならないように3人選ぶ
+    if (set.persona !== 'off') { // 10の個性から、重ならないように3人選ぶ
       const ps = Coach.PERSONAS.slice(); g.style = {};
       for (let q = 1; q < 4; q++) g.style[q] = ps.splice(Math.floor(random() * ps.length), 1)[0];
     }

@@ -31,6 +31,7 @@ const Sound = (() => {
     win: (c, o, t) => [523, 659, 784, 1047].forEach((f, i) => tone(c, o, t + i * 0.09, f, 0.6, 0.17, 'triangle')),
     lose: (c, o, t) => [392, 330, 262].forEach((f, i) => tone(c, o, t + i * 0.14, f, 0.5, 0.16, 'triangle')),
     draw: (c, o, t) => [440, 392].forEach((f, i) => tone(c, o, t + i * 0.18, f, 0.6, 0.15)),
+    song: (c, o, t) => Cast.SONG.forEach(([f, at, len]) => { tone(c, o, t + 0.25 + at, f, len, 0.13, 'triangle'); tone(c, o, t + 0.25 + at, f * 2, len * 0.7, 0.04, 'square'); }), // 歌う悪魔の「トイトイトイ♪」
     stop: (c, o, t) => [0, 0.13].forEach(d => tone(c, o, t + d, 740, 0.12, 0.16, 'square')),
     // 牌を台に叩きつける: 強い打牌の音に、台の低い響きを重ねる
     slam: (c, o, t) => { tap(c, o, t, 1.3); tone(c, o, t, 78, 0.4, 0.65); tone(c, o, t, 130, 0.22, 0.3, 'triangle'); tap(c, o, t + 0.09, 0.35); tap(c, o, t + 0.16, 0.2); },
