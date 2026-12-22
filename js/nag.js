@@ -18,11 +18,11 @@ const Nag = (() => {
     return {
       k, m, b, riichi, v: x.v, who: x.by[0]?.v >= 1 ? x.by[0].q : null, why: x.by[0]?.why || '', bestV: risk(b.k).v,
       back: m.sh > b.sh, from: b.total, to: m.total, cut: m.sh === b.sh && b.total ? 1 - m.total / b.total : 0, ryanmen: pair,
-      safe: g.pl[0].hand.filter(i => risk(kind(i)).v < 1).length, me, last: g.hand >= g.length - 1, gapDown: me < 3 ? g.scores[0] - g.scores[rk[3]] : 0,
+      aim: r.aims?.[0]?.label, safe: g.pl[0].hand.filter(i => risk(kind(i)).v < 1).length, me, last: g.hand >= g.length - 1, gapDown: me < 3 ? g.scores[0] - g.scores[rk[3]] : 0,
     };
   }
   // 大きなミスか: 赤ランプの牌、有効牌が3割以上減る、テンパイから遠ざかる、赤い5
-  const big = (f, type) => f.v >= RED && (type === 'fold' || type === 'risk') || f.cut >= 0.3 || type === 'back' || type === 'red';
+  const big = (f, type) => f.v >= RED && (type === 'fold' || type === 'risk') || f.cut >= 0.3 || type === 'back' || type === 'red' || type === 'yaku';
 
   // 当てはまるセリフを、場面に特化した順に並べる。shown は個性を見せる設定のときだけ渡す
   function lines(g, f, type, names, shown = {}, sec = 0) {
@@ -47,7 +47,8 @@ const Nag = (() => {
       if (f.ryanmen) add('ryanmen2', `そこはリャンメンを払う場面じゃない。受け入れを${f.from}枚から${f.to}枚に減らしてまで、目先の役を拾うな。`);
       add('narrow', `そこを切ると受け入れが${f.from}枚→${f.to}枚に${f.cut >= 0.4 ? '激減する' : '減る'}。推しを勝たせたいなら、まず牌理を数えろ。`);
       add('narrow2', `その一打で、有効牌を${f.from - f.to}枚も捨てることになる。ザコ雀士の指は、たいてい数える前に動く。`);
-    } else if (type === 'dora') add('dora', 'ドラを手放すのはまだ早い。打点がなければ、推しの順位は上がらないぞ。');
+    } else if (type === 'yaku') { if (f.aim) add('yaku', `それを切ったら${f.aim}はどうする。役のない手を育てても、推しは勝てないぞ。`); add('yaku2', '枚数だけ見るな。何の役で和了るつもりだ？'); }
+    else if (type === 'dora') add('dora', 'ドラを手放すのはまだ早い。打点がなければ、推しの順位は上がらないぞ。');
     else if (type === 'red') add('red', 'それは赤い5だ。同じ5を切るなら、赤くないほうからにしろ。');
     else add('shape', f.m.wait && f.b.wait > f.m.wait ? `枚数だけ見て満足するな。テンパイしたときの待ちが、平均${f.b.wait}枚から${f.m.wait}枚に痩せるぞ。` : '枚数だけ見て満足するな。テンパイしたときの待ちまで想像しろ。');
     return out;
@@ -68,7 +69,7 @@ const Nag = (() => {
   // ---- 放銃したとき ----
   // x: 最後の打牌の直前の局面、id: 切った牌、q: 和了った相手、fell: 順位が下がったか、warned: 警告を無視したか
   function autopsy(x, id, q, warned, fell) {
-    const f = x.pl[0].riichi ? null : C.analyze(x, 0), risk = D.risks(x, 0), v = risk(kind(id)), mine = v.by.find(b => b.q === q), p = Math.round(v.v);
+    const f = x.pl[0].riichi ? null : (typeof Bark !== 'undefined' ? Bark : C).analyze(x, 0), risk = D.risks(x, 0), v = risk(kind(id)), mine = v.by.find(b => b.q === q), p = Math.round(v.v);
     let taunt;
     if (x.pl[0].riichi) taunt = 'リーチ後の放銃だ。もう手は止められない。問うべきは、リー棒を出したあの瞬間の判断だ。';
     else if (warned && v.v >= RED) taunt = `だから言っただろ。放銃率${p}%の赤ランプを踏み抜いて、推しの${fell ? '順位' : '点棒'}まで道連れにしたな。`;

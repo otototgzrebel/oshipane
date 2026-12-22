@@ -9,7 +9,7 @@ const Lesson = (() => {
       off: '危険牌は自分で読めるようになったので、印を外します。', on: '危ない牌を続けて切ったので、危険牌の印を戻します。' },
     bub: { name: '相手の読み', need: 10, max: 1, look: 6, back: 2, when: (d, on) => d.threat && !d.aid && !on.dan, hit: t => t === 'fold' || t === 'risk',
       off: '攻められても安全に打てているので、相手の吹き出しを外します。', on: '攻められた場面のミスが続いたので、相手の吹き出しを戻します。' },
-    anal: { name: '狙う役と点数', need: 20, max: 1, look: 12, back: 2, when: d => !d.fold && !d.aid, hit: t => t === 'dora' || t === 'red' || t === 'shape',
+    anal: { name: '狙う役と点数', need: 20, max: 1, look: 12, back: 2, when: d => !d.fold && !d.aid, hit: t => t === 'dora' || t === 'red' || t === 'shape' || t === 'yaku',
       off: '打点と形を残せるようになったので、狙いの札を外します。', on: '打点や形を落とす打牌が続いたので、狙いの札を戻します。' },
     pops: { name: '牌ごとの解説', need: 20, max: 2, look: 10, back: 3, when: d => !d.fold && !d.aid, hit: t => t === 'back' || t === 'narrow',
       off: '受け入れの広い牌を選べているので、牌ごとの解説を外します。', on: '手を遠ざける打牌が続いたので、牌ごとの解説を戻します。' },

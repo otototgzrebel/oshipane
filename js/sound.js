@@ -32,6 +32,10 @@ const Sound = (() => {
     lose: (c, o, t) => [392, 330, 262].forEach((f, i) => tone(c, o, t + i * 0.14, f, 0.5, 0.16, 'triangle')),
     draw: (c, o, t) => [440, 392].forEach((f, i) => tone(c, o, t + i * 0.18, f, 0.6, 0.15)),
     stop: (c, o, t) => [0, 0.13].forEach(d => tone(c, o, t + d, 740, 0.12, 0.16, 'square')),
+    // 牌を台に叩きつける: 強い打牌の音に、台の低い響きを重ねる
+    slam: (c, o, t) => { tap(c, o, t, 1.3); tone(c, o, t, 78, 0.4, 0.65); tone(c, o, t, 130, 0.22, 0.3, 'triangle'); tap(c, o, t + 0.09, 0.35); tap(c, o, t + 0.16, 0.2); },
+    brave: (c, o, t) => [392, 523, 659, 784].forEach((f, i) => tone(c, o, t + i * 0.07, f, i === 3 ? 0.7 : 0.16, 0.15, 'sawtooth')),
+    fit: (c, o, t) => { tone(c, o, t, 300, 0.07, 0.16); tone(c, o, t + 0.05, 520, 0.09, 0.14); },
     ask: (c, o, t) => tone(c, o, t, 880, 0.16, 0.12),
   };
   function play(name, seat = 0) {
@@ -55,12 +59,12 @@ const Sound = (() => {
   // 端末の中だけで読み上げる日本語の声。なければ使わない(文字を外へ送る声は選ばない)
   const voices = () => synth ? synth.getVoices().filter(v => /^ja/i.test(v.lang) && v.localService) : [];
   const PITCH = [1.05, 1.35, 0.7, 0.9];
-  function say(text, seat = 0) {
+  function say(text, seat = 0, vol = 1, after = false) { // vol: 小さな声にするとき 1 より下げる。after: いまの声が終わってから言う
     const vs = conf.voice && conf.vol ? voices() : [];
     if (!vs.length) return false;
     const u = new SpeechSynthesisUtterance(text);
-    u.voice = vs[seat % vs.length]; u.lang = 'ja-JP'; u.pitch = PITCH[seat]; u.rate = 1.15; u.volume = conf.vol;
-    synth.cancel(); synth.speak(u);
+    u.voice = vs[seat % vs.length]; u.lang = 'ja-JP'; u.pitch = PITCH[seat]; u.rate = 1.15; u.volume = conf.vol * vol;
+    if (!after) synth.cancel(); synth.speak(u);
     return true;
   }
   synth?.getVoices(); // 声の一覧は遅れて届くので、先に頼んでおく

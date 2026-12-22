@@ -42,9 +42,10 @@ const Story = (() => {
       if (w.yakuman) {
         if (last4) ev('ykm4', 110, [`${y}を和了って、なぜか4着。`, `${y}、${v}。それでも最下位。麻雀って何だ。`, `役満の${y}を和了った日に、${who}を最下位に沈めた。`], '', best);
         ev('ykm', 105, [`${at}、${y}。${v}。手が震えた。`, `${y}を和了った。${who}、見てるか。`, `役満、${y}。${v}。今日はもう寝られない。`, `${at}に${y}を${how}。一生ぶんの運を使った。`, `${who}に捧げる${y}、${v}。`], `${at}に${y}(${v})。`, best);
-      } else if (w.big >= 4) ev('sanbai', 92, [`${at}に${w.limit}、${v}。役満まであと少しだった。`, `${w.limit}、${v}。点棒が重い。`, `${w.limit}を${how}。${who}の点箱が満杯です。`], `${at}に${w.limit}${v}。`, best);
+      } else if (w.big === 5) ev('kazoe', 98, [`${at}、数え役満。${v}。役を数える指が足りない。`, `数え役満、${v}。積み上げたら役満になった。`, `数え役満を${how}。${who}、数えてくれ。`], `${at}に数え役満${v}。`, best);
+      else if (w.big === 4) ev('sanbai', 92, [`${at}に${w.limit}、${v}。役満まであと少しだった。`, `${w.limit}、${v}。点棒が重い。`, `${w.limit}を${how}。${who}の点箱が満杯です。`], `${at}に${w.limit}${v}。`, best);
       else if (w.big === 3) ev('bai', 78, [`${at}に倍満、${v}。${who}に見せたかった。`, `倍満${v}を${how}。押す理由は、手の中にあった。`, `${v}の倍満。これが${who}への貢ぎ物。`, `倍満を和了った。今日の自分を額に入れたい。`], `${at}に倍満${v}。`, best);
-      else if (w.big === 2) ev('hane', 60, [`${at}に跳満、${v}。パネるのは、こっちだ。`, `跳満${v}を${how}。振り込まずに、和了る側。`, `今日の${w.dealer ? '親っパネ' : '跳満'}は、${who}の味方。${v}。`, `${v}の跳満。牌理は裏切らなかった。`], `${at}に跳満${v}。`, best);
+      else if (w.big === 2) ev('hane', 60, [`${at}に跳満、${v}。パネるのは、こっちだ。`, ...(deals.length ? [] : [`跳満${v}を${how}。振り込まずに、和了る側。`]), `今日の${w.dealer ? '親っパネ' : '跳満'}は、${who}の味方。${v}。`, `${v}の跳満。牌理は裏切らなかった。`], `${at}に跳満${v}。`, best);
       else if (w.big === 1) ev('man', 35, [`${at}の満貫${v}が効いた。`, `満貫${v}を${how}。地味に見えて、これが強い。`, `いちばんの和了は満貫、${v}。次は跳ねる。`], '', best);
       if (last4 && w.big >= 2 && !w.yakuman) ev('big4', 88, [`${w.limit}を和了って、なぜか4着。`, `${at}の${w.limit}${v}が、最後には跡形もない。`, `${w.limit}を和了った。最下位だった。そういう日。`, `上げて落とす。${w.limit}からの4着。`], '', best);
     }
@@ -66,7 +67,11 @@ const Story = (() => {
     if (wins.length >= 5) ev('many', 48, [`${wins.length}回和了った。もう${who}しか勝たん。`, `和了${wins.length}回。手を止める理由がなかった。`], `和了は${wins.length}回。`);
     if (full && !deals.length && !d.redone) ev('safe', first ? 62 : 50, [`放銃ゼロ。${who}は無傷です。`, `一度も振り込まなかった。${who}に傷ひとつ付けていない。`, `放銃なしで${d.rank}着。守るのも愛。`, `危ない牌は、最後まで手の中に置いた。放銃ゼロ。`], '放銃はゼロ。');
     if (first && lead >= 20000) ev('far', 52, [`2位に${pt(lead)}点差。影も踏ませない。`, `${pt(lead)}点差のトップ。${who}がまぶしい。`, `独走。2位は${pt(lead)}点うしろ。`]);
-    if (first && lead !== null && lead <= 1500) ev('near', 58, [`2位と${pt(lead)}点差。心臓に悪いトップ。`, `${pt(lead)}点差で逃げきった。寿命が縮んだ。`, `勝因は${pt(lead)}点。それで十分。`]);
+    const tie = lead === 0, close = lead > 0 && lead <= 1500; // 同点は起家に近いほうが上
+    if (first && tie) ev('tie', 58, ['同点のトップ。席順に救われた。', `2位と同点。それでも1着は1着。${who}、やったぞ。`]);
+    if (last4 && tie) ev('tie4', 53, ['3位と同点の4着。席順に泣いた。', `同点なのに最下位。${who}に説明がつかない。`]);
+    if (d.rank === 2 && lead === 0) ev('tie2', 53, ['トップと同点の2着。席順だけが足りなかった。', `同点の2着。${who}は実質1位、と言い張りたい。`]);
+    if (first && close) ev('near', 58, [`2位と${pt(lead)}点差。心臓に悪いトップ。`, `${pt(lead)}点差で逃げきった。寿命が縮んだ。`, `勝因は${pt(lead)}点。それで十分。`]);
     if (d.up) ev('up', 89, [`${d.up}に上がった。もうザコとは呼ばせない。`, `昇級、${d.up}。${who}に報告します。`, `${d.up}。牌理は努力を見ていた。`]);
     if (d.loops && first) ev('re', 57, [`${d.loops}回引き返して、トップを獲りにいった。`, `${d.loops}回ぶんの代償で買った1位。`, `あの一打を${d.loops}回選び直した。悔いはない。`]);
 
@@ -84,8 +89,8 @@ const Story = (() => {
     if (d.score < 0) ev('minus', 87, [`点箱も、${who}の笑顔も空っぽ。`, `${pt(d.score)}点の借金を背負って帰ります。`, `持ち点がマイナス。${who}のグッズを売る前に、牌理を学ぶ。`, `飛んだ。鳥のように。`], 'しかもハコ下。');
     if (full && !wins.length) ev('yakitori', d.rank > 2 ? 75 : 66, [`焼き鳥。${who}の前でこんがり焼けました。`, `${st.length}局打って、和了ゼロ。いい焼き色です。`, `一度も和了れず${d.rank}着。塩でお願いします。`, `和了ゼロ。${who}に串を持たせてしまった。`, `焼き鳥になった。次は鳴いてでも飛び立つ。`], `和了ゼロの焼き鳥。`);
     if (last4 && high >= 40000) ev('fall', 82, [`一時は${pt(high)}点。最後は4着。`, `${pt(high)}点からの転落。${who}、見なかったことにして。`, `${pt(high)}点あったんです。本当なんです。`], `一時は${pt(high)}点。`);
-    if (last4 && lead !== null && lead <= 1500) ev('near4', 53, [`3位と${pt(lead)}点差の4着。その${pt(lead)}点が遠い。`, `あと${pt(lead)}点あれば、${who}は最下位じゃなかった。`]);
-    if (d.rank === 2 && lead !== null && lead <= 1500) ev('near2', 53, [`トップまで${pt(lead)}点。眠れない夜になる。`, `${pt(lead)}点差の2着。リーチ棒が憎い。`]);
+    if (last4 && close) ev('near4', 53, [`3位と${pt(lead)}点差の4着。その${pt(lead)}点が遠い。`, `あと${pt(lead)}点あれば、${who}は最下位じゃなかった。`]);
+    if (d.rank === 2 && close) ev('near2', 53, [`トップまで${pt(lead)}点。眠れない夜になる。`, `${pt(lead)}点差の2着。リーチ棒が憎い。`]);
     if (d.purse !== undefined && d.purse < 55) ev('purse', 59, ['「ちょっとまって！」が多すぎる人生。', '待ったを使い切った。人生にはもう残っていない。', '引き返すポイント、完売しました。'], '待ったは使い切り。');
     if (st.some(s => s.extra)) ev('extra', 40, [`${d.length === 4 ? '南入' : '西入'}までもつれた。全員しぶとい。`, `延長戦の末に${d.rank}着。長い夜だった。`]);
 
@@ -110,7 +115,7 @@ const Story = (() => {
     return out;
   }
   // 同じ和了や同じ放銃を2度言わないための組
-  const SAME = [['ykm', 'ykm4', 'sanbai', 'bai', 'hane', 'man', 'big4', 'dora', 'ura', 'rare', 'ippatsu', 'turn'], ['dykm', 'dbai', 'oyappane', 'dhane', 'deals'], ['climb', 'turn'], ['minus', 'rank']];
+  const SAME = [['ykm', 'ykm4', 'kazoe', 'sanbai', 'bai', 'hane', 'man', 'big4', 'dora', 'ura', 'rare', 'ippatsu', 'turn'], ['dykm', 'dbai', 'oyappane', 'dhane', 'deals'], ['climb', 'turn'], ['minus', 'rank']];
   const clash = (a, b) => SAME.some(s => s.includes(a) && s.includes(b));
   return { note, add, events, choices };
 })();

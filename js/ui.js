@@ -3,7 +3,7 @@
   const { kind, kname } = Rules, $ = id => document.getElementById(id);
   const NAMES = ['あなた', '下家', '対面', '上家'];
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-  const set = Store.settings({ length: 4, red: true, hint: 'before', phase: true, fast: false, skipCall: false, stop: true, mark: true, auto: false, persona: 'guess', bub: true, anal: true, pops: true, exam: false, sound: true, se: true, voice: true, vol: 0.7, teach: true, nag: 'big', oshi: '', re: false, reSeen: false, fates: [], quips: [] });
+  const set = Store.settings({ length: 4, red: true, hint: 'before', phase: true, fast: false, skipCall: false, stop: true, mark: true, auto: false, persona: 'guess', bub: true, anal: true, pops: true, exam: false, sound: true, se: true, voice: true, vol: 0.7, teach: true, nag: 'big', oshi: '', re: false, reSeen: false, fates: [], quips: [], fx: true, bark: true });
   // 指導の要素。前の版の設定で消してあったものは、手動で消したものとして固定する
   set.dan ??= set.bub;
   if (!set.lesson) { set.lesson = Lesson.fresh(); for (const k of Lesson.KEYS) if (!set[k]) set.lesson.pin[k] = true; }
@@ -139,7 +139,7 @@
     return !a ? `${kname(kind(id))}: まだ誰も攻めていません` : r.v < 1 ? `${kname(kind(id))}: まず当たりません` : `${kname(kind(id))}: ${who}に当たる見込み 約${r.v.toFixed(0)}%(${a.why})`;
   }
   // 卓の上の半透明の説明。牌を指しているときは「それを切るとどうなるか」、ふだんはコーチの意見
-  let hov = null, ways = null;
+  let hov = null;
   const myTurn = () => g.phase === 'discard' && g.turn === 0 && !g.pl[0].riichi && !!advice?.list;
   function cutHtml(id) {
     const o = advice.list.find(x => x.k === kind(id)); if (!o) return '';
@@ -149,30 +149,51 @@
     if (o.win !== undefined && o.sh <= 1) li.push(['和了率', `約${Math.round(o.win * 100)}%`]);
     const r = risk(o.k), who = r.by.filter(x => x.v >= 1).map(x => NAMES[x.q]).join('と');
     li.push(['放銃', !r.by.length ? 'まだ誰も攻めていません' : r.v < 1 ? `ほぼなし(${r.by[0].why})` : `<b class="${r.v >= 8 ? 'pr' : r.v >= 4 ? 'pw' : ''}">約${r.v.toFixed(0)}%</b> ${who}(${r.by[0].why})`]);
-    ways ??= Aim.yaku(g, 0).list;
-    const P = g.pl[0], after = Aim.yakuList({ ...g, pl: g.pl.map((x, i) => i ? x : { ...P, hand: P.hand.filter(i => i !== id) }) }, 0).out;
-    const far = ways.filter(w => !((after.find(a => a.name === w.name)?.sh ?? 99) <= w.sh)), dora = Game.isRed(g, id) || o.dora;
-    if (ways.length) li.push(['役', `${far.length ? far.map(w => w.name).join('、') + 'が遠のく' : `${ways.map(w => w.name).join('、')}は残る`}${dora ? '。<em>ドラを手放す</em>' : ''}`]);
+    const ways = advice.aims || [], far = ways.filter(w => !((o.routes?.find(a => a.key === w.key)?.sh ?? 99) <= w.sh)), dora = Game.isRed(g, id) || o.dora;
+    if (ways.length) li.push(['役', `${far.length ? far.map(w => w.label).join('、') + 'が遠のく' : `${ways.map(w => w.label).join('、')}は残る`}${dora ? '。<em>ドラを手放す</em>' : ''}`]);
     else if (dora) li.push(['打点', '<em>ドラを手放す</em>']);
-    const v = shown() ? Coach.grade(g, advice, id, picking) : null;
+    const v = shown() ? Route.grade(g, advice, id, picking) : null;
     return `<div class="pop cut"><h4>${mini(id)}を切ると ${Coach.shName(o.sh)}${back ? '<em>(後退)</em>' : ''}</h4><dl>${li.map(x => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl>${v ? `<p class="${v.rank}">${v.rank === 'best' ? 'コーチのおすすめです。' : ''}${v.text.replace(/でした。$/, 'です。').replace(/ました。$/, 'ます。')}</p>` : ''}</div>`;
+  }
+  // 指導の声。結論をひとことで大きく、理由の数字をその下に短く
+  const order = () => shown() && !picking && (advice || g.pl[0].riichi) ? Bark.line(g, advice) : null;
+  const orderHtml = (o, pic = '') => `<div class="pop op bark">${pic}<p><b>${o.text}</b><small>${o.why}</small></p></div>`;
+  let said = ''; // 同じ局で同じことを、声では繰り返さない
+  function bark() {
+    const o = set.bark && playing() && order(), key = o && [g.hand, g.honba, g.retry || 0, o.key].join(); if (!o || key === said) return;
+    said = key; Sound.say(o.text.replace(/！/g, '。'), 0, 1, true);
   }
   function popHtml(acts) {
     if (!playing() || !set.pops) return '';
+    const o = order();
     if (myTurn()) {
       const id = hov ?? sel;
       if (id !== null && g.pl[0].hand.includes(id)) return cutHtml(id);
-      return shown() && !acts.some(a => a.t === 'tsumo') ? `<div class="pop op"><p>${mini(advice.best.id)}${Coach.explain(g, advice)}</p></div>` : '';
+      if (o) return orderHtml(o, acts.some(a => a.t === 'tsumo') ? '' : mini(advice.best.id));
+      return shown() && !acts.some(a => a.t === 'tsumo') ? `<div class="pop op"><p>${mini(advice.best.id)}${Bark.explain(g, advice)}</p></div>` : '';
     }
-    if (g.phase === 'react' && acts.length > 1 && advice?.a) return shown() ? `<div class="pop op"><p><b>${advice.a.t === 'pass' ? '見送り' : LABEL[advice.a.t]}</b> ${advice.why}</p></div>` : '';
+    if (g.phase === 'react' && acts.length > 1 && advice?.a) return o ? orderHtml(o) : shown() ? `<div class="pop op"><p><b>${advice.a.t === 'pass' ? '見送り' : LABEL[advice.a.t]}</b> ${advice.why}</p></div>` : '';
+    if (o) return orderHtml(o); // リーチ中の暗槓
     return lastGrade?.rank === 'miss' && !g.pl[0].riichi ? `<div class="pop op"><p>前の打牌: ${lastGrade.text}</p></div>` : '';
+  }
+  // 狙う役。先頭が本命。自分の番に計算し、ほかの人の番のあいだは前の内容を残す
+  let kept = null;
+  function aims() {
+    const at = [g.hand, g.honba, g.retry || 0, g.pl[0].melds.length].join();
+    if (advice?.aims) kept = { at, list: advice.aims };
+    return kept?.at === at ? kept.list : Route.aims(Route.routes(Route.scene(g, 0), g.pl[0].hand, g.pl[0].melds));
+  }
+  // 配牌からの狙いの流れ
+  function pathHtml() {
+    const l = g.path?.at === g.hand + '.' + g.honba ? g.path.list : []; if (!l.length) return '';
+    return `<h3>狙いの流れ</h3><ol class="path">${l.slice(-4).map(x => `<li><small>${x.turn === 1 ? '配牌' : x.turn + '巡目'}</small> ${x.key ? `<b>${x.name}</b><small>${x.turn > 1 && x.drawn !== undefined ? kname(x.drawn) + 'を引いて' : ''}${x.sh ? `あと${x.sh}手` : 'テンパイ'}、約${x.pt}点</small>` : '<b>役なし</b><small>役を作り直す</small>'}</li>`).join('')}</ol>`;
   }
   // 狙う役と点数の札。局のあいだ出し続ける
   function goalHtml() {
     if (!playing() || !set.anal) return '';
-    const P = g.pl[0], t = Aim.target(g, 0), ys = Aim.yaku(g, 0).list, sure = ys.filter(y => y.done), oya = Game.dealer(g) === 0;
+    const P = g.pl[0], t = Aim.target(g, 0), ys = aims(), oya = Game.dealer(g) === 0;
     const point = h => h >= 13 ? '役満' : `${Rules.points(Math.max(1, h), 30, oya, false).total}点`;
-    const names = P.riichi ? ['立直'] : (sure.length ? [...sure, ...ys.filter(y => !y.done)] : ys).slice(0, 2).map(y => y.name.replace('断么九', 'タンヤオ').replace(/\((.)\)$/, ' $1'));
+    const names = P.riichi ? ['リーチ'] : ys.slice(0, 2).map(y => y.label.replace(/\((.)\)$/, ' $1'));
     return `<div class="goal"><b>あなたの狙い</b><strong>${names.length ? names.join('<br>') : 'まず手を進める'}</strong><span>目標 <u>${point(t.han)}${t.han >= 13 ? '' : '〜'}</u></span><span>今の手 ${t.have < 1 ? '役なし' : `約${point(t.have)}`}</span></div>`;
   }
   const drawPop = () => { $('pop').innerHTML = popHtml(myActs()); $('stage').classList.toggle('cutting', !!$('pop').querySelector('.cut')); };
@@ -214,8 +235,9 @@
       return [`<span>${mine && sel !== null && set.pops ? 'もう一度タップで切る' : mine && sel !== null && tip(sel) ? tip(sel) + '。もう一度タップで切る' : mine && set.pops && playing() && !touch ? '' : mine ? (touch ? '切る牌を2回タップ' : '切る牌を選んでください') : g.phase === 'discard' && g.turn ? NAMES[g.turn] + 'の番' : ''}</span>`];
     }
     const best = !shown() || !advice ? null : advice.a || (advice.riichi ? { t: 'riichi' } : null);
+    const kan = shown() && g.phase === 'discard' && Bark.kan(g)?.key === 'kan';
     return buttons.map((a, i) => {
-      const rec = a.t === 'tsumo' && shown() || best && best.t === a.t && String(best.use || '') === String(a.use || '');
+      const rec = a.t === 'tsumo' && shown() && !Bark.cheapTsumo(g) || a.t === 'ankan' && kan || best && best.t === a.t && String(best.use || '') === String(a.use || '');
       const pics = a.use && a.t !== 'minkan' ? a.use.slice().sort((x, y) => x - y).map(mini).join('') : a.k !== undefined ? mini(plain(a.k)) : '';
       return `<button type="button" data-i="${i}" class="${a.t === 'ron' || a.t === 'tsumo' ? 'win' : a.t === 'pass' ? 'pass' : ''} ${rec ? 'rec' : ''}">${LABEL[a.t]}${pics}</button>`;
     });
@@ -231,17 +253,19 @@
     if (g.phase === 'react' && acts.length > 1 && advice?.a) {
       if (hint() !== 'before') return '';
       if (!shown()) return '<h2>鳴く？ 見送る？</h2><button type="button" id="peek">答えを見る</button>';
-      return `<h2>${advice.a.t === 'pass' ? '鳴かずに見送る' : LABEL[advice.a.t] + 'する'}${advice.a.use ? advice.a.use.map(mini).join('') : ''}</h2><p>${advice.why}</p>`;
+      const o = set.pops ? null : order();
+      return `${o ? `<p class="bk">${o.text}</p>` : ''}<h2>${advice.a.t === 'pass' ? advice.cheap ? '和了を見送る' : '鳴かずに見送る' : LABEL[advice.a.t] + 'する'}${advice.a.use ? advice.a.use.map(mini).join('') : ''}</h2><p>${advice.why}</p>`;
     }
     if (g.phase === 'discard' && g.turn === 0) {
-      if (acts.some(a => a.t === 'tsumo')) return `<h2>和了しています</h2><p>ツモで和了できます。${Coach.endRank(g, 0, g.drawn, null)}</p>`;
+      if (acts.some(a => a.t === 'tsumo')) return `<h2>和了しています</h2><p>ツモで和了できます。${Coach.endRank(g, 0, g.drawn, null)}${shown() && Bark.cheapTsumo(g) ? '見送って高い手を待つほうが、順位の見込みは上です。' : ''}</p>`;
       if (P.riichi) return '<h2>リーチ中</h2><p>和了牌が出るまで、自動でツモ切りします。</p>';
       if (hint() !== 'before' || !advice) return '<p class="note" style="margin-top:14px">あなたの番です。切った後に講評します。</p>';
       if (!shown()) return `<h2>何を切る？</h2><p>今は${Coach.shName(advice.now)}です。</p><button type="button" id="peek">答えを見る</button>`;
       const b = advice.best, order = [b, ...(advice.mode === 'fold' ? advice.list.slice().sort((x, y) => x.danger - y.danger) : advice.list).filter(o => o !== b)].slice(0, 5);
-      const max = Math.max(1, ...order.map(o => o.total)), th = advice.threats.length;
-      return `<h2>${mini(b.id)}${advice.mode === 'fold' ? '切りで守る' : advice.riichi ? '切りリーチ' : 'を切る'}</h2><p>${Coach.explain(g, advice)}</p>
-        <ol class="cand">${order.map(o => `<li>${mini(o.id)}<div><b>${o.total}枚</b> ${Coach.shName(o.sh)}${o.sh <= 1 && o.win !== undefined ? ` ・ 和了率の目安 ${Math.round(o.win * 100)}%` : ''}
+      const max = Math.max(1, ...order.map(o => o.total)), th = advice.threats.length || advice.guard;
+      const o = set.pops ? null : order();
+      return `${o ? `<p class="bk">${o.text}</p>` : ''}<h2>${mini(b.id)}${advice.mode === 'fold' ? '切りで守る' : advice.riichi ? '切りリーチ' : 'を切る'}</h2><p>${Bark.explain(g, advice)}</p>
+        <ol class="cand">${order.map(o => `<li>${mini(o.id)}<div><b>${o.total}枚</b> ${Coach.shName(o.sh)}${Game.isOpen(P) && o.routes ? !o.routes.length ? '(役なし)' : o.routes[0].sh > o.sh ? `(役まであと${o.routes[0].sh}手)` : '' : ''}${o.sh <= 1 && o.win !== undefined ? ` ・ 和了率の目安 ${Math.round(o.win * 100)}%` : ''}
           <div class="bar"><i style="width:${o.total / max * 100}%"></i></div>
           <small>${o.uke.filter(u => u.n).slice(0, 12).map(u => kname(u.k)).join(' ') || '手が進む牌なし'}${o.uke.length > 12 ? ' ほか' : ''}</small>
           ${th ? `<small class="${dcls(o.danger)}">放銃: ${Coach.dangerName(o.danger)}(${o.why}、約${o.danger}%)</small>` : ''}</div></li>`).join('')}</ol>
@@ -276,16 +300,16 @@
 
   function aimHtml() {
     if (!playing() || !set.anal || g.pl[0].riichi) return '';
-    const t = Aim.target(g, 0), y = Aim.yaku(g, 0);
-    const li = y.list.map(o => `<li><b>${o.name}</b> ${o.han >= 13 ? '役満' : o.han + '翻'}<small>${o.done ? '確定しています' : o.extra ? `最短より${o.extra}手遠回り(${Coach.shName(o.sh)})` : `遠回りなし(${Coach.shName(o.sh)})`}${!o.done && o.off.length && o.off.length <= 5 ? '。不要: ' + o.off.map(kname).join(' ') : ''}</small></li>`).join('');
-    return `<h3>狙う点数: ${t.title}</h3><p>${t.text}</p><h3>伸ばす役</h3>${li ? `<ul>${li}</ul>` : '<p>はっきりした候補はまだありません。まず手を進めます。</p>'}`;
+    const t = Aim.target(g, 0), y = { list: aims() };
+    const li = y.list.map(o => `<li><b>${o.label}</b> ${o.han >= 13 ? '役満' : o.han + '翻'}<small>${o.done ? '確定しています' : o.extra ? `最短より${o.extra}手遠回り(${Coach.shName(o.sh)})` : `遠回りなし(${Coach.shName(o.sh)})`}${!o.done && o.off.length && o.off.length <= 5 ? '。不要: ' + o.off.map(kname).join(' ') : ''}</small></li>`).join('');
+    return `${pathHtml()}<h3>狙う点数: ${t.title}</h3><p>${t.text}</p><h3>伸ばす役</h3>${li ? `<ul>${li}</ul>` : '<p>はっきりした候補はまだありません。まず手を進めます。</p>'}`;
   }
 
   function render() {
     const acts = myActs();
     risk = playing() ? Read.risks(g, 0) : null;
     if (!myTurn()) hov = null;
-    ways = null; drawPop(); $('goal').innerHTML = goalHtml();
+    drawPop(); $('goal').innerHTML = goalHtml();
     patch($('bubs'), playing() && set.bub ? [1, 2, 3].map(bubHtml) : (g.re || looped()) && g.started && g.phase !== 'end' && g.phase !== 'over' ? [1, 2, 3].map(memHtml) : []);
     renderLoop();
     for (let p = 0; p < 4; p++) patch(document.querySelector('.s' + p), seatHtml(p));
@@ -338,7 +362,7 @@
   function halt(a) {
     if (looped()) return haltAgain(a);
     if (g.exam || g.re || !set.stop || !advice?.list || g.pl[0].riichi) return false;
-    const r = Coach.grade(g, advice, a.id, a.t === 'riichi');
+    const r = Route.grade(g, advice, a.id, a.t === 'riichi');
     if (r.rank !== 'miss') return false;
     const f = Nag.facts(g, advice, a.id, a.t === 'riichi');
     if (set.nag === 'big' && !Nag.big(f, r.type)) return false;
@@ -429,13 +453,13 @@
   function redoHand() { if (!g.exam) rollback(0); }
   // 局の途中の n 手目の直前まで戻す。more は引き継ぐもの(引き返した記憶)
   function rollback(at, more = {}) {
-    clearTimeout(timer); stopLive(); close();
+    clearTimeout(timer); stopLive(); close(); Fx.clear(); dared = null; hold = 0;
     const { tally, judge, all, obs, book, who, persona, times } = g, n = (g.retry || 0) + 1;
     const tries = [...(g.tries || []), ...(g.result ? [{ n: g.retry || 0, d: g.result.delta[0] }] : [])];
-    const { start, purse, story, backs } = g, acts = g.acts.slice(0, at), log = at ? g.log.filter(l => l.at < at) : [];
+    const { start, purse, story, backs, path } = g, acts = g.acts.slice(0, at), log = at ? g.log.filter(l => l.at < at) : [];
     g = Sim.rebuild(start, acts);
     Object.assign(g, { tally, judge, all, obs, book, who, persona, times, guess: {}, log, started: true });
-    Object.assign(g, { start, acts, purse, story, backs, loop: newLoop(), spots: [], retry: n, tries, redone: true, ...more });
+    Object.assign(g, { start, acts, purse, story, backs, path, loop: newLoop(), spots: [], retry: n, tries, redone: true, ...more });
     if (!more.loop && at) retrack();
     advice = lastGrade = shout = null; picking = skipWin = peek = choosing = false; sel = hov = clock = null;
     Store.saveGame(g); tick();
@@ -463,12 +487,14 @@
   }
   const tryName = n => n ? `やり直し${n}回目` : '最初';
   const triesHtml = () => g.retry ? `<h3>やり直しの結果</h3><ul class="yk">${[...g.tries, { n: g.retry, d: g.result.delta[0], now: true }].map(t => `<li><b>${tryName(t.n)}</b>${t.now ? '(今回)' : ''} ${sign(t.d)}</li>`).join('')}</ul><p class="note">持ち点は今回の結果で進みます。級や成績には数えません。</p>` : '';
+  let dared = null; // 危ない牌を切って、当たるかどうかを待っているところ
   function apply(p, a) {
     const from = g.turn;
+    if (p === 0 && (a.t === 'discard' || a.t === 'riichi')) { const v = set.fx && !g.exam && !g.pl[0].riichi ? Read.risks(g, 0)(kind(a.id)).v : 0; dared = v >= Nag.RED ? v : null; } // 級の判定では、危険度の手がかりになるので出さない
     track(g, p, a);
     observe(p, a);
     if (p === 0 && (a.t === 'discard' || a.t === 'riichi') && advice?.list && !g.pl[0].riichi) {
-      const r = Coach.grade(g, advice, a.id, a.t === 'riichi');
+      const r = Route.grade(g, advice, a.id, a.t === 'riichi');
       lastGrade = r;
       count(a, r);
       g.log.push({ rank: r.rank, text: r.text, forced: forced || undefined, sec: g.sec?.at === g.acts?.length ? g.sec.s : undefined, at: g.acts?.length, cut: a.id, best: advice.best.id, hand: g.pl[0].hand.slice(), turn: g.pl[0].river.length + 1 });
@@ -485,17 +511,32 @@
     else if (a.t === 'ankan' || a.t === 'kakan') shout = { p, text: 'カン' };
     if (g.phase === 'end' && g.result.type === 'win') shout = { p: g.result.wins[0].p, text: g.result.wins[0].from === null ? 'ツモ' : 'ロン' };
     sounds(p, a);
+    const hit = set.fx ? Fx.finish(g) : null, filled = set.fx && Fx.kanchan(g);
+    if (hit) Fx.clear();
     if (g.phase === 'end') { closeHand(); closeLap(); }
     if (p === 0 && $('notice').dataset.kind === 'flow') $('notice').innerHTML = '';
     advice = null; picking = false; sel = hov = clock = null; peek = forced = false;
     Store.saveGame(g); // 1手ごとに保存するので、いつ閉じても続きから始められる
+    hold = hit ? finale(hit) : 0;
     tick();
+    if (g.phase === 'end') dared = null;
+    else if (dared !== null && g.phase !== 'react') { Fx.word('勇者よ！', `放銃率 約${dared.toFixed(0)}%の牌が通った`, 'brave'); Sound.play('brave'); Sound.say('勇者よ！', 0); dared = null; }
+    if (filled) { const el = document.querySelector(`#hand [data-id="${g.drawn}"]`); if (el) { Fx.over(el, 'ズッポリ！'); Sound.play('fit'); Sound.say('ズッポリ', 0, 0.35); } }
   }
+  // 和了の演出。かかる時間(ミリ秒)を返す。卓を押せば飛ばせる
+  let hold = 0;
+  function finale({ win, slam, words }) {
+    let at = 0;
+    if (slam) { at = 250; Fx.later(() => { Fx.slam(tile(win.id, -60, -82, '', 120), slam); Fx.later(() => Sound.play('slam'), 170); }, at); at += 1250; }
+    for (const [big, small] of words) { const t = at || 700; Fx.later(() => { Fx.word(big, small); Sound.say(big, 0); }, t); at = t + 950; }
+    return at ? at + 350 : 0;
+  }
+  $('fit').addEventListener('click', () => { if (g.phase === 'end' && hold && !dlg.open) { hold = 0; Fx.clear(); clearTimeout(timer); showResult(); } });
 
   function tick() {
     clearTimeout(timer);
     const wait = shout ? 900 : set.fast ? 180 : 600;
-    if (g.phase === 'end') { render(); timer = setTimeout(showResult, shout ? 1100 : 500); return; }
+    if (g.phase === 'end') { render(); timer = setTimeout(showResult, Math.max(hold, shout ? 1100 : 500)); return; }
     if (g.phase === 'over') { render(); showFinal(); return; }
     const who = Game.waitingFor(g), cpu = who.find(p => p);
     if (cpu !== undefined) {
@@ -508,11 +549,11 @@
     if (g.phase === 'react') {
       if (acts.length === 1) { render(); timer = setTimeout(() => apply(0, { t: 'pass' }), 0); return; }
       Sound.play('ask');
-      advice = Coach.callAdvice(g, 0);
+      advice = Bark.call(g);
       if (!acts.some(a => a.t === advice.a.t)) advice = { a: { t: 'pass' }, why: 'スキップ設定に合わせています。' };
     } else if (g.pl[0].riichi && acts.length === 1) { render(); timer = setTimeout(() => apply(0, acts[0]), wait); return; }
-    else if (!g.pl[0].riichi) advice = Coach.analyze(g, 0);
-    render(); announce();
+    else if (!g.pl[0].riichi) advice = Bark.analyze(g);
+    render(); bark(); announce();
     if (myTurn()) clockOn();
   }
 
@@ -593,7 +634,7 @@
     g.acts.forEach(([p, a], i) => {
       if (p === 0 && !x.pl[0].riichi) {
         if (x.phase === 'discard' && (a.t === 'discard' || a.t === 'riichi')) out.push({ i, a, turn: x.pl[0].river.length + 1, opts: Sim.options(x, 0, a) });
-        else if (x.phase === 'react' && a.t !== 'ron' && (a.t !== 'pass' || Coach.callAdvice(x, 0).a.t !== 'pass')) out.push({ i, a, turn: x.pl[0].river.length, call: x.react.id, opts: Sim.options(x, 0, a) });
+        else if (x.phase === 'react' && a.t !== 'ron' && (a.t !== 'pass' || Bark.call(x).a.t !== 'pass')) out.push({ i, a, turn: x.pl[0].river.length, call: x.react.id, opts: Sim.options(x, 0, a) });
       }
       Game.act(x, p, a);
     });
@@ -1064,7 +1105,7 @@
       ${back ? row('局の立て直し', `いま${back.me}位、${back.me === 1 ? '2位に' : '1つ上と'}${back.gap}点差。次は「${back.title}」`) : ''}</dl></section>`;
   }
   function showResult() {
-    choosing = looking = false; render();
+    hold = 0; Fx.clear(); choosing = looking = false; render();
     if (g.fate) return showFate();
     const r = g.result, ind = Game.indicators(g), shot = dealIn(), mem = g.re || looped();
     if (shot && looped()) { shot.warned = g.loop.fall?.warned; if (g.loop.fall?.again) shot.taunt = About.re.taunt; }
@@ -1136,7 +1177,8 @@
   }
   const solved = [0, 1, 2].map(() => ({ n: 0, ok: 0 }));
   function showPhaseQuiz(exit, i) {
-    const z = Phase.quiz(i, random, NAMES), leave = () => showLecture(exit, i); if (!z) return leave();
+    let z; for (let n = 0; n < 6; n++) { z = Phase.quiz(i, random, NAMES); if (!z || Route.refine(z.g, 0, Coach.analyze(z.g, 0)).best.k === z.a.best.k) break; } // 対局中のおすすめと答えが分かれる局面は出さない
+    const leave = () => showLecture(exit, i); if (!z) return leave();
     const { g: x, a } = z, keep = g, P = x.pl[0], S = solved[i], t = Phase.turnOf(x), f = Phase.advise(x, a, true), ds = Game.indicators(x).map(mini).join('');
     g = x; // 牌の表示(赤とドラ)を問題の局面に合わせる
     const own = `<div class="wh qh">${P.hand.map(id => `<button type="button" data-id="${id}" aria-label="${kname(kind(id))}">${mini(id)}</button>`).join('')}${P.melds.map(m => '<span class="gap"></span>' + m.tiles.map(mini).join('')).join('')}</div>`;
@@ -1188,16 +1230,25 @@
   function showHome() {
     clearTimeout(timer); stopLive();
     const live = g.phase !== 'over' && g.started, moods = ['normal', 'win', 'riichi', 'normal', 'worry', 'win'];
-    open(`<section class="pg one"><div class="key"><p class="genre">${About.genre}${About.stage ? ` <small>${About.stage} v${About.version}</small>` : ''}</p><h1>${About.title}</h1><p class="st">${lead()}</p><p class="cp">${About.copy.replace('。', '。<br>')}</p></div>
+    open(`<section class="pg one"><div class="key"><p class="genre">${About.genre}${About.stage ? ` <small>${About.stage} v${About.version}</small>` : ''}</p><h1>${About.title}</h1><p class="st">${lead()}</p><p class="cp">${About.copy.replace('。', '。<br>')}</p><button type="button" id="myoshi">推しの名前<span>を${set.oshi ? '変える' : '登録する'}</span></button></div>
       <div class="modes">${live ? `<button type="button" id="cont" class="cont"><b>続きから</b><small>${$('mode').textContent} ${Game.roundName(g)}</small></button>` : ''}${MODES.map(m => `<button type="button" id="${m[0]}"><b>${m[1]}</b><small>${sub(m)}</small></button>`).join('')}</div>
       <div class="crew" aria-hidden="true">${Cast.KEYS.map((k, i) => Cast.svg(k, moods[i])).join('')}</div></section>
       <div class="row"><button id="lecture" type="button">戦い方講座</button><button id="drill" type="button">待ち読みの練習</button><button id="set" type="button">設定と成績</button><button id="opening" type="button">プロローグ</button><button id="about2" type="button">このゲームについて</button></div>`, null, 'home');
     if (live) { $('cont').onclick = () => { close(); tick(); }; $('cont').focus({ preventScroll: true }); } else { dlg.tabIndex = -1; dlg.focus({ preventScroll: true }); }
     for (const m of [0, 1, 2]) $('m-' + m).onclick = () => showPrep(m);
-    $('fate').onclick = () => startFate();
+    $('fate').onclick = () => startFate(); $('myoshi').onclick = showOshi;
     $('lecture').onclick = () => showLecture(showHome);
     $('drill').onclick = () => showDrill(showHome); $('set').onclick = () => showMenu(showHome);
     $('opening').onclick = () => showTitle(showHome, '戻る'); $('about2').onclick = () => showAbout(showHome);
+  }
+  // 推しの名前。セリフと、本人が選んだときの投稿文に使う
+  function showOshi() {
+    open(`<h2>推しの名前</h2><input type="text" id="oshi1" maxlength="16" autocomplete="off" placeholder="16文字まで" value="${esc(set.oshi)}" aria-label="推しの名前"><p id="oshisay"></p><p class="note">対局中のセリフの「推し」が、この名前に変わります。このブラウザの中だけに保存し、Xに投稿する文章には、投稿のときに選んだ場合だけ入ります。空にすると「推し」に戻ります。</p>
+      <div class="row"><button class="go" id="oshiok" type="button">決める</button><button id="oshino" type="button">やめる</button></div>`, showHome, 'ask');
+    const i = $('oshi1'), say = () => { $('oshisay').textContent = `「もう${i.value.trim() || '推し'}に親っパネを振り込ませない。」`; };
+    const ok = () => { set.oshi = i.value.trim(); Store.saveSettings(set); showHome(); };
+    i.oninput = say; say(); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) ok(); };
+    $('oshiok').onclick = ok; $('oshino').onclick = showHome; i.focus({ preventScroll: true });
   }
   const radio = (n, v, l, on) => `<label><input type="radio" id="${n}-${v}" name="${n}" value="${v}" ${on ? 'checked' : ''}>${l}</label>`;
   const FIELD = {
@@ -1210,6 +1261,7 @@
   function saveForm() {
     const v = n => dlg.querySelector(`[name=${n}]:checked`)?.value, on = (n, f) => { const x = v(n); if (x !== undefined) f(x); };
     on('len', x => { set.length = +x; }); on('red', x => { set.red = !!+x; }); on('spd', x => { set.fast = !!+x; }); on('per', x => { set.persona = x; }); on('nag', x => { set.nag = x; });
+    if ($('fxon')) { set.fx = $('fxon').checked; set.bark = $('barkon').checked; }
     if ($('oshi')) { set.oshi = $('oshi').value.trim(); set.se = $('se').checked; set.voice = $('voice').checked; set.vol = +$('vol').value; tuneSound(); }
     Store.saveSettings(set);
   }
@@ -1227,7 +1279,7 @@
     clearTimeout(timer);
     const live = !exit, back = exit || (() => { close(); tick(); });
     open(`<h2>${live ? 'メニュー' : '設定と成績'}</h2>
-      ${pg('対局', `${FIELD.spd()}<fieldset><legend>「ちょっとまて！」を出す場面</legend>${radio('nag', 'big', '大きなミスだけ', set.nag === 'big')}${radio('nag', 'all', '見直したい打牌すべて', set.nag === 'all')}</fieldset><p><button id="relearn" type="button">指導を最初の全部入りに戻す</button></p><p class="note" id="relearned">いまの指導の段階は、卓の横の「表示」で見られます。</p>`)}
+      ${pg('対局', `${FIELD.spd()}<fieldset><legend>「ちょっとまて！」を出す場面</legend>${radio('nag', 'big', '大きなミスだけ', set.nag === 'big')}${radio('nag', 'all', '見直したい打牌すべて', set.nag === 'all')}</fieldset><p><button id="relearn" type="button">指導を最初の全部入りに戻す</button></p><p class="note" id="relearned">いまの指導の段階は、卓の横の「表示」で見られます。</p><fieldset><legend>演出と声</legend><label><input type="checkbox" id="fxon" ${set.fx ? 'checked' : ''}>「勇者よ！」「剛腕！」や、牌の叩きつけ</label><label><input type="checkbox" id="barkon" ${set.bark ? 'checked' : ''}>指導のひとことを声でも言う</label></fieldset>`)}
       ${pg('音と名前', `<fieldset><legend>音</legend><label><input type="checkbox" id="se" ${set.se ? 'checked' : ''}>効果音</label><label><input type="checkbox" id="voice" ${set.voice ? 'checked' : ''}>声(ポンなど)</label>
         <label class="vol">音量<input type="range" id="vol" min="0" max="1" step="0.05" value="${set.vol}"></label><button id="trysound" type="button">試しに鳴らす</button></fieldset><p class="note" id="soundmsg"></p>
         <fieldset><legend>推しの名前</legend><input type="text" id="oshi" maxlength="16" autocomplete="off" placeholder="例: 登録しなければ「推し」のまま" value="${esc(set.oshi)}" aria-label="推しの名前"></fieldset><p class="note">セリフの「推し」が、この名前に変わります。このブラウザの中だけに保存します。</p>`)}

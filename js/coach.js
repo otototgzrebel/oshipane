@@ -316,17 +316,18 @@ const Coach = (() => {
     return { a: best.a, why: `${name}の役を残したまま、${best.sh === 0 ? 'テンパイ' : best.sh + 'シャンテン'}に進めます。` };
   }
 
+  // 見送ったほうがよい安い和了か。オーラスのラス確定の和了は、まだ巡目があれば見送る(素人は気にせず和了る)
+  const cheap = (g, p, r) => g.hand >= g.length - 1 && p !== G.dealer(g) && !styleOf(g, p).naive && !g.pl[p].riichi && G.left(g) >= 20 && worth(g, p).win(r.total) < -1000;
+
   // ---- CPU の手 ----
   function decide(g, p) {
     const acts = G.actions(g, p);
-    // オーラスのラス確定の和了は、まだ巡目があれば見送る(素人は気にせず和了る)
-    const cheap = r => g.hand >= g.length - 1 && p !== G.dealer(g) && !styleOf(g, p).naive && !g.pl[p].riichi && G.left(g) >= 20 && worth(g, p).win(r.total) < -1000;
     if (g.phase === 'react') {
       const a = callAdvice(g, p).a, id = g.react.id;
-      return a.t === 'ron' && cheap(G.score(g, p, [...g.pl[p].hand, id], id, false, { chankan: g.react.chankan, rinshan: false, first: false })) ? { t: 'pass' } : a;
+      return a.t === 'ron' && cheap(g, p, G.score(g, p, [...g.pl[p].hand, id], id, false, { chankan: g.react.chankan, rinshan: false, first: false })) ? { t: 'pass' } : a;
     }
     const tsumo = acts.find(a => a.t === 'tsumo');
-    if (tsumo && !cheap(G.score(g, p, g.pl[p].hand, g.drawn, true))) return tsumo;
+    if (tsumo && !cheap(g, p, G.score(g, p, g.pl[p].hand, g.drawn, true))) return tsumo;
     if (acts.some(a => a.t === 'kyuushu') && R.shantenKokushi(count(g.pl[p].hand)) > 3) return { t: 'kyuushu' };
     const kan = acts.find(a => (a.t === 'ankan' || a.t === 'kakan') && kanAdvice(g, p, a));
     if (kan) return kan;
@@ -384,6 +385,6 @@ const Coach = (() => {
       : b.wait > m.wait ? `枚数はありますが、テンパイ時の待ちが平均${m.wait}枚と狭めです。${kname(b.k)}切りなら${b.wait}枚でした。` : `${kname(b.k)}切りのほうが手の価値を残せました。` };
   }
 
-  return { STYLES, PERSONAS, endRank, analyze, callAdvice, kanAdvice, decide, explain, grade, hard, shName, dangerName, seenBy, category, lines, outside, rate, threats, roughHan };
+  return { STYLES, PERSONAS, endRank, cheap, worth, analyze, callAdvice, kanAdvice, decide, explain, grade, hard, shName, dangerName, seenBy, category, lines, outside, rate, threats, roughHan };
 })();
 if (typeof module !== 'undefined') module.exports = Coach;
