@@ -23,8 +23,10 @@ const Coach = (() => {
     honor: { name: '字牌党', push: -500, call: 'normal', keep: 'honor', note: '字牌を抱えて重なるのを待ち、役牌はすぐ鳴く。白は降りるときも絶対に捨てない' },
     toitoi: { name: 'トイトイ党', push: -1500, call: 'normal', fix: 'pair', noChi: true, note: '対々和ばかり狙う。ポンはするが、チーはしない' },
     yakuman: { name: '役満狙い', push: -1500, call: 'never', fix: 'yakuman', note: '役満ばかり追う。緑の牌が多いと緑一色、ほかは国士無双や四暗刻など。見込みがなくなると門前でリーチを狙う' },
+    // 判断を最強雀士(master.js)に任せる。見えるのは、ほかの相手と同じ手牌と公開情報だけ
+    goddess: { name: '最強', push: -500, call: 'normal', master: true, note: '決まった型がない。和了る見込み、振り込む危険、点差をまとめて計算し、いちばん得な手を選ぶ' },
   };
-  const PERSONAS = ['std', 'beta', 'big', 'fast', 'yaku', 'novice', 'dora', 'honor', 'toitoi', 'yakuman'];
+  const PERSONAS = ['std', 'beta', 'big', 'fast', 'yaku', 'novice', 'dora', 'honor', 'toitoi', 'yakuman', 'goddess'];
   const HAKU = 31, GREEN = [19, 20, 21, 23, 25, 32]; // 緑一色に使う牌
   // こだわる役。{ name, f: 使う牌か, sh: 切ったあとの枚数配列から、その役までの遠さ }。狙える形でなければ null
   const pairSh = (c, nm) => { let t = nm, d = 0; for (const x of c) if (x >= 3) t++; else if (x === 2) d++; t = Math.min(4, t); return 8 - 2 * t - Math.min(Math.max(0, d - 1), 4 - t) - (d ? 1 : 0); };
@@ -368,7 +370,11 @@ const Coach = (() => {
   const cheap = (g, p, r) => g.hand >= g.length - 1 && p !== G.dealer(g) && !styleOf(g, p).naive && !g.pl[p].riichi && G.left(g) >= 20 && worth(g, p).win(r.total) < -1000;
 
   // ---- CPU の手 ----
-  function decide(g, p) {
+  // 最強雀士は後から読み込まれるので、使うときに探す。解析の裏方(Worker)のように読み込んでいない場所では、標準の打ち手で打つ
+  const master = () => typeof Master !== 'undefined' ? Master : typeof require === 'function' ? (require('./master-net.js'), require('./master.js')) : null;
+  const decide = (g, p) => (styleOf(g, p).master && master()?.decide(g, p)) || basic(g, p);
+  // 個性の基準で決める一手。最強雀士も、和了とカンはこれで決める
+  function basic(g, p) {
     const acts = G.actions(g, p);
     if (g.phase === 'react') {
       const a = callAdvice(g, p).a, id = g.react.id;
@@ -433,6 +439,6 @@ const Coach = (() => {
       : b.wait > m.wait ? `枚数はありますが、テンパイ時の待ちが平均${m.wait}枚と狭めです。${kname(b.k)}切りなら${b.wait}枚でした。` : `${kname(b.k)}切りのほうが手の価値を残せました。` };
   }
 
-  return { STYLES, PERSONAS, target, endRank, cheap, worth, analyze, callAdvice, kanAdvice, decide, explain, grade, hard, shName, dangerName, seenBy, category, lines, outside, rate, threats, roughHan };
+  return { STYLES, PERSONAS, target, endRank, cheap, worth, analyze, callAdvice, kanAdvice, decide, basic, explain, grade, hard, shName, dangerName, seenBy, category, lines, outside, rate, threats, roughHan };
 })();
 if (typeof module !== 'undefined') module.exports = Coach;

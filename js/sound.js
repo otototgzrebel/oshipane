@@ -32,6 +32,8 @@ const Sound = (() => {
     lose: (c, o, t) => [392, 330, 262].forEach((f, i) => tone(c, o, t + i * 0.14, f, 0.5, 0.16, 'triangle')),
     draw: (c, o, t) => [440, 392].forEach((f, i) => tone(c, o, t + i * 0.18, f, 0.6, 0.15)),
     song: (c, o, t) => Cast.SONG.forEach(([f, at, len]) => { tone(c, o, t + 0.25 + at, f, len, 0.13, 'triangle'); tone(c, o, t + 0.25 + at, f * 2, len * 0.7, 0.04, 'square'); }), // 歌う悪魔の「トイトイトイ♪」
+    aura: (c, o, t) => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(c, o, t + 0.35 + i * 0.07, f, 1.4 - i * 0.1, 0.07)); [262, 392].forEach(f => tone(c, o, t + 0.35, f, 1.8, 0.09, 'triangle')); }, // 女神が光を放つ
+    spill: (c, o, t) => [0, 1, 2, 3, 4, 5].forEach(i => tone(c, o, t + 0.5 + i * 0.1, i % 2 ? 150 : 215 - i * 12, 0.13, 0.13, 'triangle')), // 女神が吐く。くぐもった泡の音
     stop: (c, o, t) => [0, 0.13].forEach(d => tone(c, o, t + d, 740, 0.12, 0.16, 'square')),
     // 牌を台に叩きつける: 強い打牌の音に、台の低い響きを重ねる
     slam: (c, o, t) => { tap(c, o, t, 1.3); tone(c, o, t, 78, 0.4, 0.65); tone(c, o, t, 130, 0.22, 0.3, 'triangle'); tap(c, o, t + 0.09, 0.35); tap(c, o, t + 0.16, 0.2); },

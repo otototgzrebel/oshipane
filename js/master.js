@@ -205,9 +205,9 @@ const Master = (() => {
   // 局面の一手。和了、九種九牌、カンは標準の打ち手と同じ決め方
   function forced(g, p) {
     const acts = G.actions(g, p);
-    if (g.phase === 'react') { if (acts.some(a => a.t === 'ron')) return C.decide(g, p); if (!acts.some(a => a.t === 'pon' || a.t === 'chi')) return { t: 'pass' }; return null; }
+    if (g.phase === 'react') { if (acts.some(a => a.t === 'ron')) return C.basic(g, p); if (!acts.some(a => a.t === 'pon' || a.t === 'chi')) return { t: 'pass' }; return null; }
     if (acts.length === 1) return acts[0];
-    if (acts.some(a => a.t === 'tsumo' || a.t === 'kyuushu' || a.t === 'ankan' || a.t === 'kakan')) { const a = C.decide(g, p); if (a.t !== 'discard' && a.t !== 'riichi') return a; }
+    if (acts.some(a => a.t === 'tsumo' || a.t === 'kyuushu' || a.t === 'ankan' || a.t === 'kakan')) { const a = C.basic(g, p); if (a.t !== 'discard' && a.t !== 'riichi') return a; }
     if (g.pl[p].riichi) return acts.find(a => a.t === 'discard');
     return null;
   }

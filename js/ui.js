@@ -32,8 +32,11 @@
   const saidHtml = ps => { const qs = ps.filter(q => q); return qs.length ? `<div class="said">${qs.map(q => `<div>${faceHtml(q)}<p>「${Cast.line(castOf(q), moodOf(q))}」</p></div>`).join('')}</div>` : ''; };
   function callHtml() {
     if (!shout) return '';
-    const p = shout.p, m = p && moodOf(p), at = `style="left:${[430, 690, 430, 170][p]}px;top:${[650, 400, 150, 400][p]}px"`;
-    return p ? `<span class="cutin c${p}" ${at}>${Cast.svg(castOf(p), m)}<b>${shout.text}</b>${m === 'win' || (m === 'riichi' && shout.text === 'リーチ') ? `<small>${Cast.line(castOf(p), m)}</small>` : shout.text === 'ポン' && Cast.pon(castOf(p)) ? `<small>${Cast.pon(castOf(p))}</small>` : ''}</span>` : `<span ${at}>${shout.text}</span>`;
+    const p = shout.p, m = p && moodOf(p);
+    const at = q => `style="left:${[430, 690, 430, 170][q]}px;top:${[650, 400, 150, 400][q]}px"`;
+    // 振り込んだときに顔を出す相手(ダ女神様)。お面の間は castOf が面を返すので出ない
+    const from = g.phase === 'end' ? g.result.wins?.[0]?.from : null, spill = from && Cast.LIST[castOf(from)].spill, aside = spill ? `<span class="cutin spill c${from}" ${at(from)}>${Cast.svg(castOf(from), 'lose')}<b>${spill}</b></span>` : '';
+    return aside + (p ? `<span class="cutin c${p}${m === 'win' && Cast.LIST[castOf(p)].aura ? ' aura' : ''}" ${at(p)}>${Cast.svg(castOf(p), m)}<b>${shout.text}</b>${m === 'win' || (m === 'riichi' && shout.text === 'リーチ') ? `<small>${Cast.line(castOf(p), m)}</small>` : shout.text === 'ポン' && Cast.pon(castOf(p)) ? `<small>${Cast.pon(castOf(p))}</small>` : ''}</span>` : `<span ${at(p)}>${shout.text}</span>`);
   }
 
   // ---- 音 ----
@@ -44,7 +47,7 @@
   function sounds(p, a) {
     if (g.phase === 'end') {
       const wins = g.result.wins;
-      if (wins) { Sound.say(shout.text + '！', shout.p); Sound.play(wins.some(w => w.p === 0) ? 'win' : wins[0].from === 0 ? 'lose' : 'draw'); sing(); }
+      if (wins) { Sound.say(shout.text + '！', shout.p); Sound.play(wins.some(w => w.p === 0) ? 'win' : wins[0].from === 0 ? 'lose' : 'draw'); sing(); if (shout.p && Cast.LIST[castOf(shout.p)].aura) Sound.play('aura', shout.p); if (wins[0].from && Cast.LIST[castOf(wins[0].from)].spill) Sound.play('spill', wins[0].from); }
       else { if (a.t === 'discard') Sound.play('tile', p); Sound.play('draw'); Sound.say('流局', 0); }
       return;
     }
@@ -592,6 +595,7 @@
     advice = null; picking = false; sel = hov = clock = null; peek = forced = false;
     Store.saveGame(g); // 1手ごとに保存するので、いつ閉じても続きから始められる
     hold = hit ? finale(hit) : calm && set.fx ? 1900 : 0;
+    if (g.phase === 'end' && g.result.wins?.some(w => (w.p && Cast.LIST[castOf(w.p)].aura) || (w.from && Cast.LIST[castOf(w.from)].spill))) hold = Math.max(hold, 2400); // 女神の光と、吐く姿を見せる間
     if (calm && set.fx) { Fx.clear(); Fx.later(() => { Fx.word('よく耐えた！', `我慢の${calm.n}巡、放銃ゼロ`); Sound.play('brave'); Sound.say('よく耐えた！', 0); }, 200); }
     tick();
     if (g.phase === 'end') dared = null;
@@ -732,7 +736,7 @@
     return r.wins.map(x => `${NAMES[x.p]}の${x.from === null ? 'ツモ' : 'ロン'}`).join('、') + (r.deal ? 'に放銃' : '');
   }
   // 決まった牌を集めるだけの打ち手は、自分の打ち方と比べる相手にならないので解析から外す
-  const COLLECTORS = ['dora', 'honor', 'toitoi', 'yakuman'];
+  const COLLECTORS = ['dora', 'honor', 'toitoi', 'yakuman', 'goddess'];
   function showLab() {
     const id = JSON.stringify([g.hand, g.honba, g.start.wall.slice(0, 20), g.acts]);
     if (lab?.id !== id) lab = { id, list: decisions(), styles: Object.keys(Coach.STYLES).filter(k => !COLLECTORS.includes(k)), sel: 0 };
@@ -1690,7 +1694,7 @@
     g = Game.create({ length: set.length, red: set.red, names: NAMES, random });
     g.log = []; g.tally = { best: 0, good: 0, miss: 0 }; g.started = started;
     g.judge = { n: 0, miss: 0, aidN: 0, aidMiss: 0 }; g.all = []; g.obs = [0, 1, 2, 3].map(Judge.newObs); g.book = []; g.times = []; g.guess = {}; g.who = {}; g.persona = set.persona; g.exam = set.exam; g.re = set.re;
-    if (set.persona !== 'off') { // 10の個性から、重ならないように3人選ぶ
+    if (set.persona !== 'off') { // 11の個性から、重ならないように3人選ぶ
       const ps = Coach.PERSONAS.slice(); g.style = {};
       for (let q = 1; q < 4; q++) g.style[q] = ps.splice(Math.floor(random() * ps.length), 1)[0];
     }

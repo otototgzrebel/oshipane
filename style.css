@@ -254,7 +254,7 @@ li.cast i{flex:none}
 .said{display:flex;flex-wrap:wrap;gap:12px 28px;margin:12px 0}
 .said>div{display:flex;align-items:center;gap:12px}
 .said .who1{display:flex;align-items:center;gap:8px;line-height:1.2}
-.said .who1 svg{width:72px;height:72px}
+.said .who1 svg{width:72px;height:72px}.said .who1 span{white-space:nowrap}
 .said p{margin:0}
 
 /* ---- 一画面の配置。縦スクロールは使わない ----
@@ -506,7 +506,7 @@ body.dream .goal{top:520px}
 #star .who2 q{quotes:"「" "」";font:400 clamp(16px,2.4vh,24px)/1.4 var(--display)}
 #star .who2 small{font-size:13px;font-weight:500;color:var(--sub);line-height:1.5}
 #star .ghost{position:absolute;right:0;bottom:-.22em;font:400 calc(var(--h)*.72)/1 var(--display);color:var(--c);opacity:.13;white-space:nowrap;pointer-events:none}
-.crew .pick{flex:0 0 auto;align-self:center;display:grid;grid-template-columns:repeat(5,auto);gap:8px;padding:0 5vw 0 16px}
+.crew .pick{flex:0 0 auto;align-self:center;display:grid;grid-template-columns:repeat(6,auto);gap:8px;padding:0 5vw 0 16px}
 .crew .pick button{--s:calc((var(--h) - 40px)/2);width:min(74px,var(--s));height:min(74px,var(--s));min-height:0;padding:0;overflow:hidden;border-radius:8px;opacity:.62;background:none}
 .crew .pick svg{display:block;width:100%;height:100%}.crew .pick [aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--gold)}
 @keyframes starpic{from{transform:translateX(-60%)}}@keyframes startxt{from{opacity:0;transform:translateX(46px)}}@keyframes ghost{from{opacity:0;transform:translateX(20%)}}@keyframes hop{40%{transform:translateY(-5%) scale(1.04)}}
@@ -601,3 +601,12 @@ body.dream .goal{top:520px}
 @media(max-width:899px){#acts:has(button:nth-of-type(4)){flex-wrap:nowrap;gap:5px}#acts:has(button:nth-of-type(4)) button{min-width:0;padding:0 5px;gap:3px;font-size:14px;white-space:nowrap}#acts:has(button:nth-of-type(4)) .mini{--w:20px;width:20px;height:29px}
 #acts:has(button:nth-of-type(5)){gap:4px}#acts:has(button:nth-of-type(5)) button{padding:0 3px;gap:2px;font-size:12px}#acts:has(button:nth-of-type(5)) .mini{--w:17px;width:17px;height:24px}}
 @media(max-width:480px),(max-width:899px) and (max-height:480px){#acts:has(button:nth-of-type(3)):not(:has(button:nth-of-type(4))){flex-wrap:nowrap;gap:6px}#acts:has(button:nth-of-type(3)):not(:has(button:nth-of-type(4))) button{min-width:0;padding:0 9px;gap:4px;font-size:16px;white-space:nowrap}#acts:has(button:nth-of-type(3)):not(:has(button:nth-of-type(4))) .mini{--w:24px;width:24px;height:35px}}
+/* ダ女神様が和了ったときの光と、振り込んだときの小さな枠 */
+#call .aura{background:#6b4a08f2;box-shadow:inset 0 0 0 3px #ffe06b,0 0 34px 6px #ffd23ecc;z-index:1}#call .aura.c1{right:44px!important}#call .aura.c3{left:44px!important}
+#call .aura::before,#call .aura::after{content:"";position:absolute;z-index:-1;left:85px;top:50%;width:700px;height:700px;margin:-350px 0 0 -350px;border-radius:50%}
+#call .aura::before{background:repeating-conic-gradient(#ffe98a66 0 9deg,#ffe98a00 9deg 20deg);mask:radial-gradient(#000 20%,#0000 68%);-webkit-mask:radial-gradient(#000 20%,#0000 68%);animation:halo 14s linear infinite}
+#call .aura::after{background:radial-gradient(#fff6c8aa,#ffd23e40 40%,#ffd23e00 66%);animation:glow 1.3s ease-in-out infinite alternate}
+.aura svg{animation:ascend .5s ease-out;box-shadow:0 0 0 3px #fff6cf,0 0 26px #ffe06b}#call .aura b{color:#ffe98a}#call .aura small{color:#fff}
+#call .spill{padding:8px 18px 8px 8px;column-gap:12px;font-size:32px}.spill svg{width:120px;height:120px;animation:queasy .28s ease-in-out 5 alternate}
+@keyframes ascend{from{transform:translateY(16px)}}@keyframes halo{to{rotate:1turn}}@keyframes glow{from{scale:.82;opacity:.65}to{scale:1.05;opacity:1}}@keyframes queasy{from{rotate:-3deg}to{rotate:3deg;translate:0 3px}}
+@media(prefers-reduced-motion:reduce){.cutin.aura::before,.cutin.aura::after,.cutin svg{animation:none!important}}
