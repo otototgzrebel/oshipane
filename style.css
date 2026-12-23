@@ -610,3 +610,20 @@ body.dream .goal{top:520px}
 #call .spill{padding:8px 18px 8px 8px;column-gap:12px;font-size:32px}.spill svg{width:120px;height:120px;animation:queasy .28s ease-in-out 5 alternate}
 @keyframes ascend{from{transform:translateY(16px)}}@keyframes halo{to{rotate:1turn}}@keyframes glow{from{scale:.82;opacity:.65}to{scale:1.05;opacity:1}}@keyframes queasy{from{rotate:-3deg}to{rotate:3deg;translate:0 3px}}
 @media(prefers-reduced-motion:reduce){.cutin.aura::before,.cutin.aura::after,.cutin svg{animation:none!important}}
+
+/* Re: 勝つためのデータ */
+.goal.ace{gap:1px}.goal.ace p{margin:0;display:flex;align-items:baseline;gap:8px}.goal.ace i{font-style:normal;font-size:.8em;color:var(--sub)}.goal.ace strong{margin:0;font-variant-numeric:tabular-nums}
+.goal.ace .yes,.vd.yes b{color:#9be8b4}.goal.ace .half,.vd.half b{color:var(--gold)}.goal.ace .no,.vd.no b{color:#ffb3a6}
+.hls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.hl{background:#0004;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;break-inside:avoid;min-width:0}
+.hl.hi{box-shadow:inset 0 0 0 2px var(--gold)}.hl small{font-weight:700;color:var(--gold)}.hl.lo small{color:var(--sub)}.hl b{font:400 28px/1.1 var(--display);white-space:nowrap}.hl b i{font-style:normal;font-size:15px}.hl span{font-size:13px;line-height:1.4}.hl .pl{color:var(--sub)}
+.vd{margin:6px 0}.vd b{font-size:17px}.vd small{display:block;color:var(--sub);font-size:14px}
+.rkt{list-style:none;margin:0;padding:0}.rkt li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;padding:6px 0;border-top:1px solid #ffffff26;break-inside:avoid;font-size:15px}.rkt small{grid-column:1/3;color:var(--sub);font-size:13px;line-height:1.45}.rkt .me{color:var(--gold)}
+.bin{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;border-radius:10px;padding:7px 10px;margin:7px 0;background:#0004;break-inside:avoid}.bin>div{display:flex;flex-wrap:wrap;gap:5px}.bin span{display:flex;flex-direction:column;align-items:center}.bin .mini{--w:26px;width:26px;height:38px}.bin small{font-size:12px}.bin em{font-style:normal;color:var(--sub);font-size:14px}
+.bin.bs{box-shadow:inset 4px 0 0 #6fd394}.bin.bs>b{color:#9be8b4}.bin.bm{box-shadow:inset 4px 0 0 var(--gold)}.bin.bd2{box-shadow:inset 4px 0 0 #ff7d68}.bin.bd2>b{color:#ffb3a6}
+h2.stance.fold,h2.stance.around{color:#ffb3a6}h2.stance.push{color:var(--gold)}
+#hand em.okm{background:#1f7a49;color:#fff}
+@media(max-width:520px){body.ace.tall h1{font-size:19px}}@media(max-width:400px){body.ace.tall h1{font-size:16px}}
+.hls.one1{grid-template-columns:1fr}.goal.ace b{white-space:nowrap}#win .vd{margin:0 0 4px}
+.cmp{width:100%;margin:8px 0;font-size:15px}.cmp .mini{--w:26px;width:26px;height:38px;display:inline-block;vertical-align:middle}.cmp td{padding:5px 4px;white-space:nowrap}
+@media(max-height:480px) and (orientation:landscape){body.ace header h1{font-size:14px!important;white-space:nowrap}.hl b{font-size:21px}.hl{padding:5px 8px}.hl span{font-size:12px;line-height:1.3}.hl .pl{display:none}}
+@media(max-width:380px) and (orientation:portrait){#star .who2 strong{font-size:12.5px}}

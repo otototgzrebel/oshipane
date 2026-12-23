@@ -85,7 +85,7 @@ const Bark = (() => {
     if (!r.aim && G.isOpen(g.pl[0])) return say('noyaku', '役がない。それでは和了れないぞ！', '鳴いた手は、役がなければテンパイしても和了できません。');
     if (r.aim?.fresh) {
       const x = r.aim, n = x.sh ? `あと${x.sh}手` : 'テンパイ', d = x.drawn;
-      return x.from ? say('aim' + x.key, `狙いを${x.label}に変えろ！`, `${d === undefined ? '' : `${kname(d)}を引いて、`}${x.label}まで${n}。約${x.pt}点が見える。`) : say('aim' + x.key, x.key === 'riichi' ? '鳴かずにリーチを狙え！' : `${x.label}を狙え！`, `${x.done ? '役は確定。' : ''}テンパイまで${n === 'テンパイ' ? '0手' : n}で、約${x.pt}点が見える。${x.key === 'riichi' && r.aims[1] ? `${r.aims[1].label}も候補。` : ''}`);
+      return x.from ? say('aim' + x.key, `狙いを${x.label}に変えろ！`, `${d === undefined ? '' : `${kname(d)}を引いて、`}${x.label}まで${n}。約${x.pt}点が見える。`) : say('aim' + x.key, x.key === 'riichi' ? '鳴かずにリーチを狙え！' : `${x.label}を狙え！`, `${x.done ? '役は確定。' : ''}${x.sh ? `テンパイまで${n}` : 'もうテンパイ'}で、約${x.pt}点が見える。${x.key === 'riichi' && r.aims[1] ? `${r.aims[1].label}も候補。` : ''}`);
     }
     if (r.turned) return say('yaku', r.turned.routes.length ? r.aim?.key === 'riichi' ? '枚数より打点だ！' : '枚数より役だ！' : '役を捨てるな！', explain(g, r));
     if (t >= 7 && sh >= 3) { const o = F.odds(t, sh, false); return o ? say('far', '遅れている。安全な牌を残せ！', `${t}巡目で${C.shName(sh)}。CPU同士の平均では、和了は${pct(o.win / 100)}、放銃は約${o.deal}%。`) : null; }
