@@ -558,3 +558,17 @@ body.dream .goal{top:520px}
 .plot .note{margin:2px 0 0;font-size:12px;line-height:1.4}
 .gain b+span{display:block}
 @media(max-height:400px){.leaf .gain span{display:none}}
+.leaf .lbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.leaf .lbs button{margin:0;font-size:15px;white-space:nowrap}
+@media(max-width:480px){.leaf .lbs{gap:6px;flex-wrap:nowrap}.leaf .lbs button{flex:auto;padding:4px 2px;font-size:clamp(12.5px,3.6vw,14px)}}
+@media(max-height:480px) and (orientation:landscape){.leaf .lbs{gap:5px;flex-wrap:nowrap}.leaf .lbs button{flex:auto;padding:2px 3px;font-size:12px}.grove{grid-template-columns:minmax(0,1.4fr) minmax(235px,1fr)}}
+.leaf .lbs button{min-width:max-content}
+@media(min-height:481px) and (max-height:620px) and (orientation:landscape){.leaf .lbs{gap:6px}.leaf .lbs button{font-size:13.5px;padding:4px 7px}.leaf p{margin:0 0 4px}}
+@media(max-width:660px) and (orientation:landscape){.grove{gap:0 10px;grid-template-columns:minmax(0,1.3fr) minmax(244px,1fr)}.leaf .lbs{gap:4px}.leaf .lbs button{padding:2px}}
+
+/* 分かれ道の印と、説明の吹き出し */
+.plot .rows .knot{position:absolute;width:26px;height:26px;margin:-13px;padding:0;border-radius:50%;background:none;box-shadow:none;cursor:help}.knot::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--board2)}.knot.on::before,.knot:hover::before{inset:6px;background:var(--gold)}
+#tip{position:absolute;z-index:5;width:max-content;max-width:min(360px,calc(100% - 16px));padding:9px 13px;border-radius:10px;background:#0b241cf7;box-shadow:0 0 0 1.5px var(--gold),0 8px 20px #0009;font-size:14px;line-height:1.45;pointer-events:none}#tip[hidden]{display:none}
+#tip b{color:var(--gold)}#tip p{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin:4px 0 0}#tip i{font-style:normal;font-size:12px;color:var(--sub);min-width:4.2em}#tip small{font-size:12.5px;font-weight:700}#tip .won small{color:var(--gold)}#tip .note{font-size:12px}#tip .mini,.fk .mini{vertical-align:middle}
+.touch{display:none}@media(hover:none){.mouse{display:none}.touch{display:inline}}
+.plot{padding-left:7px}
+@media(max-height:400px){.leaf p{margin:0 0 1px}.leaf .fk{gap:0 5px}.leaf .fk .mini{--w:18px;width:18px;height:25px}}

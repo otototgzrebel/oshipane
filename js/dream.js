@@ -302,6 +302,11 @@ const Dream = (() => {
   }
   // 見つけた枝のうち、もう歩いたもの
   const walked = (runs, i, x) => runs.some(r => r.from === i && r.n === x.n && same(r.me[r.n], x.a));
+  // 記録の枝が、本当に元の道のその手から分かれているか。0.3.4から0.3.6の途中の版で場所のずれた枝が残っていたら捨てる(探し直せばまた見つかる)
+  const fits = (r, x) => { const a = r.me[x.n], cut = a && (a.t === 'discard' || a.t === 'riichi'); return !!a && (x.f.t === 'pass' ? a.t === 'pass' : cut && a.id === x.f.id) && turnOf(r.me.slice(0, x.n)) + (cut ? 1 : 0) === x.turn; };
+  function sound(runs) { for (const r of runs) r.found = r.found.filter(x => fits(r, x)); return runs; }
+  // 道 r の、自分の n 手目に起きたこと。鳴かれた、振り込んだ、鳴けたのに見送った、のどれでもなければ null
+  function event(start, r, n) { try { const acts = replay(start, r.me); return forks(start, acts).filter(f => mine(acts.slice(0, f.at)).length === n).at(-1) || null; } catch { return null; } } // 再現できない記録なら、したことだけを説明する
   // 達成率: 見つかった和了のうち、本当に歩いて和了ったもの
   function filled(runs) { const got = runs.filter(r => r.out.w).length; return { got, all: got + runs.reduce((s, r, i) => s + r.found.filter(x => x.out.w && !walked(runs, i, x)).length, 0) }; }
   // 図の行を cap 行まで選ぶ。いまの道 here とその元の道、ほかの歩いた道、まだ歩いていない枝の順で、和了の点が高いものから入れる。元の道のすぐ下に、遅く分かれた枝から並べる
@@ -317,6 +322,6 @@ const Dream = (() => {
     })(0, -1);
     return { rows, rest: spare.length - use.length + runs.length - show.size };
   }
-  return { mine, replay, walk, graft, filled, chart, outcome, RUNS, forks, tree, same, BRANCHES, called, future, rinshan, doras, uras, plans, pick: choose, cuts, move, advise, attempt, digest, TRIES, set };
+  return { sound, event, walked, mine, replay, walk, graft, filled, chart, outcome, RUNS, forks, tree, same, BRANCHES, called, future, rinshan, doras, uras, plans, pick: choose, cuts, move, advise, attempt, digest, TRIES, set };
 })();
 if (typeof module !== 'undefined') module.exports = Dream;
