@@ -1415,15 +1415,40 @@
     if (m[0] === 'm-1' && n >= 3 && o) return `挑む時期です。いまの打牌なら${Judge.level(o.rate)}前後が目安です`;
     return m[0] === 'dream' ? oshi(m[2]) : m[2];
   };
+  // 題名の画面の下で、対戦相手を1人ずつ紹介する。数秒で次の人に替わり、触っている間は止まる。「動きを減らす」設定の端末では、押したときだけ替わる
+  let star = 0, act = 0, crewTimer = 0;
+  const POSE = ['riichi', 'win'], STAGE = 3500; // 1人につき2つの表情とセリフを見せる
+  function starHtml() {
+    const k = Cast.KEYS[star], c = Cast.LIST[k], m = POSE[act];
+    return `<i class="ghost" aria-hidden="true">${c.short}</i><span class="pic">${Cast.svg(k, m)}</span><span class="who2"><em>${Coach.STYLES[k].name}</em><b>${c.name}</b><strong>${c.pitch}</strong><q>${Cast.line(k, m)}</q><small>${c.intro}</small></span>`;
+  }
+  const crewHtml = () => `<div class="crew" id="crew"><button type="button" id="star" aria-label="次の対戦相手を紹介する"></button><div class="pick" role="group" aria-label="対戦相手">${Cast.KEYS.map((k, i) => `<button type="button" data-i="${i}" aria-label="${Cast.LIST[k].name}">${Cast.svg(k)}</button>`).join('')}</div></div>`;
+  function startCrew() {
+    const box = $('crew'), btn = $('star'), still = matchMedia('(prefers-reduced-motion:reduce)').matches; let over = false;
+    const draw = fresh => {
+      const c = Cast.LIST[Cast.KEYS[star]]; box.style.setProperty('--c', c.bg); btn.className = fresh ? 'in' : 'turn'; btn.innerHTML = starHtml(); btn.dataset.act = act;
+      box.querySelectorAll('.pick button').forEach((b, i) => b.setAttribute('aria-pressed', i === star));
+    };
+    const go = i => { star = (i + Cast.KEYS.length) % Cast.KEYS.length; act = 0; draw(true); wait(); };
+    const wait = () => {
+      clearTimeout(crewTimer); if (still) return;
+      crewTimer = setTimeout(() => { if (!box.isConnected) return; if (over || document.hidden || box.matches(':focus-within:has(:focus-visible)')) return wait(); if (act + 1 < POSE.length) { act++; draw(false); wait(); } else go(star + 1); }, STAGE);
+    };
+    box.onpointerenter = () => { over = true; }; box.onpointerleave = box.onpointercancel = () => { over = false; wait(); };
+    btn.onclick = () => go(star + 1);
+    box.querySelector('.pick').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
+    draw(true); wait();
+  }
   function showHome() {
     clearTimeout(timer); stopLive();
-    const live = g.phase !== 'over' && g.started, moods = ['normal', 'win', 'riichi', 'normal', 'worry', 'win'];
+    const live = g.phase !== 'over' && g.started;
     open(`<section class="pg one"><div class="key"><p class="genre">${About.genre}${About.stage ? ` <small>${About.stage} v${About.version}</small>` : ''}</p><h1>${About.title}</h1><p class="st">${lead()}</p><p class="cp">${About.copy.replace('。', '。<br>')}</p><button type="button" id="myoshi">推しの名前<span>を${set.oshi ? '変える' : '登録する'}</span></button></div>
       <div class="modes">${live ? `<button type="button" id="cont" class="cont"><b>続きから</b><small>${$('mode').textContent} ${Game.roundName(g)}</small></button>` : ''}${MODES.map(m => `<button type="button" id="${m[0]}"><b>${m[1]}</b><small>${sub(m)}</small></button>`).join('')}</div>
-      <div class="crew" aria-hidden="true">${Cast.KEYS.map((k, i) => Cast.svg(k, moods[i])).join('')}</div></section>
+      ${crewHtml()}</section>
       <div class="row"><button id="lecture" type="button">戦い方講座</button><button id="drill" type="button">待ち読みの練習</button><button id="set" type="button">設定と成績</button><button id="opening" type="button">プロローグ</button><button id="about2" type="button">このゲームについて</button></div>`, null, 'home');
     if (live) { $('cont').onclick = () => { close(); tick(); }; $('cont').focus({ preventScroll: true }); } else { dlg.tabIndex = -1; dlg.focus({ preventScroll: true }); }
     for (const m of [0, 1, 2]) $('m-' + m).onclick = () => showPrep(m);
+    startCrew();
     $('fate').onclick = () => startFate(); $('dream').onclick = prepDream; $('myoshi').onclick = showOshi;
     $('lecture').onclick = () => showLecture(showHome);
     $('drill').onclick = () => showDrill(showHome); $('set').onclick = () => showMenu(showHome);
