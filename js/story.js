@@ -15,7 +15,7 @@ const Story = (() => {
     return {
       key: `${g.hand}.${g.honba}`, name: G.roundName(g), extra: G.extra(g), last: !!r.over, before: r.before[0], after: g.scores[0], from: place(g, r.before), to: place(g, g.scores),
       win: mine ? { total: mine.r.total, limit: mine.r.limit || '', big: big(mine.r), yaku: mine.r.yaku.map(y => y[0]), yakuman: !!mine.r.yakuman, dora: n('ドラ') + n('赤ドラ') + n('裏ドラ'), ura: n('裏ドラ'), tsumo: mine.from === null, dealer: d === 0, hand: mine.hand, melds: mine.melds.map(m => m.tiles), id: mine.id } : null,
-      deal: hit.length ? { paid: -r.delta[0], n: hit.length, worst: hit.map(w => ({ total: w.r.total, limit: w.r.limit || '', big: big(w.r), dealer: w.p === d, yaku: w.r.yakuman ? w.r.yaku.map(y => y[0]) : [] })).sort((a, b) => b.big - a.big || b.total - a.total)[0] } : null,
+      deal: hit.length ? { paid: -r.delta[0], tight: !!g.tight, n: hit.length, worst: hit.map(w => ({ total: w.r.total, limit: w.r.limit || '', big: big(w.r), dealer: w.p === d, yaku: w.r.yakuman ? w.r.yaku.map(y => y[0]) : [] })).sort((a, b) => b.big - a.big || b.total - a.total)[0] } : null,
     };
   }
   // 同じ局を打ち直したら、新しい結果に置き換える
@@ -85,7 +85,7 @@ const Story = (() => {
       else if (w.big === 2) ev('dhane', 55, [`跳満${v}に放銃。親じゃないだけ、まだましか。`, `${worst.name}の放銃${v}が、いまも刺さっている。`, `跳満に振り込んだ。${who}の視線が痛い。`], `跳満${v}に放銃。`);
     }
     const paid = sum(deals.map(s => s.deal.paid)), dn = deals.length;
-    if (dn >= 4 || (dn >= 3 && paid >= 15000)) ev('deals', dn >= 5 ? 83 : 77, [`${dn}回振り込んで、計${pt(paid)}点。もはや配布。`, `放銃${dn}回、${pt(paid)}点。点棒の配達員でした。`, `${dn}回放銃。危ない牌がわからないのではない。止まれないのだ。`, `全ツッパ、${dn}回の放銃。${who}に土下座してくる。`, `計${pt(paid)}点を放銃。押し引きの「引き」を探しています。`], `放銃${dn}回で計${pt(paid)}点。`);
+    if (dn >= 4 || (dn >= 3 && paid >= 15000)) ev('deals', dn >= 5 ? 83 : 77, [`${dn}回振り込んで、計${pt(paid)}点。もはや配布。`, `放銃${dn}回、${pt(paid)}点。点棒の配達員でした。`, ...(deals.some(s => s.deal.tight) ? [`${dn}回放銃、計${pt(paid)}点。安全な牌が、手の中にない日だった。`] : [`${dn}回放銃。危ない牌がわからないのではない。止まれないのだ。`, `全ツッパ、${dn}回の放銃。${who}に土下座してくる。`, `計${pt(paid)}点を放銃。押し引きの「引き」を探しています。`])], `放銃${dn}回で計${pt(paid)}点。`);
     if (d.score < 0) ev('minus', 87, [`点箱も、${who}の笑顔も空っぽ。`, `${pt(d.score)}点の借金を背負って帰ります。`, `持ち点がマイナス。${who}のグッズを売る前に、牌理を学ぶ。`, `飛んだ。鳥のように。`], 'しかもハコ下。');
     if (full && !wins.length) ev('yakitori', d.rank > 2 ? 75 : 66, [`焼き鳥。${who}の前でこんがり焼けました。`, `${st.length}局打って、和了ゼロ。いい焼き色です。`, `一度も和了れず${d.rank}着。塩でお願いします。`, `和了ゼロ。${who}に串を持たせてしまった。`, `焼き鳥になった。次は鳴いてでも飛び立つ。`], `和了ゼロの焼き鳥。`);
     if (last4 && high >= 40000) ev('fall', 82, [`一時は${pt(high)}点。最後は4着。`, `${pt(high)}点からの転落。${who}、見なかったことにして。`, `${pt(high)}点あったんです。本当なんです。`], `一時は${pt(high)}点。`);

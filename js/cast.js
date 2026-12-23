@@ -313,6 +313,9 @@ const Cast = (() => {
   const SONG = [[392, 0, .14], [523, .14, .14], [392, .32, .14], [523, .46, .14], [494, .64, .14], [659, .78, .42]];
   const known = m => MOODS[m] ? m : 'normal';
   const svg = (key, mood = 'normal') => { const m = known(mood), c = LIST[key]; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="${c.name}(${MOODS[m]})" stroke-linecap="round" stroke-linejoin="round">${back(m, c.bg)}${DRAW[key](m)}${front(m)}</svg>`; };
-  return { LIST, KEYS, MASKS, MOODS, SONG, svg, pon: key => LIST[key].lines.pon || '', line: (key, mood) => LIST[key].lines[known(mood)] };
+  // 強さの目安: 11人から4人ずつを東風戦で打たせたときの平均順位(tools/strength.js。1人あたり約3,450戦、誤差は±0.04ほど)。打ち方を変えたら測り直す
+  const POWER = { std: 2.31, beta: 2.50, big: 2.36, fast: 2.41, yaku: 2.63, novice: 2.47, dora: 2.46, honor: 2.81, toitoi: 2.71, yakuman: 2.73, goddess: 2.13 };
+  const stars = key => 5 - [2.25, 2.38, 2.55, 2.77].filter(x => POWER[key] > x).length;
+  return { POWER, stars, LIST, KEYS, MASKS, MOODS, SONG, svg, pon: key => LIST[key].lines.pon || '', line: (key, mood) => LIST[key].lines[known(mood)] };
 })();
 if (typeof module !== 'undefined') module.exports = Cast;

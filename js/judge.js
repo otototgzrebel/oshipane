@@ -11,15 +11,17 @@ const Judge = (() => {
   const LEVELS = [[0.045, '三段'], [0.07, '二段'], [0.085, '初段'], [0.11, '1級'], [0.14, '2級'], [0.17, '3級'], [0.195, '4級'], [0.22, '5級'], [0.26, '6級'], [0.3, '7級'], [2, '8級']];
   const level = rate => LEVELS.find(l => rate < l[0])[1];
 
-  // 個性ごとの副露率、リーチ率、リーチを受けたときに現物を切る率(自動対局 約5,000局の実測。yaku は対々和も狙っていたころの値で、鳴きの多い打ち手の見本として使う)
-  const MEAN = { std: [0.296, 0.261, 0.753], beta: [0.248, 0.212, 0.777], big: [0.032, 0.37, 0.709], fast: [0.445, 0.207, 0.694], yaku: [0.549, 0.164, 0.677], novice: [0.449, 0.248, 0.489] };
+  // 個性ごとの副露率、リーチ率(自動対局 約5,000局の実測。yaku は対々和も狙っていたころの値で、鳴きの多い打ち手の見本として使う)と、
+  // リーチを受けて安全さを選べた場面で、いちばん安全な牌かほぼ同じ牌を切った率(tools/threat.js。11人で計 約116,000打)
+  const MEAN = { std: [0.296, 0.261, 0.883], beta: [0.248, 0.212, 0.965], big: [0.032, 0.37, 0.822], fast: [0.445, 0.207, 0.83], yaku: [0.549, 0.164, 0.843], novice: [0.449, 0.248, 0.559] };
+  const WILD = 0.8; // 見合う押しを除いた率がこれより低ければ無鉄砲とみる(tools/types.js の実測は、標準0.95、素人0.68)
   const TYPES = {
     std: ['バランス型', '攻めと守りの使い分けが、標準のCPUに近い打ち方です。'],
     beta: ['石橋型', '守りを大事にし、危ないと見れば早めに降ります。放銃は減りますが、和了の機会も逃しがちです。'],
     big: ['門前勝負型', 'ほとんど鳴かず、リーチで高い手を狙います。'],
     fast: ['早あがり型', '鳴いて速さで勝負します。打点が足りているかがカギです。'],
     yaku: ['鳴き仕掛け型', '半分以上の局で鳴いています。役と打点の見通しが立った鳴きかを見直すと伸びます。'],
-    novice: ['無鉄砲型', 'リーチを受けても危ない牌を切っています。押すなら、見合う手かどうかを先に考えましょう。'],
+    novice: ['無鉄砲型', 'リーチを受けたとき、もっと安全な牌があるのに危ない牌を切っています。押すなら、見合う手かどうかを先に考えましょう。'],
   };
   // ---- 門前の手の作り方 ----
   // 局の終わりに、門前でテンパイかあと1手まで来ていた手を見て、付きそうな手役の傾向を数える。和了だけで数えるより、少ない局数で分かる
@@ -45,10 +47,14 @@ const Judge = (() => {
     if (!all) return null; for (const k in out) out[k] /= all; return out;
   }
   function addShape(o, s) { const t = o.shape ??= { n: 0, hei: 0, kata: 0, tan: 0, waza: 0 }; t.n++; for (const k in s) t[k] += s[k]; }
-  const newObs = () => ({ h: 0, call: 0, ri: 0, win: 0, pts: 0, deal: 0, threat: 0, safe: 0, yaku: {} });
-  const sum = list => list.reduce((a, o) => { for (const k in o) if (k !== 'yaku' && k !== 'shape') a[k] += o[k]; if (o.shape) { const t = a.shape ??= { n: 0, hei: 0, kata: 0, tan: 0, waza: 0 }; for (const k in t) t[k] += o.shape[k]; } return a; }, newObs());
+  const newObs = () => ({ h: 0, call: 0, ri: 0, win: 0, pts: 0, deal: 0, threat: 0, pick: 0, ok: 0, sound: 0, yaku: {} });
+  // threat: リーチを受けて切った回数。pick: そのうち、安全さを選ぶ余地があった回数。ok: pick のうち、いちばん安全な牌かほぼ同じ牌を切った回数
+  // ほかに安全な牌がなくて危ない牌を切った打牌は、pick に入れない(無鉄砲とはみなさない)
+  // sound: pick のうち、危なくても押すのが計算上の最善だった回数。見合う押しなので、これも無鉄砲とはみなさない
+  function defend(o, x, best) { o.threat++; if (x.tight) return; o.pick = (o.pick || 0) + 1; o.ok = (o.ok || 0) + (x.ok ? 1 : 0); if (!x.ok && best) o.sound = (o.sound || 0) + 1; }
+  const sum = list => list.reduce((a, o) => { for (const k in o) if (k !== 'yaku' && k !== 'shape') a[k] = (a[k] || 0) + o[k]; if (o.shape) { const t = a.shape ??= { n: 0, hei: 0, kata: 0, tan: 0, waza: 0 }; for (const k in t) t[k] += o.shape[k]; } return a; }, newObs());
   // 門前勝負型の中の分け方。[ふつうの割合, 33手ぶん見たときのばらつき](tools/types.js。1局面ごとに、付きそうな手役を待ちの枚数で重みづけした割合)
-  const HABIT = { hei: [0.18, 0.064], kata: [0.075, 0.044], tan: [0.17, 0.063], waza: [0.055, 0.04] }, NEED = 10;
+  const HABIT = { hei: [0.18, 0.064], kata: [0.075, 0.044], tan: [0.17, 0.063], waza: [0.055, 0.04] }, NEED = 10, PICK = 20;
   const CLOSED = {
     hei: ['門前・正統派', '平和とリーチを軸に、両面を残してまっすぐ進む打ち方です。', '平和'],
     kata: ['門前・手役派', '三色や一気通貫、一盃口を組み込んで、門前の打点を上げる打ち方です。形を決めすぎて、受け入れを狭めていないかがカギです。', '三色・一気通貫・一盃口'],
@@ -63,8 +69,10 @@ const Judge = (() => {
     return { key: 'big', sub: k, name, text: `${text}${k === 'hei' && z.hei < 0.5 ? 'ほかの役への目立った偏りはありません。' : `門前で進んだ${s.n}局の手に${what}が付く割合は、約${pc(s[k] / s.n)}%です(ふつうは約${pc(HABIT[k][0])}%)。`}` };
   }
   function type(o) {
-    const f = [o.call / o.h, o.ri / o.h, o.threat >= 5 ? o.safe / o.threat : null], sd = [0.12, 0.09, 0.08];
-    const best = Object.keys(MEAN).map(k => [k, MEAN[k].reduce((a, m, i) => a + (f[i] === null ? 0 : ((f[i] - m) / sd[i]) ** 2), 0)]).sort((a, b) => a[1] - b[1])[0][0];
+    const f = [o.call / o.h, o.ri / o.h, o.pick >= PICK ? o.ok / o.pick : null], sd = [0.12, 0.09, 0.08];
+    // 無鉄砲と言うのは、もっと安全な牌があったのに切らなかった打牌が、実際に多いときだけ
+    const n = (o.pick || 0) - (o.sound || 0), wild = f[2] !== null && n >= NEED && o.ok / n < WILD;
+    const best = Object.keys(MEAN).filter(k => k !== 'novice' || wild).map(k => [k, MEAN[k].reduce((a, m, i) => a + (f[i] === null ? 0 : ((f[i] - m) / sd[i]) ** 2), 0)]).sort((a, b) => a[1] - b[1])[0][0];
     if (best === 'big') return closed(o.shape);
     return { key: best, name: TYPES[best][0], text: TYPES[best][1] };
   }
@@ -170,7 +178,7 @@ ${g.redone ? '- 「やり直し」「待った」と書かれた局は、配牌�
 牌の表記: 数字+m=萬子、p=筒子、s=索子、r5=赤5、字牌は漢字。
 
 【集計】
-順位 ${G.ranking(g).indexOf(0) + 1}位、最終持ち点 ${g.scores[0]}、${o.h}局、和了率${pc(o.win, o.h)}、放銃率${pc(o.deal, o.h)}、副露率${pc(o.call, o.h)}、リーチ率${pc(o.ri, o.h)}、リーチを受けて現物を切った割合${pc(o.safe, o.threat)}
+順位 ${G.ranking(g).indexOf(0) + 1}位、最終持ち点 ${g.scores[0]}、${o.h}局、和了率${pc(o.win, o.h)}、放銃率${pc(o.deal, o.h)}、副露率${pc(o.call, o.h)}、リーチ率${pc(o.ri, o.h)}、リーチを受けて安全な牌を選べた場面で、いちばん安全な牌かほぼ同じ牌を切った割合${pc(o.ok || 0, o.pick || 0)}
 ${j ? g.exam ? `ソフトの判定: ${j.level}(指導なしの対局。見直したい打牌 ${j.m}/${j.n}打)` : `見直したい打牌 ${j.m}/${j.n}打(指導の表示がある練習の対局なので、腕前の級は参考程度に)` : ''}
 見直したい打牌の内訳: ${f.map(x => x.name + x.n + '回').join('、') || 'なし'}
 ${paceLine(g.times || [])}
@@ -178,6 +186,6 @@ ${paceLine(g.times || [])}
 【棋譜】
 ${g.book.join('\n\n')}`;
   }
-  return { pace, AWAY, shape, addShape, closed, newObs, sum, type, faults, result, level, handText, prompt, TYPES, MEAN };
+  return { defend, pace, AWAY, shape, addShape, closed, newObs, sum, type, faults, result, level, handText, prompt, TYPES, MEAN };
 })();
 if (typeof module !== 'undefined') module.exports = Judge;

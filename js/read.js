@@ -141,6 +141,15 @@ const Read = (() => {
     if (cat.startsWith('無スジ') || cat.startsWith('片スジ') || cat === '生牌の字牌') return { level: 1, v, at, all, why: cat, text: `${cat}。残っていた${all}種のうち${at}番目で、候補の1つには見えた。決め手はなかった。` };
     return { level: 0, v, at, all, why: cat, text: `${cat}なので、安全寄りに見える牌。これは読めない。` };
   }
-  return { HABIT, clues, hindsight, yaku, waits, drill, progress, risks, openHan, kname };
+  // 切った牌が、手の中でどれくらい安全だったか。切れない牌(喰い替え)は選択肢に入れない
+  // ok: いちばん安全な牌か、それとほぼ同じ牌を切った。tight: 安全な牌がなく、その中では安全なほうを切った(ほかに選びようがなかった)
+  const NEAR_V = 2, SAFE_V = 1; // 放銃率(%)
+  function choice(g, p, id) {
+    const risk = risks(g, p), v = risk(kind(id)).v;
+    if (g.pl[p].riichi) return { v, low: v, ok: true, tight: true };
+    const ids = G.actions(g, p).filter(a => a.t === 'discard').map(a => a.id), low = Math.min(v, ...[...new Set(ids.map(kind))].map(k => risk(k).v)), ok = v < low + NEAR_V;
+    return { v, low, ok, tight: ok && low >= SAFE_V };
+  }
+  return { choice, HABIT, clues, hindsight, yaku, waits, drill, progress, risks, openHan, kname };
 })();
 if (typeof module !== 'undefined') module.exports = Read;

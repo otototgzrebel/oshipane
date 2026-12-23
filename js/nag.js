@@ -70,15 +70,16 @@ const Nag = (() => {
   // x: 最後の打牌の直前の局面、id: 切った牌、q: 和了った相手、fell: 順位が下がったか、warned: 警告を無視したか
   function autopsy(x, id, q, warned, fell) {
     const f = x.pl[0].riichi ? null : (typeof Bark !== 'undefined' ? Bark : C).analyze(x, 0), risk = D.risks(x, 0), v = risk(kind(id)), mine = v.by.find(b => b.q === q), p = Math.round(v.v);
-    let taunt;
+    const free = D.choice(x, 0, id), tight = !x.pl[0].riichi && free.tight; let taunt;
     if (x.pl[0].riichi) taunt = 'リーチ後の放銃だ。もう手は止められない。問うべきは、リー棒を出したあの瞬間の判断だ。';
+    else if (tight && v.v >= 3) taunt = `放銃率は${p}%。だが、これより安全と言える牌は手の中になかった。責めるのはこの一打じゃない。安全な牌を残せなかった、その前の打牌だ。`;
     else if (warned && v.v >= RED) taunt = `だから言っただろ。放銃率${p}%の赤ランプを踏み抜いて、推しの${fell ? '順位' : '点棒'}まで道連れにしたな。`;
     else if (warned) taunt = `だから言っただろ。止めた牌がそのまま刺さった。推しの${fell ? '順位' : '点棒'}に謝っておけ。`;
     else if (v.v >= RED) taunt = `放銃率${p}%。危ないのは見えていたはずだ。押すと決めたなら、見合う手だったかを確かめろ。`;
     else if (v.v >= 3) taunt = `放銃率は約${p}%だった。油断した一枚が、推しの${fell ? '順位' : '点棒'}を削る。`;
     else taunt = `放銃率は${v.v < 1 ? '1%未満' : `約${p}%`}。これは事故だ。読みを責めずに、気持ちを切り替えろ。`;
     const o = f && f.list.find(a => a.k === kind(id)), safest = f && f.list.map(a => ({ k: a.k, id: a.id, v: risk(a.k).v, sh: a.sh })).sort((a, b) => a.v - b.v || a.sh - b.sh)[0];
-    return { taunt, v: v.v, why: mine?.why || v.by[0]?.why || '', guess: D.yaku(x, q).filter(y => y.pct >= 10).slice(0, 2), prog: D.progress(x, q), cut: o, best: f?.best, bestV: f && risk(f.best.k).v, safest, mode: f?.mode };
+    return { taunt, tight, v: v.v, why: mine?.why || v.by[0]?.why || '', guess: D.yaku(x, q).filter(y => y.pct >= 10).slice(0, 2), prog: D.progress(x, q), cut: o, best: f?.best, bestV: f && risk(f.best.k).v, safest, mode: f?.mode };
   }
   // 次の局の方針。点差を反映した一言
   function recover(g) {

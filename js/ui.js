@@ -31,6 +31,8 @@
   const faceHtml = (q, note = '') => `<b class="who1">${Cast.svg(castOf(q), moodOf(q))}<span>${Cast.LIST[castOf(q)].short}<small>${NAMES[q]}${note}</small></span></b>`;
   // 局の結果に出す、和了したCPUと放銃したCPUの顔とセリフ
   const saidHtml = ps => { const qs = ps.filter(q => q); return qs.length ? `<div class="said">${qs.map(q => `<div>${faceHtml(q)}<p>「${Cast.line(castOf(q), moodOf(q))}」</p></div>`).join('')}</div>` : ''; };
+  // 局の結果のいちばん上に、何の役で和了ったかを大きく出す。ドラは役ではないので小さくする
+  const yakuHead = r => `<ul class="yaku">${r.yaku.map(y => `<li${/ドラ/.test(y[0]) ? ' class="dr"' : ''}>${y[0]}<small>${r.yakuman ? '役満' : y[1] + '翻'}</small></li>`).join('')}</ul>`;
   function callHtml() {
     if (!shout) return '';
     const p = shout.p, m = p && moodOf(p);
@@ -586,8 +588,7 @@
     if (!g.obs || again() || a.t !== 'discard' || g.pl[p].riichi) return;
     const q = g.pl.findIndex((P, i) => i !== p && P.riichi);
     if (q < 0) return;
-    g.obs[p].threat++;
-    if (Coach.category(g, q, kind(a.id), Coach.seenBy(g, p)) === '現物') g.obs[p].safe++;
+    Judge.defend(g.obs[p], Read.choice(g, p, a.id), p === 0 && !!advice?.best && advice.best.k === kind(a.id));
   }
   function closeHand() {
     if (g.story) g.story = Story.add(g.story, g); // 前の版から途中の対局には記録がないので、作らない
@@ -643,6 +644,7 @@
   function apply(p, a) {
     const from = g.turn;
     if (p === 0 && (a.t === 'discard' || a.t === 'riichi')) { const v = set.fx && !g.exam && !g.pl[0].riichi ? Read.risks(g, 0)(kind(a.id)).v : 0; dared = v >= Nag.RED ? v : null; } // 級の判定では、危険度の手がかりになるので出さない
+    if (p === 0) g.tight = (a.t === 'discard' || a.t === 'riichi') && Read.choice(g, 0, a.id).tight; // 振り込んだとき、ほかに選びようがなかったか
     track(g, p, a);
     observe(p, a);
     if (p === 0 && (a.t === 'discard' || a.t === 'riichi') && advice?.list && !g.dream && !g.pl[0].riichi) {
@@ -918,7 +920,7 @@
     const o = g.obs?.[q]; if (!o) return '';
     const p = (a, b) => b ? Math.round(a / b * 100) + '%' : '-', who = persona(q);
     const ys = Object.entries(o.yaku).map(e => e[0] + (e[1] > 1 ? '×' + e[1] : '')).join('、');
-    return `<h3>この対局での打ち筋</h3><p>${o.h}局で、鳴いた局 ${p(o.call, o.h)}、リーチ ${p(o.ri, o.h)}、和了 ${o.win}回${o.win ? `(平均${Math.round(o.pts / o.win / 100) * 100}点)` : ''}、放銃 ${o.deal}回。リーチを受けて現物を切ったのは${o.threat}打中${o.safe}打。${ys ? `和了った役は${ys}。` : ''}</p>`
+    return `<h3>この対局での打ち筋</h3><p>${o.h}局で、鳴いた局 ${p(o.call, o.h)}、リーチ ${p(o.ri, o.h)}、和了 ${o.win}回${o.win ? `(平均${Math.round(o.pts / o.win / 100) * 100}点)` : ''}、放銃 ${o.deal}回。${o.pick ? `リーチを受けて、もっと安全な牌を選べた場面で守ったのは${o.pick}打中${o.ok}打。` : ''}${ys ? `和了った役は${ys}。` : ''}</p>`
       + (who ? `<p><b>${Coach.STYLES[who].name}</b>: ${Coach.STYLES[who].note}。</p>` : g.persona === 'guess' ? `<p>${whoSelect(q)}</p>${Coach.PERSONAS.map(k => `<p class="note kinds">${Coach.STYLES[k].name}: ${Coach.STYLES[k].note}</p>`).join('')}` : '');
   }
   const whoSelect = q => `<label class="who">${NAMES[q]}はどの型？ <select id="who-${q}" data-who="${q}"><option value="">まだ分からない</option>${Coach.PERSONAS.map(k => `<option value="${k}" ${g.who?.[q] === k ? 'selected' : ''}>${Coach.STYLES[k].name}</option>`).join('')}</select></label>`;
@@ -1215,7 +1217,7 @@
     const r = g.result, w = r.wins?.[0], rank = Game.ranking(g).indexOf(0) + 1, lost = !g.won && !(canRe() && least() <= purse()), f = g.loop.fall, shot = dealIn();
     if (shot && looped()) shot.warned = f?.warned;
     const head = g.won ? '運命が変わった' : lost ? '運命が確定した' : '目標に届かなかった', next = opt('fnext', '別の運命に挑む', '121局の中から、まだ出ていない局を出します');
-    open(`<h2>${head}</h2>${pg('結果', `<p class="big">${w ? `${NAMES[w.p]}の${w.from === null ? 'ツモ' : 'ロン'} ${w.r.total}点${w.from !== null ? `(${NAMES[w.from]}が放銃)` : ''}` : r.reason}</p>
+    open(`<h2>${head}</h2>${pg('結果', `${w ? yakuHead(w.r) : ''}<p class="big">${w ? `${NAMES[w.p]}の${w.from === null ? 'ツモ' : 'ロン'} ${w.r.total}点${w.from !== null ? `(${NAMES[w.from]}が放銃)` : ''}` : r.reason}</p>
       ${w ? `<div class="wh sm">${w.hand.map(mini).join('')}<span class="gap"></span>${mini(w.id)}${w.melds.map(m => '<span class="gap"></span>' + m.tiles.map(mini).join('')).join('')}</div>` : ''}
       ${w ? saidHtml([w.p, w.from]) : ''}<div class="col"><p>あなたは ${g.scores[0]}点(${sign(r.delta[0])})で <b>${rank}着</b>。目標は「${fateOf().want}」です。</p></div>
       ${g.won ? `<p>${g.loop.loops ? `${g.loop.loops}回引き返して、${Purse.FATE - g.purse}ポイントを失いました。残りは${g.purse}ptです。` : '一度も引き返さずに切り抜けました。お見事です。次の運命にも挑んでみてください。'}</p>` : w && w.from !== 0 && w.p !== 0 ? '<p>自分が放銃しなくても、ほかの人の和了で届かなくなります。もっと前から流れを変える必要がありそうです。</p>' : ''}
@@ -1360,7 +1362,7 @@
     Store.saveGame(g);
     if (key !== groveKey) { groveKey = key; pickRow = null; grove = roots.length ? Dream.tree(g.start, g.acts) : null; if (grove) paths = grove.root; }
     if (grove) roots.splice(0, roots.length, ...grove.root);
-    open(`<h2>${w ? '未来をつかんだ' : o ? '未来を先に越された' : '未来は流れた'}</h2>${pg('結果', `<p class="big">${o ? `${NAMES[o.p]}の${o.from === null ? 'ツモ' : 'ロン'} ${o.r.limit || ''} ${o.r.total}点` : r.reason}</p>${o ? form({ ids: (w || o).hand, win: (w || o).id, melds: (w || o).melds }) + `<p>${yakuText((w || o).r)}</p>` : ''}${w ? '<p class="gain" id="bloom"></p>' : grove ? '<p class="gain" id="hope"></p>' : '<p class="gain"><b>途中に戻れる分かれ道はない</b><br>「運命を変える」で最初に戻れば、別の道を歩ける。</p>'}${D.bent ? `<p><b>運命を変えた回数: ${D.bent}回</b></p>` : ''}${o ? saidHtml([o.p, o.from]) : ''}<div class="col" id="top1">${topHtml()}</div>`, 'split')}${pg('運命の木', '<div class="grove" id="grove"></div>', 'one')}${grove ? pg('枝の一覧', '<p>枝を選ぶと、その場面に戻って進みます。</p><div class="tree" id="tree"></div>') : ''}${g.match ? pg('点数', scoreHtml(), 'split') : ''}
+    open(`<h2>${w ? '未来をつかんだ' : o ? '未来を先に越された' : '未来は流れた'}</h2>${pg('結果', `${o ? yakuHead((w || o).r) : ''}<p class="big">${o ? `${NAMES[o.p]}の${o.from === null ? 'ツモ' : 'ロン'} ${o.r.limit || ''} ${o.r.total}点` : r.reason}</p>${o ? form({ ids: (w || o).hand, win: (w || o).id, melds: (w || o).melds }) : ''}${w ? '<p class="gain" id="bloom"></p>' : grove ? '<p class="gain" id="hope"></p>' : '<p class="gain"><b>途中に戻れる分かれ道はない</b><br>「運命を変える」で最初に戻れば、別の道を歩ける。</p>'}${D.bent ? `<p><b>運命を変えた回数: ${D.bent}回</b></p>` : ''}${o ? saidHtml([o.p, o.from]) : ''}<div class="col" id="top1">${topHtml()}</div>`, 'split')}${pg('運命の木', '<div class="grove" id="grove"></div>', 'one')}${grove ? pg('枝の一覧', '<p>枝を選ぶと、その場面に戻って進みます。</p><div class="tree" id="tree"></div>') : ''}${g.match ? pg('点数', scoreHtml(), 'split') : ''}
       <div class="row">${!w ? '<button class="go" id="tobend" type="button">運命を変える</button>' : ''}${g.match ? `<button class="${w ? 'go' : ''}" id="dnext" type="button">${r.over ? '最終結果へ' : '次の未来へ'}</button>` : `<button class="${w ? 'go' : ''}" id="dnext" type="button">別の未来へ</button><button id="dagain" type="button">同じ未来にもう一度</button>`}${w ? '<button id="share" type="button">Xに投稿</button>' : ''}${LOOK}<button id="dhome" type="button">タイトル画面に戻る</button></div>`, view, w ? 'won' : '');
     $('look').onclick = view; $('dnext').onclick = g.match ? nextDream : () => { settle(); startDream(); }; if ($('dagain')) $('dagain').onclick = () => { settle(); startDream(g.start); };
     $('dhome').onclick = () => { if (g.match) return showHome(); settle(); close(); fresh(false); Store.saveGame(null); render(); showHome(); };
@@ -1410,6 +1412,7 @@
     };
     const line = (r, i) => `<path class="${r.x ? 'dash' : r.run === here ? 'now' : ''}${r.out.w ? ' won' : ''}" pathLength="${r.x ? '' : 1}" d="${r.up < 0 ? '' : `M${X(r.x0)} ${Y(r.up)}V${Y(i)}`}${r.up < 0 ? `M0 ${Y(i)}` : ''}H${X(r.x1)}"/>`.replace(' pathLength=""', '');
     const say = r => r.x ? 'まだ歩いていない枝' : r.run === here ? 'いま歩いた道' : '前に歩いた道', short = o => o.w ? `${o.limit || ''}${o.total}` : o.deal ? '放銃' : o.draw ? '流局' : '先を越された';
+    const kept = $('tip') && !$('tip').hidden && $('tip')._at; // 枝を調べ終えて描き直すときも、開いていた説明は残す
     el.innerHTML = `<div class="plot"><div class="axis" aria-hidden="true">${[1, 6, 12, 18].map(t => `<i style="left:${X(t)}%">${t}</i>`).join('')}<b>巡目</b></div><div class="rows" style="height:${Math.round(h * rows.length)}px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${rows.map(line).join('')}</svg>${rows.map((r, i) => `<button type="button" data-i="${i}" aria-pressed="${r === cur}" aria-label="${say(r)}。${outText(r.out)}" class="${r.x ? 'yet' : ''}${r.out.w ? ' won' : ''}"><i style="left:calc((100% - 84px)*${X(r.x1) / 100})"></i><span>${short(r.out)}</span></button>`).join('')}${knots.map((k, i) => `<button type="button" class="knot" data-k="${i}" aria-label="${whenText(runs[k.home].me[k.n], k.x0)}の分かれ道の説明" style="left:calc((100% - 84px)*${X(k.x0) / 100});top:${Y(k.y)}%"></button>`).join('')}</div><p class="note">${knots.length ? '白い印は分かれ道。<span class="mouse">乗せる</span><span class="touch">押す</span>と説明が出ます。' : ''}${rest > 0 ? `ほかに${rest}本の枝` : ''}</p></div><div class="leaf" id="leaf"></div>`;
     if ($('bloom')) $('bloom').innerHTML = bloom;
     const show = r => {
@@ -1426,7 +1429,7 @@
     const area = el.querySelector('.rows'); tip.hidden = true;
     const hide = () => { tip.hidden = true; for (const b of area.querySelectorAll('.knot.on')) b.classList.remove('on'); };
     const tell = (k, only) => {
-      hide(); const b = area.querySelector(`[data-k="${knots.indexOf(k)}"]`); b.classList.add('on'); tip.innerHTML = knotHtml(k, only); tip.hidden = false;
+      hide(); const b = area.querySelector(`[data-k="${knots.indexOf(k)}"]`); b.classList.add('on'); tip.innerHTML = knotHtml(k, only); tip.hidden = false; tip._at = k;
       const d = dlg.getBoundingClientRect(), c = b.getBoundingClientRect(), x = c.left + c.width / 2 - d.left, y = c.top + c.height / 2 - d.top, w = tip.offsetWidth, h = tip.offsetHeight, side = x + 18 + w < d.width - 8 ? x + 18 : x - 18 - w > 8 ? x - 18 - w : null;
       tip.style.left = Math.round(side ?? Math.max(8, Math.min(d.width - w - 8, x - w / 2))) + 'px';
       tip.style.top = Math.round(Math.max(8, Math.min(d.height - h - 8, side === null ? (y + 16 + h < d.height - 8 ? y + 16 : y - 16 - h) : y - 18))) + 'px';
@@ -1445,6 +1448,7 @@
     area.onclick = e => { const b = e.target.closest('button'); if (!b) return hide(); if (b.dataset.k) return tell(near(e)); if (e.pointerType !== 'mouse') hide(); const r = rows[b.dataset.i]; pickRow = key(r); show(r); };
     dlg.onpointerdown = e => { if (!area.contains(e.target)) hide(); };
     show(cur);
+    const again = kept && knots.find(k => k.home === kept.home && k.n === kept.n); if (again) tell(again);
   }
   const scoreHtml = () => `<table><tr><th>${Game.roundName(g)} ${g.honba}本場</th><th>増減</th><th>持ち点</th></tr>${[0, 1, 2, 3].map(p => `<tr><td>${NAMES[p]}</td><td>${sign(g.result.delta[p])}</td><td>${g.scores[p]}</td></tr>`).join('')}</table>`;
   // 東風戦: 次の局へ。局ごとに、つかんだ未来と見つかった中で一番の未来を残しておく
@@ -1546,9 +1550,8 @@
       const x = w.r, tsumo = w.from === null;
       const pay = !tsumo ? `${x.total}点` : w.p === Game.dealer(g) ? `${x.fromChild}点オール` : `${x.fromChild}・${x.fromDealer}点`;
       title ||= `${NAMES[w.p]}の${tsumo ? 'ツモ' : 'ロン'}${tsumo ? '' : `(${NAMES[w.from]}から)`}`;
-      h += `<p class="big">${w === r.wins[0] ? '' : `${NAMES[w.p]}も`}${x.yakuman ? '' : `${x.fu}符${x.han}翻 `}${x.limit ? x.limit + ' ' : ''}${pay}</p>${shot && shot.w === w ? `<p class="taunt">${oshi(shot.taunt)}</p>` : ''}${saidHtml(w === r.wins[0] ? [w.p, w.from] : [w.p])}
-        <div class="wh">${w.hand.map(mini).join('')}<span class="gap"></span>${mini(w.id)}${w.melds.map(m => '<span class="gap"></span>' + m.tiles.map(mini).join('')).join('')}</div>
-        <ul class="yaku">${x.yaku.map(y => `<li><span>${y[0]}</span><span>${x.yakuman ? '役満' : y[1] + '翻'}</span></li>`).join('')}</ul>`;
+      h += `${yakuHead(x)}<p class="big">${w === r.wins[0] ? '' : `${NAMES[w.p]}も`}${x.yakuman ? '' : `${x.fu}符${x.han}翻 `}${x.limit ? x.limit + ' ' : ''}${pay}</p>${shot && shot.w === w ? `<p class="taunt">${oshi(shot.taunt)}</p>` : ''}${saidHtml(w === r.wins[0] ? [w.p, w.from] : [w.p])}
+        <div class="wh">${w.hand.map(mini).join('')}<span class="gap"></span>${mini(w.id)}${w.melds.map(m => '<span class="gap"></span>' + m.tiles.map(mini).join('')).join('')}</div>`;
     } else {
       title = r.reason;
       if (r.type === 'draw') h += r.nagashi.length ? `<p>${r.nagashi.map(p => NAMES[p]).join('と')}の流し満貫です。</p>` : `<p>${r.tenpai.length ? 'テンパイ: ' + r.tenpai.map(p => NAMES[p]).join('、') : '全員ノーテンです。'}</p>`;
@@ -1570,7 +1573,7 @@
     const rk = Game.ranking(g), pt = Game.finalPoints(g), t = g.tally, n = t.best + t.good + t.miss;
     if (!g.recorded) {
       g.recorded = true;
-      await Store.addRecord({ at: new Date().toISOString(), length: g.length, red: g.red, rank: rk.indexOf(0) + 1, score: g.scores[0], pt: pt[0], tally: t, ver: About.version, redone: !!g.redone, exam: !!g.exam, re: !!(g.re || g.ace), judge: g.judge && { n: g.judge.n, miss: g.judge.miss, aidN: g.judge.aidN, aidMiss: g.judge.aidMiss, ph: g.judge.ph }, obs: g.obs?.[0], times: g.times, faults: g.all && Judge.faults(g.all).map(f => [f.key, f.n]) });
+      await Store.addRecord({ at: new Date().toISOString(), length: g.length, red: g.red, rank: rk.indexOf(0) + 1, score: g.scores[0], pt: pt[0], tally: t, foes: g.style ? [1, 2, 3].map(q => [g.style[q], rk.indexOf(q) + 1]) : undefined, ver: About.version, redone: !!g.redone, exam: !!g.exam, re: !!(g.re || g.ace), judge: g.judge && { n: g.judge.n, miss: g.judge.miss, aidN: g.judge.aidN, aidMiss: g.judge.aidMiss, ph: g.judge.ph }, obs: g.obs?.[0], times: g.times, faults: g.all && Judge.faults(g.all).map(f => [f.key, f.n]) });
       if (g.exam) await reviewPast();
       Store.saveGame(g);
     }
@@ -1664,9 +1667,18 @@
   // タイトル画面の下で、対戦相手を1人ずつ紹介する。数秒で次の人に替わり、触っている間は止まる。「動きを減らす」設定の端末では、押したときだけ替わる
   let star = 0, act = 0, crewTimer = 0;
   const POSE = ['riichi', 'win'], STAGE = 3500; // 1人につき2つの表情とセリフを見せる
+  // 強さの目安(CPU同士の平均順位)と、あなたとの対局でその相手が取った順位。打ち直した対局は数えない
+  let met = {};
+  async function meet() {
+    met = {}; for (const r of await Store.records()) if (r && !r.redone) for (const [k, n] of r.foes || []) (met[k] ??= []).push(n);
+  }
+  const powHtml = k => {
+    const n = Cast.stars(k), l = (met[k] || []).slice(-5).reverse(), wide = t => `<span class="wide">${t}</span>`; // 小さい画面では直近3戦まで
+    return `<span class="pow"><span>強さ <b class="st5" aria-hidden="true">${'★'.repeat(n)}<s>${'★'.repeat(5 - n)}</s></b><b class="st1">★${n}</b> 平均${Cast.POWER[k].toFixed(2)}位</span><span>${wide('あなたとの')}${l.length ? `最近${wide(l.length > 1 ? l.length + '戦' : '')} ${l.slice(0, 3).join('・')}${l.length > 3 ? wide('・' + l.slice(3).join('・')) : ''}位` : '対戦はまだ'}</span></span>`;
+  };
   function starHtml() {
     const k = Cast.KEYS[star], c = Cast.LIST[k], m = POSE[act];
-    return `<i class="ghost" aria-hidden="true">${c.short}</i><span class="pic">${Cast.svg(k, m)}</span><span class="who2"><em>${Coach.STYLES[k].name}</em><b>${c.name}</b><strong>${c.pitch}</strong><q>${Cast.line(k, m)}</q><small>${c.intro}</small></span>`;
+    return `<i class="ghost" aria-hidden="true">${c.short}</i><span class="pic">${Cast.svg(k, m)}</span><span class="who2"><em>${Coach.STYLES[k].name}</em>${powHtml(k)}<b>${c.name}</b><strong>${c.pitch}</strong><q>${Cast.line(k, m)}</q><small>${c.intro}</small></span>`;
   }
   const crewHtml = () => `<div class="crew" id="crew"><button type="button" id="star" aria-label="次の対戦相手を紹介する"></button><div class="pick" role="group" aria-label="対戦相手">${Cast.KEYS.map((k, i) => `<button type="button" data-i="${i}" aria-label="${Cast.LIST[k].name}">${Cast.svg(k)}</button>`).join('')}</div></div>`;
   function startCrew() {
@@ -1683,7 +1695,7 @@
     box.onpointerenter = () => { over = true; }; box.onpointerleave = box.onpointercancel = () => { over = false; wait(); };
     btn.onclick = () => go(star + 1);
     box.querySelector('.pick').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
-    draw(true); wait();
+    draw(true); wait(); meet().then(() => { if (box.isConnected) draw(false); });
   }
   function showHome() {
     clearTimeout(timer); stopLive();
