@@ -79,7 +79,7 @@ const Lesson = (() => {
   // 直近10対局の記録から、勝ち方ごとに覚えたかどうかと、次に覚えるものを決める。答えを見て打った分は「覚えた」の判断に使わない
   function ways(list) {
     const rs = list.filter(r => r?.judge && !r.re).slice(-10), mine = rs.filter(r => r.judge.n >= 20 && r.judge.aidN <= r.judge.n * 0.1);
-    const sum = (a, f) => a.reduce((s, r) => s + (f(r) || 0), 0), miss = (a, w) => sum(a, r => sum(r.faults || [], f => w.hit.includes(f[0]) && f[1]));
+    const sum = (a, f) => a.reduce((s, r) => s + (f(r) || 0), 0), miss = (a, w) => sum(a, r => sum(Array.isArray(r.faults) ? r.faults : [], f => w.hit.includes(f[0]) && f[1]));
     const base = (a, w) => sum(a, r => w.base === 'n' ? r.judge.n + r.judge.aidN : r.obs?.threat);
     const all = WAYS.map(w => {
       const n = base(mine, w), m = miss(mine, w), seen = miss(rs, w), tot = base(rs, w);

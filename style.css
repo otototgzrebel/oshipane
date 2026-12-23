@@ -171,7 +171,7 @@ dialog a{color:var(--blue);text-underline-offset:3px}
 .vol input{flex:1;width:0}
 
 .wait .tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.wait .tags .mini{--w:34px;width:34px;height:48px;margin-right:4px}
-.tags span{font-weight:700;font-size:15px;padding:4px 10px;border-radius:6px;background:#ffffff1f;font-variant-numeric:tabular-nums}.tags .hot{background:var(--fill);color:#fff}
+.tags>span:not(.mini){font-weight:700;font-size:15px;padding:4px 10px;border-radius:6px;background:#ffffff1f;font-variant-numeric:tabular-nums}.tags .hot{background:var(--fill);color:#fff}
 .wait #why{font-size:20px;line-height:1.6;font-weight:700}
 .taunt{font:400 21px/1.5 var(--display);color:var(--red);margin:10px 0 14px}
 .card{background:#ffffff12;border-radius:12px;padding:2px 16px 14px;margin-top:18px}.card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;font-size:15px}.card dt{color:var(--sub)}.card dd{margin:0}
@@ -310,7 +310,7 @@ aside #sim{margin-top:10px;background:var(--gold);color:var(--on);min-height:44p
 aside .pgr{min-height:38px}
 
 #acts{grid-area:fit;align-self:end;justify-self:center;z-index:2;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;color:#fff;font-size:14px;pointer-events:none;max-width:var(--stage)}
-#acts>*{pointer-events:auto}#acts span:only-child:not(.mini),#acts p{pointer-events:none;background:#0c2a21b8;border-radius:20px;padding:3px 14px}
+#acts>*{pointer-events:auto}#acts>span:only-child,#acts p{pointer-events:none;background:#0c2a21b8;border-radius:20px;padding:3px 14px}
 body.tall #acts{grid-area:acts;align-self:center;max-width:none}
 #skips{grid-area:skips;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:4px 10px 10px}
 #skips button{font-size:13px;line-height:1.25;padding:0 4px;min-height:44px;background:#0008;color:#d5e5de}
@@ -595,3 +595,8 @@ body.dream .goal{top:520px}
 @media(max-width:720px) and (min-height:701px) and (max-height:790px) and (orientation:portrait){.crew{--h:102px}.key .cp{display:none}.key .st{font-size:19px;margin-top:4px}.key h1{font-size:44px;min-height:44px}.modes b{font-size:18px}.modes small{font-size:12px}}
 @media(max-width:720px) and (min-height:701px) and (max-height:760px) and (orientation:portrait){.crew{--h:74px}}
 @media(max-width:720px) and (min-height:701px) and (max-height:735px) and (orientation:portrait){.crew{--h:66px}.key .genre{display:none}.key h1{font-size:40px}#myoshi{top:3px}.home .pg.on{padding-top:8px;padding-bottom:8px}.modes{gap:8px 12px}.modes button{padding:5px 10px}}
+/* 鳴きの選択ボタンの牌は、卓と同じ白地のまま小さく出す */
+#acts .mini{--w:27px;width:27px;height:39px}
+/* 選択肢が4つ以上あるとき、狭い画面では1行に収めて、手牌と欄に重ねない */
+@media(max-width:899px){#acts:has(button:nth-of-type(4)){flex-wrap:nowrap;gap:5px}#acts:has(button:nth-of-type(4)) button{min-width:0;padding:0 5px;gap:3px;font-size:14px;white-space:nowrap}#acts:has(button:nth-of-type(4)) .mini{--w:20px;width:20px;height:29px}
+#acts:has(button:nth-of-type(5)){gap:4px}#acts:has(button:nth-of-type(5)) button{padding:0 3px;gap:2px;font-size:12px}#acts:has(button:nth-of-type(5)) .mini{--w:17px;width:17px;height:24px}}
