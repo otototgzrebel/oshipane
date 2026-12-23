@@ -65,6 +65,29 @@ const Lesson = (() => {
     if (n < 40 && st.past) { n += st.past.n; miss += st.past.miss; }
     return n >= 40 ? { n, miss, rate: miss / n } : null;
   }
+  // ---- 覚える勝ち方 ----
+  // hit: この勝ち方ができていないと出るミス。base: 割合の母数(n=すべての打牌、threat=攻められたときの打牌)
+  // need打以上を答えなしで打ち、ミスの割合が max以下なら「覚えた」。lec: 戦い方講座のどの段階で読めるか
+  const WAYS = [
+    { key: 'reach', name: '先にテンパイする', hit: ['back', 'narrow'], base: 'n', need: 40, max: 0.06, lec: 0, tip: '手が進む牌の種類と枚数がいちばん多く残る牌を選びます。どこにも属さない牌から切り、面子や両面は壊しません。' },
+    { key: 'yaku', name: '役を決めて和了る', hit: ['yaku'], base: 'n', need: 80, max: 0.0125, lec: 0, tip: 'リーチ、タンヤオ、役牌のどれで和了るかを先に決めます。鳴いた手は、役がなければ和了れません。' },
+    { key: 'fold', name: '降りて負けを防ぐ', hit: ['fold'], base: 'threat', need: 15, max: 0.08, lec: 2, tip: '手が遠いときにリーチを受けたら、現物、字牌、スジの順に、安全な牌だけを切ります。失点を減らすことも勝ち方のひとつです。' },
+    { key: 'wait', name: 'いい待ちで和了る', hit: ['shape'], base: 'n', need: 80, max: 0.0125, lec: 1, tip: 'テンパイしたときに両面が残るかまで考えて、カンチャンやペンチャンから先に整理します。' },
+    { key: 'dora', name: 'ドラで高く和了る', hit: ['dora', 'red'], base: 'n', need: 80, max: 0.0125, lec: 1, tip: 'ドラは1枚で点数がほぼ倍になります。ドラと赤い5を使い切れる形を先に探します。' },
+    { key: 'push', name: '安全な牌で押しきる', hit: ['risk'], base: 'threat', need: 25, max: 0.04, lec: 1, tip: '攻め返すときも、同じように手が進むなら、より通りやすい牌から切ります。' },
+  ];
+  // 直近10対局の記録から、勝ち方ごとに覚えたかどうかと、次に覚えるものを決める。答えを見て打った分は「覚えた」の判断に使わない
+  function ways(list) {
+    const rs = list.filter(r => r?.judge && !r.re).slice(-10), mine = rs.filter(r => r.judge.n >= 20 && r.judge.aidN <= r.judge.n * 0.1);
+    const sum = (a, f) => a.reduce((s, r) => s + (f(r) || 0), 0), miss = (a, w) => sum(a, r => sum(r.faults || [], f => w.hit.includes(f[0]) && f[1]));
+    const base = (a, w) => sum(a, r => w.base === 'n' ? r.judge.n + r.judge.aidN : r.obs?.threat);
+    const all = WAYS.map(w => {
+      const n = base(mine, w), m = miss(mine, w), seen = miss(rs, w), tot = base(rs, w);
+      return { ...w, n, m, seen, ok: n >= w.need && m / n <= w.max, bad: tot ? seen / tot / w.max : 0 };
+    });
+    const left = all.filter(w => !w.ok), next = left.reduce((a, w) => !a || w.bad > a.bad ? w : a, null);
+    return { all, left: left.length, next, games: rs.length };
+  }
   // 設定の欄に出す、項目ごとの進み具合
   function note(st, on, k) {
     const I = ITEMS[k], h = st.h[k] || [], N = need(st, k), m = h.slice(-N), miss = m.reduce((a, x) => a + x, 0);
@@ -74,6 +97,6 @@ const Lesson = (() => {
     if (k === 'bub' && on.dan) return '次の段階で測ります';
     return h.length ? `${m.length}打のうち${m.length - miss}打できた(目安 ${N}打で${N - I.max}打)` : 'これから測ります';
   }
-  return { ITEMS, KEYS, RANKS, fresh, record, note, review, own, count };
+  return { ITEMS, KEYS, RANKS, fresh, record, note, review, own, count, WAYS, ways };
 })();
 if (typeof module !== 'undefined') module.exports = Lesson;

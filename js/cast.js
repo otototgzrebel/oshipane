@@ -1,5 +1,5 @@
 // 対戦相手の名前、紹介、セリフ、キャラ絵。絵はすべてこのゲームのための描き下ろし(SVG)
-// 題名の画面の紹介は pitch(打ち方をひとことで)と intro を使う
+// タイトル画面の紹介は pitch(打ち方をひとことで)と intro を使う
 // Cast.svg(key, mood) が絵のSVG文字列、Cast.line(key, mood) がセリフを返す。key は coach.js の PERSONAS と同じ
 const Cast = (() => {
   const K = '#2b2230'; // 線の色

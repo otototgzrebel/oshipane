@@ -348,10 +348,10 @@ dialog .bd{margin:16px 22px 0}
 .title .cp{margin:10px 0 6px;text-align:left}.title .cp2{text-align:left}.title{padding:0}.pg .pro{border:0;margin:0;padding:0}
 dialog tr.mine td{background:#ffe07a2e}
 
-/* ---- 題名の画面 ---- */
+/* ---- タイトル画面 ---- */
 dialog.home{box-shadow:none;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;color:#fff;background:radial-gradient(circle at 30% 30%,#205f4c,#17493a 55%,#0d2a22)}
 .home .hd{display:none}.home .bd{margin:0}.home .pg{height:100%;position:relative}
-.home .pg.on{display:grid;grid-template:"key modes" minmax(0,1fr) "crew crew" auto/minmax(0,1.15fr) minmax(300px,1fr);gap:0 4vw;padding:3vh 5vw 0}
+.home .pg.on{display:grid;grid-template:"goal goal" auto "key modes" minmax(0,1fr) "crew crew" auto/minmax(0,1.15fr) minmax(300px,1fr);gap:0 4vw;padding:3vh 5vw 0}
 .key{grid-area:key;align-self:center}.key h1{font-size:clamp(52px,8.4vw,120px);line-height:1.05;-webkit-text-stroke:.025em currentColor}
 .key .genre{font:400 18px/1.4 var(--display);color:var(--gold);margin:0 0 6px}
 .key .cp{font:400 clamp(15px,1.4vw,20px)/1.5 var(--display);color:var(--gold);margin:14px 0 0}
@@ -363,7 +363,7 @@ dialog.home{box-shadow:none;width:100vw;height:100dvh;max-width:none;max-height:
 .home .ft{background:#0d2a22;padding:8px 5vw}.home .ft .row{justify-content:center}.home .ft .row>*{background:none;color:#d5e5de;min-height:40px;font-size:14px}
 @media(max-height:620px){.home .pg.on{padding-top:2vh}.modes{gap:13px}.modes button{min-height:0;padding:7px 18px}.modes b{font-size:20px}}
 @media(max-width:720px){
-  .home .pg.on{grid-template:"key" auto "crew" minmax(0,1fr) "modes" auto/minmax(0,1fr);padding:16px 16px 12px}
+  .home .pg.on{grid-template:"goal" auto "key" auto "crew" minmax(0,1fr) "modes" auto/minmax(0,1fr);padding:16px 16px 12px}
   .key h1{font-size:54px}
   .modes{gap:14px;grid-template-columns:1fr 1fr}.modes .cont{grid-column:1/3}.modes button{padding:8px 12px}.modes b{font-size:19px}.modes small{font-size:13px}
   .hd{padding-left:14px}dialog .bd{margin:12px 14px 0}.ft{padding:10px 14px 12px}dialog h2{font-size:22px}.wait h2{font-size:28px}
@@ -421,7 +421,7 @@ h1,h2,.big,.genre,.cp,.taunt,.modes b,#notice b{-webkit-text-stroke:.03em curren
 @media(max-height:620px){.key .cp{display:none}.title .st{font-size:28px}.key .st{font-size:22px;margin-top:8px}}
 /* スマホの横向き: 題名とモードを左右に並べ、問題の手牌とボタンは1行に収める */
 @media(max-height:480px) and (orientation:landscape){
-  .home .pg.on{grid-template:"key modes" minmax(0,1fr)/minmax(0,.8fr) minmax(0,1fr);gap:0 14px;padding:8px 14px}
+  .home .pg.on{grid-template:"goal goal" auto "key modes" minmax(0,1fr)/minmax(0,.8fr) minmax(0,1fr);gap:0 14px;padding:8px 14px}
   .key{align-self:center}.key h1{font-size:46px}.key .st{font-size:19px}
   .modes{gap:11px 12px;grid-template-columns:1fr 1fr}.modes .cont{grid-column:1/3}.modes button{padding:4px 10px}.modes b{font-size:17px}.modes small{font-size:12px;line-height:1.3}
   body.wide aside{gap:4px;padding:2px 10px 2px}body.wide aside .pgr button{min-height:32px;height:32px}body.wide #skips{padding:2px 10px 6px}body.wide #skips button{min-height:40px}body.wide aside .bd{padding-top:6px;padding-bottom:6px}
@@ -450,7 +450,7 @@ body.sm .fxs{font-size:32px}
 @keyframes gone{0%,86%{opacity:1}100%{opacity:0}}
 @keyframes quake{0%,100%{translate:0 0}15%{translate:0 9px}30%{translate:-6px -5px}45%{translate:5px 5px}60%{translate:-3px -3px}80%{translate:2px 1px}}
 @media(prefers-reduced-motion:reduce){#fx *,#stage.quake{animation:none!important}.fxt i{display:none}}
-/* 題名の画面の、推しの名前 */
+/* タイトル画面の、推しの名前 */
 @media(max-height:360px){.key .st{font-size:19px;margin-top:4px}}
 #myoshi{margin-top:14px;min-height:40px;padding:4px 16px;border-radius:20px;background:#0000;color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold);font-size:15px;max-width:100%}
 #oshi1{font:inherit;font-size:20px;width:100%;min-height:48px;padding:6px 12px;border-radius:8px;border:1px solid var(--sub);background:var(--board2);color:inherit}
@@ -493,7 +493,7 @@ body.dream .goal{top:520px}
 @media(max-width:720px) and (orientation:portrait){.modes .cont,.modes .cont~#m-1{grid-column:auto}.modes .cont small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(max-height:480px){.modes .cont,.modes .cont~#m-1{grid-column:auto}}
 
-/* 題名の画面のキャラ紹介: 斜めに切った絵、名前、打ち方、セリフ */
+/* タイトル画面のキャラ紹介: 斜めに切った絵、名前、打ち方、セリフ */
 .crew{--h:clamp(150px,25vh,270px);grid-area:crew;position:relative;display:flex;align-items:stretch;height:var(--h);margin:2vh -5vw 0;overflow:hidden;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 34%,#0d2a22) 0,#10352a 46%,#0d2a22);border-top:4px solid var(--wood);box-shadow:inset 0 5px 0 -3px var(--wood2)}
 #star{flex:1;position:relative;display:flex;align-items:stretch;gap:0;padding:0;border-radius:0;background:none;text-align:left;overflow:hidden}
 #star .pic{flex:0 0 auto;width:calc(var(--h)*1.3);margin-left:-14px;clip-path:polygon(0 0,100% 0,80% 100%,0 100%);background:var(--c);overflow:hidden;position:relative}
@@ -518,7 +518,7 @@ body.dream .goal{top:520px}
 /* 小さい画面では、打ち方とセリフを交互に出す */
 @media(max-width:720px) and (max-height:760px),(max-height:480px){.crew{--h:74px}#star .who2 b{font-size:18px}#star .who2 strong{font-size:12.5px}#star .who2 q{font-size:13.5px}#star[data-act="0"] q,#star[data-act="1"] strong{display:none}#star .who2 em{font-size:11px;line-height:1.4}}
 @media(max-width:720px) and (max-height:700px) and (orientation:portrait){.key .cp{display:none}}
-@media(max-height:480px) and (orientation:landscape){.home .pg.on{grid-template:"key modes" minmax(0,1fr) "crew modes" auto/minmax(0,.8fr) minmax(0,1fr)}.crew{margin:0 0 4px -14px;border-bottom:4px solid var(--wood);border-right:4px solid var(--wood)}}
+@media(max-height:480px) and (orientation:landscape){.home .pg.on{grid-template:"goal goal" auto "key modes" minmax(0,1fr) "crew modes" auto/minmax(0,.8fr) minmax(0,1fr)}.crew{margin:0 0 4px -14px;border-bottom:4px solid var(--wood);border-right:4px solid var(--wood)}}
 @media(max-width:720px),(max-height:480px){#star .pic{width:calc(var(--h)*1.12)}#star .who2{gap:0}#star .who2 strong,#star .who2 q{letter-spacing:-.02em}}
 @media(max-width:720px) and (max-height:760px),(max-height:480px){#star .who2{grid-template-columns:auto auto;justify-content:start;column-gap:12px;align-items:center;padding-left:0}#star .who2 b{order:-1;white-space:nowrap}#star .who2 strong,#star .who2 q{grid-column:1/-1}#star .who2 em{white-space:nowrap}}
 @media(max-height:480px) and (orientation:landscape){#star .who2 em{display:none}#star .who2 b{font-size:17px}}
@@ -534,7 +534,7 @@ body.dream .goal{top:520px}
 .fork button{display:flex;align-items:center;gap:5px;min-height:44px;padding:3px 10px;font-size:14px}.fork button small{font-size:12px;font-weight:500;color:var(--sub)}.fork .won{box-shadow:inset 0 0 0 2px var(--gold)}.fork .won small{color:var(--gold);font-weight:700}.fork .back{background:none;box-shadow:inset 0 0 0 1px #ffffff55}
 @media(max-height:480px) and (orientation:landscape){.key{align-self:safe center}.key .genre{padding-right:120px}#myoshi{top:0}}
 /* 横長で低めの画面では、「続きから」が増えても収まるよう、相手の紹介を左の列だけに置く */
-@media(min-width:721px) and (min-height:481px) and (max-height:580px){.home .pg.on{grid-template:"key modes" minmax(0,1fr) "crew modes" auto/minmax(0,.9fr) minmax(0,1fr);gap:0 3vw}.crew{--h:112px;margin:0 0 8px -5vw;border-bottom:4px solid var(--wood);border-right:4px solid var(--wood)}#star .pic{width:calc(var(--h)*1.05)}#star .who2{gap:1px}#star .who2 b{font-size:21px}#star .who2 strong{font-size:13px;letter-spacing:-.02em}#star .who2 q{font-size:13px;letter-spacing:-.02em}#star .who2 em{font-size:11px;line-height:1.4}}
+@media(min-width:721px) and (min-height:481px) and (max-height:580px){.home .pg.on{grid-template:"goal goal" auto "key modes" minmax(0,1fr) "crew modes" auto/minmax(0,.9fr) minmax(0,1fr);gap:0 3vw}.crew{--h:112px;margin:0 0 8px -5vw;border-bottom:4px solid var(--wood);border-right:4px solid var(--wood)}#star .pic{width:calc(var(--h)*1.05)}#star .who2{gap:1px}#star .who2 b{font-size:21px}#star .who2 strong{font-size:13px;letter-spacing:-.02em}#star .who2 q{font-size:13px;letter-spacing:-.02em}#star .who2 em{font-size:11px;line-height:1.4}}
 @media(min-width:721px) and (max-width:899px) and (min-height:481px) and (max-height:580px){.crew{--h:120px}.modes{gap:6px}.modes button{min-height:0;padding:6px 12px}.modes small{font-size:12px;line-height:1.35}}
 .modes b.long{overflow-wrap:anywhere}@media(max-width:1240px),(max-height:620px){.modes b.long{font-size:clamp(14px,1.5vw,19px)}}
 #mode,dialog h2{overflow-wrap:anywhere}
@@ -572,3 +572,26 @@ body.dream .goal{top:520px}
 .touch{display:none}@media(hover:none){.mouse{display:none}.touch{display:inline}}
 .plot{padding-left:7px}
 @media(max-height:400px){.leaf p{margin:0 0 1px}.leaf .fk{gap:0 5px}.leaf .fk .mini{--w:18px;width:18px;height:25px}}
+/* タイトル画面の札: 今の等級と、次に覚える勝ち方 */
+#mystep{grid-area:goal;display:flex;align-items:center;justify-content:center;gap:6px 3vw;min-height:58px;padding:6px 22px;text-align:left;color:#fff;background:#0b241d99;border-radius:8px;box-shadow:inset 0 0 0 1.5px #ffffff59}
+#mystep:hover{box-shadow:inset 0 0 0 2px var(--gold)}
+#mystep span{display:flex;align-items:baseline;gap:12px;white-space:nowrap}#mystep .next{border-left:1.5px dashed #ffffff59;padding-left:3vw}
+#mystep small{font-size:15px;color:var(--sub)}#mystep b{font:400 clamp(20px,1.9vw,30px)/1.2 var(--display);color:var(--gold)}#mystep .next b{color:#fff}#mystep i{font-style:normal;font-size:15px;color:#d5e5de}
+@media(max-height:800px){#mystep{min-height:46px;padding:3px 18px}}
+@media(max-width:899px),(max-height:620px){#mystep{min-height:38px;padding:2px 12px;gap:0 14px}#mystep span{gap:8px}#mystep .next{padding-left:14px}#mystep small,#mystep i{font-size:13px}#mystep b{font-size:18px}}
+@media(max-height:480px) and (orientation:landscape){#mystep{min-height:32px;padding:0 10px}#mystep b{font-size:17px}#mystep small,#mystep i{font-size:12px}}
+@media(max-width:720px) and (orientation:portrait){#mystep{flex-direction:column;align-items:stretch;gap:0;padding:4px 12px}#mystep span{justify-content:flex-start}#mystep .next{border:0;padding:0}#mystep i{margin-left:auto}}
+@media(max-width:400px){#mystep small{font-size:12px}#mystep i{font-size:12px}#mystep b{font-size:17px}}
+.ways li.on b:first-child{color:var(--gold)}
+@media(min-width:900px) and (min-height:781px){.modes:has(.cont){gap:9px}.modes:has(.cont) button{min-height:0;padding:5px 20px}.modes:has(.cont) b{font-size:22px}.modes:has(.cont) small{font-size:13.5px}}
+@media(max-width:720px) and (max-height:700px) and (orientation:portrait){#mystep{padding:2px 10px}#mystep b{font-size:16px;line-height:1.15}.key .genre{display:none}.key h1{font-size:40px;min-height:44px}#myoshi{top:3px}.key .st{margin-top:2px;font-size:18px}.modes{gap:8px 12px}.modes button{padding:5px 10px}}
+@media(min-width:900px) and (min-height:481px) and (max-height:780px){.modes .cont,.modes .cont~#m-1{grid-column:auto}}
+@media(min-width:900px) and (min-height:621px) and (max-height:780px){.key h1{font-size:clamp(48px,6vw,84px)}.key .st{margin-top:8px}.key .cp{margin-top:6px}#myoshi{margin-top:8px}.modes{gap:12px 16px}.modes button{min-height:0;padding:9px 18px}}
+@media(min-width:900px) and (min-height:481px) and (max-height:620px){.modes{gap:9px 12px}.modes .cont,.modes .cont~#m-1{grid-column:auto}.modes button{padding:5px 14px}.modes small{font-size:13px}}
+@media(min-width:900px) and (min-height:621px) and (max-height:700px){.key .cp{display:none}.key h1{font-size:clamp(48px,5.4vw,70px)}.key .st{font-size:clamp(20px,2vw,26px)}}
+@media(min-width:900px) and (min-height:621px) and (max-height:700px){.modes button{padding:6px 16px}.modes{gap:10px 14px}.modes small{font-size:13px}}
+@media(min-width:900px) and (min-height:701px) and (max-height:780px){.key h1{font-size:clamp(48px,5.4vw,76px)}.key .st{font-size:clamp(20px,2.1vw,29px)}.key .cp{font-size:16px}}
+@media(max-width:720px) and (min-height:701px) and (max-height:920px) and (orientation:portrait){.crew{--h:112px}.key .st.long+.cp{display:none}.modes{gap:10px 12px}.modes button{min-height:0;padding:7px 11px}}
+@media(max-width:720px) and (min-height:701px) and (max-height:790px) and (orientation:portrait){.crew{--h:102px}.key .cp{display:none}.key .st{font-size:19px;margin-top:4px}.key h1{font-size:44px;min-height:44px}.modes b{font-size:18px}.modes small{font-size:12px}}
+@media(max-width:720px) and (min-height:701px) and (max-height:760px) and (orientation:portrait){.crew{--h:74px}}
+@media(max-width:720px) and (min-height:701px) and (max-height:735px) and (orientation:portrait){.crew{--h:66px}.key .genre{display:none}.key h1{font-size:40px}#myoshi{top:3px}.home .pg.on{padding-top:8px;padding-bottom:8px}.modes{gap:8px 12px}.modes button{padding:5px 10px}}
