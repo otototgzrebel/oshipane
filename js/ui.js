@@ -157,7 +157,7 @@
     const ways = advice.aims || [], far = ways.filter(w => !((o.routes?.find(a => a.key === w.key)?.sh ?? 99) <= w.sh)), dora = Game.isRed(g, id) || o.dora;
     if (ways.length) li.push(['役', `${far.length ? far.map(w => w.label).join('、') + 'が遠のく' : `${ways.map(w => w.label).join('、')}は残る`}${dora ? '。<em>ドラを手放す</em>' : ''}`]);
     else if (dora) li.push(['打点', '<em>ドラを手放す</em>']);
-    const v = shown() ? Route.grade(g, advice, id, picking) : null;
+    const v = shown() ? Bark.grade(g, advice, id, picking) : null;
     return `<div class="pop cut"><h4>${mini(id)}を切ると ${Coach.shName(o.sh)}${back ? '<em>(後退)</em>' : ''}</h4><dl>${li.map(x => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl>${v ? `<p class="${v.rank}">${v.rank === 'best' ? 'コーチのおすすめです。' : ''}${v.text.replace(/でした。$/, 'です。').replace(/ました。$/, 'ます。')}</p>` : ''}</div>`;
   }
   // 指導の声。結論をひとことで大きく、理由の数字をその下に短く
@@ -406,7 +406,7 @@
   function halt(a) {
     if (looped()) return haltAgain(a);
     if (g.exam || g.re || g.dream || !set.stop || !advice?.list || g.pl[0].riichi) return false;
-    const r = Route.grade(g, advice, a.id, a.t === 'riichi');
+    const r = Bark.grade(g, advice, a.id, a.t === 'riichi');
     if (r.rank !== 'miss') return false;
     const f = Nag.facts(g, advice, a.id, a.t === 'riichi');
     if (set.nag === 'big' && !Nag.big(f, r.type)) return false;
@@ -565,7 +565,7 @@
     track(g, p, a);
     observe(p, a);
     if (p === 0 && (a.t === 'discard' || a.t === 'riichi') && advice?.list && !g.dream && !g.pl[0].riichi) {
-      const r = Route.grade(g, advice, a.id, a.t === 'riichi');
+      const r = Bark.grade(g, advice, a.id, a.t === 'riichi');
       lastGrade = r;
       count(a, r);
       g.log.push({ rank: r.rank, text: r.text, forced: forced || undefined, sec: g.sec?.at === g.acts?.length ? g.sec.s : undefined, calm: advice.mode === 'fold' && hint() !== 'off' ? (advice.list.find(o => o.k === kind(a.id))?.danger ?? 99) <= advice.best.danger + 1 : undefined, at: g.acts?.length, cut: a.id, best: advice.best.id, hand: g.pl[0].hand.slice(), turn: g.pl[0].river.length + 1 });
@@ -1541,7 +1541,7 @@
   }
   const solved = [0, 1, 2].map(() => ({ n: 0, ok: 0 }));
   function showPhaseQuiz(exit, i) {
-    let z; for (let n = 0; n < 6; n++) { z = Phase.quiz(i, random, NAMES); if (!z || Route.refine(z.g, 0, Coach.analyze(z.g, 0)).best.k === z.a.best.k) break; } // 対局中のおすすめと答えが分かれる局面は出さない
+    let z; for (let n = 0; n < 12; n++) { z = Phase.quiz(i, random, NAMES); if (!z || Mentor.analyze(z.g, 0).best.k === z.a.best.k) break; } // 対局中のおすすめと答えが分かれる局面は出さない
     const leave = () => showLecture(exit, i); if (!z) return leave();
     const { g: x, a } = z, keep = g, P = x.pl[0], S = solved[i], t = Phase.turnOf(x), f = Phase.advise(x, a, true), ds = Game.indicators(x).map(mini).join('');
     g = x; // 牌の表示(赤とドラ)を問題の局面に合わせる
