@@ -540,3 +540,21 @@ body.dream .goal{top:520px}
 #mode,dialog h2{overflow-wrap:anywhere}
 @media(max-width:720px) and (orientation:portrait){.home .modes b.long{white-space:normal!important;overflow:visible;line-height:1.25}.home .modes b.long+small{display:none}}
 @media(max-height:480px) and (orientation:landscape){.key .st.long{font-size:15px;line-height:1.4}.key .genre{margin-bottom:0}}
+
+/* 運命の木の分岐図 */
+.grove{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(200px,1fr);gap:0 22px}.grove p{margin:0 0 6px}
+.plot .axis{position:relative;height:18px;margin-right:84px;font-size:12px;color:var(--sub)}.plot .axis i{position:absolute;transform:translateX(-50%);font-style:normal}.plot .axis b{position:absolute;left:100%;padding-left:14px;font-weight:500;white-space:nowrap}
+.plot .rows{position:relative}.plot svg{position:absolute;left:0;top:0;width:calc(100% - 84px);height:100%;overflow:visible}
+.plot path{fill:none;stroke:var(--wood);stroke-width:4;vector-effect:non-scaling-stroke}.plot path.won{stroke:var(--gold)}.plot path.dash{stroke-width:2;stroke-dasharray:4 5;stroke:#a9c4b8}.plot path.dash.won{stroke:var(--gold)}
+.plot path.now{stroke-width:6}
+.plot button{position:relative;display:block;width:100%;height:calc(100%/var(--n,1));min-height:0;padding:0;margin:0;background:none;box-shadow:none;border-radius:6px;text-align:right}
+.plot .rows{display:grid;grid-auto-rows:minmax(0,1fr)}.plot .rows button{height:auto}.plot .rows button[aria-pressed=true]{background:#ffffff1f;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.plot button i{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:var(--sub)}.plot button.won i{background:var(--gold)}.plot button.yet i{background:var(--board2);box-shadow:inset 0 0 0 2px var(--sub)}.plot button.yet.won i{box-shadow:inset 0 0 0 2px var(--gold)}
+.plot button span{position:absolute;right:2px;top:50%;width:74px;transform:translateY(-50%);font-size:12px;line-height:1.1;font-weight:500;color:var(--sub);text-align:left;white-space:nowrap}.plot button.won span{color:var(--gold);font-weight:700}
+.leaf .fk{display:flex;align-items:center;flex-wrap:wrap;gap:5px}.leaf .hit{color:var(--gold);font-weight:700;font-size:19px}.leaf button{margin:4px 8px 0 0;min-height:44px;padding:4px 14px}
+@media(orientation:portrait){.grove{grid-template-columns:minmax(0,1fr);gap:12px}}
+@media(max-height:480px) and (orientation:landscape){.grove{gap:0 14px}.leaf p{margin:0 0 3px;font-size:13px;line-height:1.35}.leaf .gain{padding:4px 8px}.leaf .hit{font-size:15px}.leaf .yk{display:none}.leaf button{min-height:38px;padding:2px 10px;font-size:13px;margin-right:4px}}
+@media(max-height:699px) and (orientation:portrait){.grove{gap:6px}.leaf p{margin:0 0 3px;font-size:13px;line-height:1.35}.leaf .gain{padding:4px 8px}.leaf .hit{font-size:16px}.leaf .yk{display:none}.leaf button{min-height:40px}}
+.plot .note{margin:2px 0 0;font-size:12px;line-height:1.4}
+.gain b+span{display:block}
+@media(max-height:400px){.leaf .gain span{display:none}}

@@ -221,6 +221,9 @@ const Dream = (() => {
   function runOut(g, line, noise = null) {
     let turn = 0, guard = 0;
     while (g.phase !== 'end' && guard++ < 900) { const q = G.waitingFor(g)[0]; let a; if (q) a = move(g, q); else { const l = G.actions(g, 0); if (g.phase === 'discard') turn = g.pl[0].river.length + 1; a = l.length === 1 ? l[0] : advise(g, l, null, noise).a; } G.act(g, q, a); line.push([q, a]); }
+    return outcome(g, turn);
+  }
+  function outcome(g, turn) {
     const r = g.result, w = r.wins?.find(w => w.p === 0);
     return w ? { w: 1, ...digest(w, turn) } : { w: 0, deal: r.wins?.[0].from === 0 ? r.wins.reduce((s, w) => s + w.r.total, 0) : 0, by: r.wins?.[0].p, draw: !r.wins, turn: g.pl[0].river.length };
   }
@@ -257,6 +260,63 @@ const Dream = (() => {
     }
     return { root, step, get n() { return n; }, best: () => root.flatMap(f => f.br || []).filter(b => b.out.w).sort((a, b) => b.out.total - a.out.total)[0] || null };
   }
-  return { forks, tree, same, BRANCHES, called, future, rinshan, doras, uras, plans, pick: choose, cuts, move, advise, attempt, digest, TRIES, set };
+  // ---- 運命の木の記録。1つの局で歩いた道と、見つかった枝をためていく ----
+  // 相手の打ち手は同じ局面なら同じ手を選ぶので、自分の手の並び(me)だけで道が決まる
+  // runs: [{ me, from: 分かれた元の道, n: 分かれたのは自分の何手目か, turn, out, found: [{ n, a, turn, f: 分かれ道の種類, out, me }] }]
+  const mine = acts => acts.filter(([q]) => q === 0).map(x => x[1]);
+  const turnOf = me => me.filter(a => a.t === 'discard' || a.t === 'riichi').length;
+  const RUNS = 12, KEEP = 8; // 覚えておく道の数と、1本の道に付ける枝の数(和了れる枝と、そうでない枝を、それぞれこの数まで)
+  // 自分の手の並びから、全員の手の並びを作る。並びが尽きて自分の番になったら止まる
+  function replay(start, me) {
+    const g = Object.assign(copy(start), { match: false }), acts = []; let i = 0, guard = 0;
+    while (g.phase !== 'end' && guard++ < 900) { const q = G.waitingFor(g)[0]; if (!q && i >= me.length) break; const a = q ? move(g, q) : me[i++]; G.act(g, q, a); acts.push([q, a]); }
+    return acts;
+  }
+  // 歩き終えた道を足し、その番号を返す。前にも歩いた道なら、その番号
+  function walk(runs, acts, out) {
+    const me = mine(acts); let from = -1, n = 0;
+    for (const [i, r] of runs.entries()) {
+      let k = 0; while (k < me.length && k < r.me.length && same(me[k], r.me[k])) k++;
+      if (k === me.length && k === r.me.length) return i;
+      if (from < 0 || k > n) { from = i; n = k; }
+    }
+    if (runs.length >= RUNS) { // いっぱいなら、枝分かれのない道のうち、いちばん点の低い古いものを忘れる。これから付く元の道と、最初の道は残す
+      const old = runs.map((r, i) => i).filter(i => i && i !== from && !runs.some(r => r.from === i)).sort((a, b) => worthy(runs[a].out) - worthy(runs[b].out) || a - b)[0];
+      if (old === undefined) return -1;
+      runs.splice(old, 1); for (const r of runs) if (r.from > old) r.from--; if (from > old) from--;
+    }
+    runs.push({ me, from, n, turn: from < 0 ? 0 : turnOf(me.slice(0, n)), out: slim(out), found: [] }); return runs.length - 1;
+  }
+  const slim = o => o.w ? { w: 1, total: o.total, limit: o.limit, yaku: o.yaku, turn: o.turn } : { w: 0, deal: o.deal, by: o.by, draw: o.draw, turn: o.turn };
+  // 道 i の n 手目を持っているのはどの道か。分かれる前の手は、元の道のもの
+  const owner = (runs, i, n) => { while (runs[i].from >= 0 && n <= runs[i].n) i = runs[i].from; return i; };
+  const worthy = o => o.w ? o.total : -1;
+  // tree() で見つけた枝を、道 i に足す
+  function graft(runs, i, root, acts) {
+    for (const f of root) for (const b of f.br || []) {
+      const n = mine(acts.slice(0, f.at)).length, l = runs[owner(runs, i, n)].found, old = l.find(x => x.n === n && same(x.a, b.a));
+      const x = { n, a: b.a, turn: f.turn, f: { t: f.t, id: f.id, k: f.k, by: f.by, how: f.how }, out: slim(b.out), me: b.out.w ? mine(b.line) : null };
+      if (!old) l.push(x); else if (worthy(b.out) > worthy(old.out)) Object.assign(old, x);
+    }
+    for (const r of runs) { const a = r.found.sort((a, b) => worthy(b.out) - worthy(a.out)), w = a.filter(x => x.out.w); r.found = [...w.slice(0, KEEP), ...a.filter(x => !x.out.w).slice(0, KEEP)]; }
+  }
+  // 見つけた枝のうち、もう歩いたもの
+  const walked = (runs, i, x) => runs.some(r => r.from === i && r.n === x.n && same(r.me[r.n], x.a));
+  // 達成率: 見つかった和了のうち、本当に歩いて和了ったもの
+  function filled(runs) { const got = runs.filter(r => r.out.w).length; return { got, all: got + runs.reduce((s, r, i) => s + r.found.filter(x => x.out.w && !walked(runs, i, x)).length, 0) }; }
+  // 図の行を cap 行まで選ぶ。いまの道 here とその元の道、ほかの歩いた道、まだ歩いていない枝の順で、和了の点が高いものから入れる。元の道のすぐ下に、遅く分かれた枝から並べる
+  function chart(runs, cap, here = runs.length - 1) {
+    const show = new Set(), line = i => { const l = []; for (; i >= 0 && !show.has(i); i = runs[i].from) l.push(i); return l; };
+    line(Math.max(0, here)).forEach(i => show.add(i));
+    for (const i of runs.map((r, i) => i).sort((a, b) => worthy(runs[b].out) - worthy(runs[a].out))) { const l = line(i); if (show.size + l.length <= cap - 1) l.forEach(i => show.add(i)); }
+    const spare = runs.flatMap((r, i) => r.found.filter(x => !walked(runs, i, x)).map(x => ({ x, i }))).sort((a, b) => worthy(b.x.out) - worthy(a.x.out)), use = spare.filter(u => show.has(u.i)).slice(0, Math.max(0, cap - show.size)), rows = [];
+    (function put(i, up) {
+      const r = runs[i], at = rows.length; rows.push({ run: i, up, x0: r.turn, x1: Math.max(r.out.turn, r.turn + 1), out: r.out });
+      [...runs.flatMap((c, j) => c.from === i && show.has(j) ? [{ j, turn: c.turn, n: c.n }] : []), ...use.filter(u => u.i === i).map(u => ({ x: u.x, turn: u.x.turn - (u.x.f.t === 'pass' ? 0 : 1), n: u.x.n }))].sort((a, b) => b.n - a.n)
+        .forEach(c => c.x ? rows.push({ of: i, x: c.x, up: at, x0: c.turn, x1: Math.max(c.x.out.turn, c.turn + 1), out: c.x.out }) : put(c.j, at));
+    })(0, -1);
+    return { rows, rest: spare.length - use.length + runs.length - show.size };
+  }
+  return { mine, replay, walk, graft, filled, chart, outcome, RUNS, forks, tree, same, BRANCHES, called, future, rinshan, doras, uras, plans, pick: choose, cuts, move, advise, attempt, digest, TRIES, set };
 })();
 if (typeof module !== 'undefined') module.exports = Dream;

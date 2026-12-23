@@ -1186,18 +1186,18 @@
   function bend(f, b) {
     if (!f) return;
     clearTimeout(timer); stopLive(); close(); Fx.clear(); dared = null; hold = 0; looking = false;
-    const { tally, judge, all, obs, book, who, persona, times, story, start, dream, retry } = g, acts = g.acts.slice(0, f.at);
+    const { tally, judge, all, obs, book, who, persona, times, story, start, dream, retry } = g, acts = f.acts || g.acts.slice(0, f.at);
     g = Sim.rebuild(start, acts);
     Object.assign(g, { tally, judge, all, obs, book, who, persona, times, story, start, dream, retry, acts, guess: {}, log: [], started: true, loop: newLoop(), spots: [] }); retrack();
-    dream.bent = (dream.bent || 0) + 1; dream.burnt = [...(dream.burnt || []).filter(x => x.at <= f.at), { at: f.at, k: f.k, by: f.by, t: f.t, how: f.how }]; dream.path = b?.out?.w ? b.line : null;
+    dream.bent = (dream.bent || 0) + 1; dream.burnt = [...(dream.burnt || []).filter(x => x.at <= f.at), ...(f.t === 'free' ? [] : [{ at: f.at, k: f.k, by: f.by, t: f.t, how: f.how }])]; dream.path = b?.out?.w ? b.me || Dream.mine(b.line) : null;
     advice = lastGrade = shout = null; picking = skipWin = peek = false; sel = hov = clock = null; $('notice').innerHTML = '';
     Store.saveGame(g); Sound.play('stop'); Sound.say('運命を変えろ！', 0);
     if (b) { render(); timer = setTimeout(() => apply(0, b.a), set.fast ? 200 : 700); notify('運命を変えた！', b.out?.w && set.lead ? `見つけた枝をたどる。めざすは${b.out.total}点。` : '別の枝へ進みます。'); return; }
     if (f.t === 'pass' && set.skipCall) { set.skipCall = false; Store.saveSettings(set); } // 鳴ける場面に戻ったのに、また聞かれずに通り過ぎないように
-    tick(); notify('運命を変えろ！', f.t === 'pass' ? `ここで${kname(f.k)}を鳴けば、ツモの順番がずれる。` : `${kname(f.k)}を切ると、${NAMES[f.by]}に${f.t === 'deal' ? '振り込む' : CALLED[f.how] + 'される'}。別の牌を切れ。`);
+    tick(); notify('運命を変えろ！', f.t === 'free' ? 'ここから、別の道を選べる。' : f.t === 'pass' ? `ここで${kname(f.k)}を鳴けば、ツモの順番がずれる。` : `${kname(f.k)}を切ると、${NAMES[f.by]}に${f.t === 'deal' ? '振り込む' : CALLED[f.how] + 'される'}。別の牌を切れ。`);
   }
   // 見つけた枝をたどっている間は、その手をすすめる
-  function followed() { const l = g.dream.path, n = g.acts.length; return l && l.length > n && l[n][0] === 0 && g.acts.every((x, i) => x[0] === l[i][0] && Dream.same(x[1], l[i][1])) ? l[n][1] : null; }
+  function followed() { const l = g.dream.path; if (!l) return null; const me = Dream.mine(g.acts); return me.length < l.length && me.every((a, i) => Dream.same(a, l[i])) ? l[me.length] : null; }
 
   // ---- 運命の木: 分かれ道ごとに、通った道と別の枝を並べる ----
   const actHtml = a => a.t === 'discard' || a.t === 'riichi' ? `${mini(a.id)}${a.t === 'riichi' ? 'リーチ' : ''}` : a.t === 'pass' ? '見送る' : `${CALLED[a.t]}${(a.use || []).map(mini).join('')}`;
@@ -1220,11 +1220,11 @@
     if (set.fx) { Sound.play('stop'); Sound.say('未来がずれた！', 0); }
   }
   function startDream(start) {
-    clearTimeout(timer); stopLive(); const tries = start ? (g.dream?.tries || 0) + 1 : 0, top = start ? g.dream?.top : null, seek = start ? g.dream?.seek : 0;
+    clearTimeout(timer); stopLive(); const tries = start ? (g.dream?.tries || 0) + 1 : 0, top = start ? g.dream?.top : null, seek = start ? g.dream?.seek : 0, runs = start ? g.dream?.runs : undefined;
     const keep = [set.exam, set.re, set.length]; set.exam = set.re = false; set.length = 4; fresh(true); [set.exam, set.re, set.length] = keep;
     if (!start) { g.calm = set.still; g.match = set.span === 'game'; begin(); }
     if (start) { Object.assign(g, Sim.clone(start), { started: true }); begin(); }
-    g.persona = 'show'; g.retry = tries; g.dream = { tries, top, seek }; sel = hov = null; Store.saveGame(g); render(); close(); tick();
+    g.persona = 'show'; g.retry = tries; g.dream = { tries, top, seek, runs }; sel = hov = null; Store.saveGame(g); render(); close(); tick();
   }
   function prepDream() {
     const live = g.phase !== 'over' && g.started, score = (name, d) => d.n ? `<p>${name}: ${d.n}局で${d.win}回和了。最高は<b>${d.best}点</b>です。</p>` : '';
@@ -1245,15 +1245,15 @@
     const r = g.result, w = r.wins?.find(x => x.p === 0), o = r.wins?.[0], D = g.dream;
     if (w) settle();
     if (w && w.r.total > (D.top?.total || 0)) D.top = { ...Dream.digest(w, g.pl[0].river.length + 1), you: true };
-    Store.saveGame(g);
     const form = x => `<div class="wh sm">${x.ids.map(mini).join('')}<span class="gap"></span>${mini(x.win)}${x.melds.map(m => '<span class="gap"></span>' + m.tiles.map(mini).join('')).join('')}</div>`;
     const topHtml = () => { const t = D.top, left = Dream.TRIES - (D.seek || 0), mine = w?.r.total || 0; return `<h3>見つかった中で一番の未来</h3>${!t ? `<p>${left ? '' : `${Dream.TRIES}通り打ち直しても、和了できる未来は見つかりませんでした。`}</p>` : `<p class="big">${t.limit || ''} ${t.total}点</p><p>${t.turn}巡目に${t.tsumo ? 'ツモ' : 'ロン'}。${yakuText(t)}</p>${form(t)}<p class="gain">${mine >= t.total ? `<b>これが、一番の未来だ！</b><br>${oshi('推しとの未来は、皮算用どおり。')}` : mine ? `<b>皮算用の${Math.floor(mine / t.total * 100)}%を実現</b><br>${t.total - mine}点ぶん、まだ明るい未来があった。` : `<b>まだ、つかめる未来があった</b><br>${g.match ? '次の未来で取り返そう。' : '同じ未来に、もう一度挑める。'}`}</p>`}
       <p class="note">${left ? `同じ山を打ち直して探しています(${D.seek || 0}/${Dream.TRIES}通り)。` : `同じ配牌、同じ山、同じ相手で${Dream.TRIES}通り打ち直し、本当に和了できた中の最高です。これより高い手が残っている可能性はあります。`}</p>`; };
-    const roots = w ? [] : crossroads(), key = [pathKey, !!w].join();
-    if (key !== groveKey) { groveKey = key; grove = roots.length ? Dream.tree(g.start, g.acts) : null; if (grove) paths = grove.root; }
+    const runs = D.runs ??= [], here = Dream.walk(runs, g.acts, Dream.outcome(g, g.pl[0].river.length + (w?.from === null ? 1 : 0))), roots = crossroads(), key = [pathKey, !!w].join();
+    Store.saveGame(g);
+    if (key !== groveKey) { groveKey = key; pickRow = null; grove = roots.length ? Dream.tree(g.start, g.acts) : null; if (grove) paths = grove.root; }
     if (grove) roots.splice(0, roots.length, ...grove.root);
-    open(`<h2>${w ? '未来をつかんだ' : o ? '未来を先に越された' : '未来は流れた'}</h2>${pg('結果', `<p class="big">${o ? `${NAMES[o.p]}の${o.from === null ? 'ツモ' : 'ロン'} ${o.r.limit || ''} ${o.r.total}点` : r.reason}</p>${o ? form({ ids: (w || o).hand, win: (w || o).id, melds: (w || o).melds }) + `<p>${yakuText((w || o).r)}</p>` : ''}${w ? '' : grove ? '<p class="gain" id="hope"></p>' : '<p class="gain"><b>この運命は変えられない</b><br>戻れる分かれ道が、1つもありませんでした。</p>'}${D.bent ? `<p><b>運命を変えた回数: ${D.bent}回</b></p>` : ''}${o ? saidHtml([o.p, o.from]) : ''}<div class="col" id="top1">${topHtml()}</div>`, 'split')}${grove ? pg('運命の木', '<p>枝を選ぶと、その場面に戻って進みます。</p><div class="tree" id="tree"></div>') : ''}${g.match ? pg('点数', scoreHtml(), 'split') : ''}
-      <div class="row">${grove ? '<button class="go" id="tobend" type="button">運命を変える</button>' : ''}${g.match ? `<button class="${grove ? '' : 'go'}" id="dnext" type="button">${r.over ? '最終結果へ' : '次の未来へ'}</button>` : `<button class="${grove ? '' : 'go'}" id="dnext" type="button">別の未来へ</button><button id="dagain" type="button">同じ未来にもう一度</button>`}${w ? '<button id="share" type="button">Xに投稿</button>' : ''}${LOOK}<button id="dhome" type="button">題名へ</button></div>`, view, w ? 'won' : '');
+    open(`<h2>${w ? '未来をつかんだ' : o ? '未来を先に越された' : '未来は流れた'}</h2>${pg('結果', `<p class="big">${o ? `${NAMES[o.p]}の${o.from === null ? 'ツモ' : 'ロン'} ${o.r.limit || ''} ${o.r.total}点` : r.reason}</p>${o ? form({ ids: (w || o).hand, win: (w || o).id, melds: (w || o).melds }) + `<p>${yakuText((w || o).r)}</p>` : ''}${w ? '<p class="gain" id="bloom"></p>' : grove ? '<p class="gain" id="hope"></p>' : '<p class="gain"><b>この運命は変えられない</b><br>戻れる分かれ道が、1つもありませんでした。</p>'}${D.bent ? `<p><b>運命を変えた回数: ${D.bent}回</b></p>` : ''}${o ? saidHtml([o.p, o.from]) : ''}<div class="col" id="top1">${topHtml()}</div>`, 'split')}${pg('運命の木', '<div class="grove" id="grove"></div>', 'one')}${grove ? pg('枝の一覧', '<p>枝を選ぶと、その場面に戻って進みます。</p><div class="tree" id="tree"></div>') : ''}${g.match ? pg('点数', scoreHtml(), 'split') : ''}
+      <div class="row">${grove && !w ? '<button class="go" id="tobend" type="button">運命を変える</button>' : ''}${g.match ? `<button class="${grove && !w ? '' : 'go'}" id="dnext" type="button">${r.over ? '最終結果へ' : '次の未来へ'}</button>` : `<button class="${grove && !w ? '' : 'go'}" id="dnext" type="button">別の未来へ</button><button id="dagain" type="button">同じ未来にもう一度</button>`}${w ? '<button id="share" type="button">Xに投稿</button>' : ''}${LOOK}<button id="dhome" type="button">題名へ</button></div>`, view, w ? 'won' : '');
     $('look').onclick = view; $('dnext').onclick = g.match ? nextDream : () => { settle(); startDream(); }; if ($('dagain')) $('dagain').onclick = () => { settle(); startDream(g.start); };
     $('dhome').onclick = () => { if (g.match) return showHome(); settle(); close(); fresh(false); Store.saveGame(null); render(); showHome(); };
     if (w) $('share').onclick = () => showShare(showDream, null, { total: w.r.total, limit: w.r.limit, yaku: yakuText(w.r), pct: D.top ? Math.floor(w.r.total / D.top.total * 100) : 0, sure: (D.seek || 0) >= Dream.TRIES, again: D.tries, bent: D.bent, win: { win: { hand: w.hand, id: w.id, melds: w.melds.map(m => m.tiles) } } });
@@ -1264,15 +1264,40 @@
       if ($('top1') !== box) return;
       if (!grown) {
         grown = !tree.step(); const b = tree.best(); if (b && b.out.total > (D.top?.total || 0)) { D.top = b.out; $('top1').innerHTML = topHtml(); }
-        if (grown || tree.n % 12 === 0) drawTree(!grown); return setTimeout(step, 12);
+        if (grown) { if (here >= 0) Dream.graft(runs, here, roots, g.acts); Store.saveGame(g); drawGrove(runs, here); } if (grown || tree.n % 12 === 0) drawTree(!grown); return setTimeout(step, 12);
       }
       if ((D.seek || 0) >= Dream.TRIES) return;
       const t = Dream.attempt(g.start, D.seek || 0); D.seek = (D.seek || 0) + 1; if (t && t.total > (D.top?.total || 0)) D.top = t;
       if (D.seek % 4 === 0 || D.seek === Dream.TRIES) { $('top1').innerHTML = topHtml(); Store.saveGame(g); }
       setTimeout(step, 15);
     };
-    if (grove) { drawTree(true); $('tobend').onclick = () => { win.show('運命の木'); const b = $('tree')?.querySelector('.won'), bd = b?.closest('.bd'); for (let i = 0; b && i < 20 && b.getBoundingClientRect().left > bd.getBoundingClientRect().right - 1; i++) win.turn(1); }; } // 和了れる枝があれば、そのページを開く
+    if (grove) { drawTree(true); if ($('tobend')) $('tobend').onclick = () => win.show('運命の木'); }
+    drawGrove(runs, here);
     setTimeout(step, 400);
+  }
+  // 歩いた道と見つけた枝を、1枚の分岐図にする。横は巡目。選んだ枝の中身と、進むボタンを横か下に出す
+  let pickRow = null;
+  function drawGrove(runs, here) {
+    const el = $('grove'); if (!el || !runs.length) return;
+    const size = q => dlg.querySelector(q).offsetHeight, full = Math.min(640, innerHeight - 24 - size('.hd') - size('.ft') - 34), room = full - 46 - (innerWidth > innerHeight ? 0 : innerHeight < 700 ? 175 : 265), cap = Math.max(4, Math.min(14, Math.floor(room / 19)));
+    const { rows, rest } = Dream.chart(runs, cap, here), { got, all } = Dream.filled(runs), h = Math.min(34, Math.max(14, room / rows.length)), END = 18, X = t => Math.min(t, END) / END * 100, Y = i => (i + 0.5) / rows.length * 100;
+    const key = r => r.x ? `${r.of}.${r.x.n}.${JSON.stringify(r.x.a)}` : `r${r.run}`, best = rows.filter(r => r.x?.out.w).sort((a, b) => b.out.total - a.out.total)[0];
+    const cur = rows.find(r => key(r) === pickRow) || best || rows.find(r => r.run === here) || rows[0];
+    const bloom = `<b>運命の木 ${all ? `${got}/${all}` : ''}</b><span>${!all ? '和了れる枝は、まだ見つかっていません。' : got === all ? '見つけた和了を、全部歩いた。' : `見つけた和了のうち、歩いたのは${got}つ(${Math.floor(got / all * 100)}%)。`}</span>`;
+    const line = (r, i) => `<path class="${r.x ? 'dash' : r.run === here ? 'now' : ''}${r.out.w ? ' won' : ''}" pathLength="${r.x ? '' : 1}" d="${r.up < 0 ? '' : `M${X(r.x0)} ${Y(r.up)}V${Y(i)}`}${r.up < 0 ? `M0 ${Y(i)}` : ''}H${X(r.x1)}"/>`.replace(' pathLength=""', '');
+    const say = r => r.x ? 'まだ歩いていない枝' : r.run === here ? 'いま歩いた道' : '前に歩いた道', short = o => o.w ? `${o.limit || ''}${o.total}` : o.deal ? '放銃' : o.draw ? '流局' : '先を越された';
+    el.innerHTML = `<div class="plot"><div class="axis" aria-hidden="true">${[1, 6, 12, 18].map(t => `<i style="left:${X(t)}%">${t}</i>`).join('')}<b>巡目</b></div><div class="rows" style="height:${Math.round(h * rows.length)}px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${rows.map(line).join('')}</svg>${rows.map((r, i) => `<button type="button" data-i="${i}" aria-pressed="${r === cur}" aria-label="${say(r)}。${outText(r.out)}" class="${r.x ? 'yet' : ''}${r.out.w ? ' won' : ''}"><i style="left:calc((100% - 84px)*${X(r.x1) / 100})"></i><span>${short(r.out)}</span></button>`).join('')}</div>${rest > 0 ? `<p class="note">ほかに${rest}本の枝</p>` : ''}</div><div class="leaf" id="leaf"></div>`;
+    if ($('bloom')) $('bloom').innerHTML = bloom;
+    const show = r => {
+      for (const b of el.querySelectorAll('.rows button')) b.setAttribute('aria-pressed', rows[b.dataset.i] === r);
+      const home = r.x ? r.of : runs[r.run].from, n = r.x ? r.x.n : runs[r.run].n, a = r.x ? r.x.a : runs[r.run].me[n], was = home >= 0 ? runs[home].me[n] : null;
+      $('leaf').innerHTML = `<p class="gain">${bloom}</p><p><b>${say(r)}</b></p>${home < 0 ? '<p>最初に歩いた道。ここから枝が分かれます。</p>' : `<p class="fk">${r.x0 + (was.t === 'discard' || was.t === 'riichi' ? 1 : 0) || 1}巡目 ${actHtml(was)}<span>→</span>${a ? actHtml(a) : ''}</p>`}<p class="${r.out.w ? 'hit' : ''}">${outText(r.out)}</p>${r.out.w ? `<p class="note yk">${r.out.yaku.join('、')}</p>` : ''}${r.x ? '<button type="button" id="gobr" class="go">この枝へ進む</button>' : ''}${home >= 0 ? '<button type="button" id="gofk">分かれ道に戻る</button>' : ''}`;
+      const f = home < 0 ? null : (r.x ? { ...r.x.f } : { t: 'free' }), ready = () => { f.acts = Dream.replay(g.start, runs[home].me.slice(0, n)); f.at = f.acts.length; return f; };
+      if ($('gobr')) $('gobr').onclick = () => bend(ready(), { a, out: r.out, me: r.x.me });
+      if ($('gofk')) $('gofk').onclick = () => bend(ready());
+    };
+    for (const b of el.querySelectorAll('.rows button')) b.onclick = () => { const r = rows[b.dataset.i]; pickRow = key(r); show(r); };
+    show(cur);
   }
   const scoreHtml = () => `<table><tr><th>${Game.roundName(g)} ${g.honba}本場</th><th>増減</th><th>持ち点</th></tr>${[0, 1, 2, 3].map(p => `<tr><td>${NAMES[p]}</td><td>${sign(g.result.delta[p])}</td><td>${g.scores[p]}</td></tr>`).join('')}</table>`;
   // 東風戦: 次の局へ。局ごとに、つかんだ未来と見つかった中で一番の未来を残しておく
