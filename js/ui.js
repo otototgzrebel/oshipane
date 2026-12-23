@@ -1575,7 +1575,7 @@
     open(`<h2>このゲームについて</h2><p><b>${About.title}</b>(${About.genre}) バージョン ${About.version}${About.stage ? `(正式公開前の${About.stage})` : ''}<br>${About.copyright}</p><p>${About.notice}</p>
       <h3>使っている素材</h3><ul class="yk">${About.credits.map(c => `<li><b>${c.what}</b> ${link(c.url, c.name)}<small>作者: ${c.by}</small><small>ライセンス: ${link(c.licenseUrl, c.license)}</small>${c.note ? `<small>${c.note}</small>` : ''}</li>`).join('')}</ul>
       <h3>指導の数字</h3><p>放銃率やテンパイ率などの目安は、CPU同士の自動対局で数えた値です。人間相手では変わることがあります。</p>
-      <h3>データの扱い</h3><p>対局と成績は、お使いのブラウザの中だけに保存します。書体はGoogle Fontsから読み込みます。</p>
+      <h3>データの扱い</h3><p>対局と成績は、お使いのブラウザの中だけに保存します。書体はGoogle Fontsから読み込みます。</p><p>ページが見られた回数を知るために、アクセス解析のGoatCounterを使っています。ブラウザや画面の幅、国、どこから来たかなどが集計されます。Cookieは使わず、対局と成績は送りません。</p>
       <h3>音</h3><p>効果音はこのゲームの中で合成しています。声は、お使いの端末に入っている日本語の読み上げを使います。</p>
       <div class="row"><button class="go" id="aback" type="button">戻る</button><button id="opening" type="button">オープニングを見る</button></div>`, exit);
     $('opening').onclick = () => showTitle(() => showAbout(exit), '戻る');
