@@ -3,7 +3,7 @@
   const { kind, kname } = Rules, $ = id => document.getElementById(id);
   const NAMES = ['あなた', '下家', '対面', '上家'];
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-  const set = Store.settings({ length: 4, red: true, hint: 'before', phase: true, fast: false, skipCall: false, stop: true, mark: true, auto: false, persona: 'guess', bub: true, anal: true, pops: true, exam: false, sound: true, se: true, voice: true, vol: 0.7, teach: true, nag: 'big', oshi: '', re: false, reSeen: false, fates: [], quips: [], fx: true, bark: true, dream: { n: 0, win: 0, best: 0 }, calm: { n: 0, win: 0, best: 0 }, still: true, lead: true });
+  const set = Store.settings({ length: 4, red: true, hint: 'before', phase: true, fast: false, skipCall: false, stop: true, mark: true, auto: false, persona: 'guess', bub: true, anal: true, pops: true, exam: false, sound: true, se: true, voice: true, vol: 0.7, teach: true, nag: 'big', oshi: '', re: false, reSeen: false, fates: [], quips: [], fx: true, bark: true, dream: { n: 0, win: 0, best: 0 }, calm: { n: 0, win: 0, best: 0 }, still: false, lead: true, span: 'game', tour: { n: 0, top: 0, best: 0 } });
   // 指導の要素。前の版の設定で消してあったものは、手動で消したものとして固定する
   set.dan ??= set.bub;
   if (!set.lesson) { set.lesson = Lesson.fresh(); for (const k of Lesson.KEYS) if (!set[k]) set.lesson.pin[k] = true; }
@@ -262,6 +262,7 @@
     buttons = [];
     if (looking && g.phase === 'end') { buttons = [{ t: 'result' }]; return ['<button type="button" class="win" data-i="0">結果に戻る</button>']; }
     if (picking) { buttons = [{ t: 'cancel' }]; return ['<p style="margin:0">リーチ宣言牌を選んでください</p>', '<button type="button" class="pass" data-i="0">やめる</button>']; }
+    if (fresh1()) buttons.push({ t: 'bend' });
     if (acts.some(a => a.t === 'riichi')) buttons.push({ t: 'riichi' });
     for (const a of acts) if (a.t !== 'discard' && a.t !== 'riichi') buttons.push(a);
     if (buttons.length === 1 && buttons[0].t === 'pass') buttons = [];
@@ -275,7 +276,8 @@
     return buttons.map((a, i) => {
       const rec = a.t === 'tsumo' && shown() && !Bark.cheapTsumo(g) || a.t === 'ankan' && kan || best && best.t === a.t && String(best.use || '') === String(a.use || '');
       const pics = a.use && a.t !== 'minkan' ? a.use.slice().sort((x, y) => x - y).map(mini).join('') : a.k !== undefined ? mini(plain(a.k)) : '';
-      return `<button type="button" data-i="${i}" class="${a.t === 'ron' || a.t === 'tsumo' ? 'win' : a.t === 'pass' ? 'pass' : ''} ${rec ? 'rec' : ''}">${LABEL[a.t]}${pics}</button>`;
+      if (a.t === 'bend') return `<button type="button" data-i="${i}" class="bend">運命を変える${mini(fresh1().id)}</button>`;
+      return `<button type="button" data-i="${i}" class="${a.t === 'bend' ? 'bend' : a.t === 'ron' || a.t === 'tsumo' ? 'win' : a.t === 'pass' ? 'pass' : ''} ${rec ? 'rec' : ''}">${LABEL[a.t]}${pics}</button>`;
     });
   }
 
@@ -364,8 +366,8 @@
     $('plan').innerHTML = dreamPlan(acts); $('wall').innerHTML = dreamWall(); patch($('strip'), dreamStrip()); if (document.body.classList.contains('dream') !== !!g.dream) { document.body.classList.toggle('dream', !!g.dream); fit(); }
     $('call').innerHTML = callHtml(); hush();
     $('hintmode').hidden = !!g.dream || !!g.exam || !!g.re || looped();
-    $('mode').textContent = g.dream ? `${About.dream.title}${g.calm ? '・相手は鳴かない' : ''}${g.retry ? `・同じ未来に${g.retry + 1}回目` : ''}` : g.fate ? `${fateOf().title}・${g.loop.loops + 1}回目の挑戦` : `${g.exam ? '級の判定・' : looped() || choosing ? '引き返し中・' : ''}${g.length === 4 ? '東風戦' : '半荘'}${Game.extra(g) ? '(' + Game.stage(g) + ')' : ''}・赤ドラ${g.red ? 'あり' : 'なし'}${g.retry ? `・${tryName(g.retry)}` : ''}${g.mat ? `・待った${g.mat}回` : ''}`;
-    const undo = $('wait'), u = waitSpot(); undo.hidden = !!g.dream || !!g.exam || !!g.won; undo.disabled = !u || costOf(u) > purse(); undo.innerHTML = '待った' + (u ? `<small>−${costOf(u)}pt</small>` : '');
+    $('mode').textContent = g.dream ? `${About.dreamName(set.oshi)}${g.match ? '・東風戦' + (Game.extra(g) ? `(${Game.stage(g)})` : '') : ''}${g.calm ? '・相手は鳴かない' : ''}${g.retry ? `・同じ未来に${g.retry + 1}回目` : ''}` : g.fate ? `${fateOf().title}・${g.loop.loops + 1}回目の挑戦` : `${g.exam ? '級の判定・' : looped() || choosing ? '引き返し中・' : ''}${g.length === 4 ? '東風戦' : '半荘'}${Game.extra(g) ? '(' + Game.stage(g) + ')' : ''}・赤ドラ${g.red ? 'あり' : 'なし'}${g.retry ? `・${tryName(g.retry)}` : ''}${g.mat ? `・待った${g.mat}回` : ''}`;
+    const undo = $('wait'), u = waitSpot(); undo.hidden = !!g.exam || !!g.won; undo.disabled = g.dream ? !bendable() : !u || costOf(u) > purse(); undo.innerHTML = g.dream ? `運命を<wbr>変える${g.dream.bent ? `<small>${g.dream.bent}回</small>` : ''}` : '待った' + (u ? `<small>−${costOf(u)}pt</small>` : '');
     $('skipCall').setAttribute('aria-pressed', set.skipCall); $('skipWin').setAttribute('aria-pressed', skipWin); $('autoWin').setAttribute('aria-pressed', set.auto);
     $('readers').innerHTML = readersHtml();
     { // 誰かがリーチしたら、待ちの読み方が開かなくても見えるように、右の欄を「相手」に替える。左右に分かれていない画面では「一手」に短く添える(tellLine)
@@ -510,6 +512,7 @@
   // 待った: 打ったあとに自分から声をかけ、直前に選んだ打牌、鳴き、見送りの前へ戻る。局が終わったあとは「引き返す」を使う
   const waitSpot = () => g.started && !g.exam && !g.won && g.phase !== 'end' && g.phase !== 'over' ? g.spots?.at(-1) : null;
   function takeBack() {
+    if (g.dream) return showForks();
     const s = waitSpot(); if (!s) return;
     const c = costOf(s); if (c > purse()) return;
     if (re()) { rewind(g.spots.length - 1, true); return Sound.say('ちょっと待って！', 0); }
@@ -545,7 +548,7 @@
     }
     const had = p === 0 && (a.t === 'discard' || a.t === 'riichi') && set.fx ? Fx.kinds(g, g.pl[0].hand.filter(i => i !== g.drawn)) : null;
     const hands = g.phase === 'react' ? g.pl.map(P => P.melds.length) : null;
-    const hope = g.dream && hands ? Dream.pick(Dream.plans(g)) : null;
+    const hope = g.dream && hands ? Dream.pick(g, Dream.plans(g)) : null;
     Game.act(g, p, a);
     g.acts?.push([p, a]);
     stopLive();
@@ -557,7 +560,7 @@
     if (g.phase === 'end' && g.result.type === 'win') shout = { p: g.result.wins[0].p, text: g.result.wins[0].from === null ? 'ツモ' : 'ロン' };
     sounds(p, a);
     const hit = set.fx ? Fx.finish(g) : null, pulled = set.fx && Fx.pull(g), wide = had === null || g.phase === 'end' || g.pl[0].furiten ? '' : Fx.many(Fx.kinds(g, g.pl[0].hand), had), calm = calmed();
-    if (hands && g.dream && g.phase !== 'end' && g.pl.some((P, i) => i && P.melds.length > hands[i])) swerve(hope);
+    if (hands && g.dream && g.phase !== 'end' && g.pl.some((P, i) => i && P.melds.length > hands[i])) { const c = Dream.called(g, g.acts); swerve(hope, c); }
     if (hit) Fx.clear();
     if (g.phase === 'end') { closeHand(); closeLap(); }
     if (p === 0 && $('notice').dataset.kind === 'flow') $('notice').innerHTML = '';
@@ -632,6 +635,7 @@
     const b = e.target.closest('button'); if (!b) return;
     const a = buttons[b.dataset.i];
     if (a.t === 'result') return showResult();
+    if (a.t === 'bend') return bend(fresh1());
     if (a.t === 'riichi') { picking = true; sel = null; render(); }
     else if (a.t === 'cancel') { picking = false; render(); }
     else haltAgain(a) || apply(0, a);
@@ -992,6 +996,7 @@
   }
   // 手牌に付ける記憶の印。[クラス, 札]
   function markOf(k) {
+    const b = burnt().find(b => b.k === k); if (b) return [' dead', `<em>${MARK(b)}</em>`];
     if (!looped() || g.phase === 'end') return ['', ''];
     const live = Memory.hits(g, g.loop, k); if (live.length) return [' dead', `<em>${NAMES[live[0].q]}</em>`];
     const old = Memory.past(g.loop, k); return old.length ? [' old', `<em>${old[0].turn}巡〜</em>`] : ['', ''];
@@ -1118,8 +1123,15 @@
   // ---- 未来予測のモード。山を全部見せて、鳴きでずれる未来の中から、いちばん高い和了を目指す。成績には数えない ----
   const dreamOn = () => !!g.dream && g.started && g.phase !== 'end' && g.phase !== 'over';
   // 誘導。ツモ順がずれた場合まで含めて和了が見えないときは、ふつうの打ち方の一打に戻す
-  const foresee = acts => { const r = Read.risks(g, 0), o = Dream.advise(g, acts, k => r(k).v); if (o.a.t === 'discard' && !o.plan && o.v <= 0 && !g.pl[0].riichi) o.a = { t: 'discard', id: Coach.analyze(g, 0).best.id }; return o; };
+  const foresee = acts => { const r = Read.risks(g, 0), o = Dream.advise(g, acts, k => r(k).v); if (o.a.t === 'discard' && !o.plan && o.v <= 0 && !g.pl[0].riichi) o.a = { t: 'discard', id: Coach.analyze(g, 0).best.id }; const no = burnt().map(b => b.k); if (o.list && no.includes(kind(o.a.id ?? -4))) { const x = o.list.find(x => !no.includes(kind(x.id))); if (x) Object.assign(o, { a: { t: acts.some(a => a.t === 'riichi' && a.id === x.id) && x.plan?.t === 1 && x.plan.riichi ? 'riichi' : 'discard', id: x.id }, plan: x.plan, v: x.v }); } const led = followed(); if (led && acts.some(a => Dream.same(a, led))) Object.assign(o, { a: led, led: true, plan: led.id !== undefined ? o.list?.find(x => kind(x.id) === kind(led.id))?.plan || null : o.plan }); return o; };
   const nth = n => n < 1 ? 'いますぐ' : n === 1 ? '次のツモ' : `${n}回先のツモ`;
+  // その点でツモ和了したときの順位(1〜4)
+  function rankWith(p) {
+    const d = Game.dealer(g), s = g.scores.slice(), add = g.honba * 100;
+    for (let q = 1; q < 4; q++) { const v = (q === d ? p.pay[1] : p.pay[0]) + add; s[q] -= v; s[0] += v; }
+    return Game.ranking({ ...g, scores: s.map((x, q) => x + (q ? 0 : g.sticks * 1000)) }).indexOf(0) + 1;
+  }
+  const place = p => { if (!g.match || !p) return ''; const a = Game.ranking(g).indexOf(0) + 1, b = rankWith(p); return a === b ? `${a}位のまま` : `${a}位から${b}位へ`; };
   const dreamName = p => `${p.rin ? '嶺上牌' : nth(p.t)}で${p.limit || ''}${p.total}点`;
   // 和了形。もう手にある牌はそのまま、これから来る牌は光らせる
   const dreamHand = p => { const mine = new Set(g.pl[0].hand); return `<div class="wh sm dh">${p.ids.slice().sort((a, b) => a - b).map(i => mini(i).replace('"mini"', `"mini${i === p.win ? ' goal1' : mine.has(i) ? '' : ' yet'}"`)).join('')}${p.melds.map(m => '<span class="gap"></span>' + m.tiles.map(mini).join('')).join('')}</div>`; };
@@ -1129,13 +1141,13 @@
   function dreamGoal() {
     if (!dreamOn()) return '';
     if (!set.lead) return '';
-    const p = advice?.plan || Dream.pick(seeAll());
-    return `<div class="goal"><b>本命の未来</b>${p ? `<strong>${p.limit || ''}${p.limit ? '<br>' : ''}${p.total}点</strong><span>${p.rin ? '嶺上牌' : nth(p.t)} ${mini(p.win)}</span>` : `<strong>まだ見えない</strong><span>${g.calm ? 'ロンか鳴きを待つ' : 'ずれるのを待つ'}</span>`}</div>`;
+    const p = advice?.plan || Dream.pick(g, seeAll());
+    return `<div class="goal"><b>本命の未来</b>${p ? `<strong>${p.limit || ''}${p.limit ? '<br>' : ''}${p.total}点</strong><span>${p.rin ? '嶺上牌' : nth(p.t)} ${mini(p.win)}</span>${g.match ? `<span>${place(p)}</span>` : ''}` : `<strong>まだ見えない</strong><span>${g.calm ? 'ロンか鳴きを待つ' : 'ずれるのを待つ'}</span>`}</div>`;
   }
   // 手牌の上に並べる、これから自分がツモる牌
   function dreamStrip() {
     if (!dreamOn()) return [];
-    const p = set.lead ? advice?.plan || Dream.pick(seeAll()) : null, use = new Set(p?.ids || []), l = Dream.future(g).filter(x => x.who === 0);
+    const p = set.lead ? advice?.plan || Dream.pick(g, seeAll()) : null, use = new Set(p?.ids || []), l = Dream.future(g).filter(x => x.who === 0);
     return l.map((x, i) => { const t = tile(x.id, 90 + i * 42, 0, (use.has(x.id) ? 'use ' : '') + (p?.win === x.id ? 'win1 ' : '') + (isDora(x.id) ? 'dora' : ''), 38); return `<div>${t}<small style="left:${90 + i * 42}px">${p?.win === x.id ? '和了' : i ? i + 1 : '次'}</small></div>`; });
   }
   function dreamTip(id) {
@@ -1145,13 +1157,13 @@
   function dreamPlan(acts) {
     if (!dreamOn()) return '';
     if (!set.lead) return `<h2>未来は見えている</h2><p>手牌の上に並んでいるのが、これからあなたがツモる牌です。どれを残し、どれを捨てれば一番高い和了になるか、自分で組み立ててください。</p><p>${g.calm ? 'あなたが鳴くと' : '誰かが鳴くと'}、ツモる順番がずれます。</p>`;
-    const all = seeAll(), row = (name, p) => p ? `<h3>${name}</h3><p><b>${dreamName(p)}</b><br>${yakuText(p)}</p>${dreamHand(p)}` : '', a = advice?.a, p = advice?.plan;
+    const led = advice?.led ? '<p class="bk">見つけた枝をたどっています。</p>' : '', all = seeAll(), row = (name, p) => p ? `<h3>${name}</h3><p><b>${dreamName(p)}</b>${g.match ? `(${place(p)})` : ''}<br>${yakuText(p)}</p>${dreamHand(p)}` : '', a = advice?.a, p = advice?.plan;
     if (g.pl[0].riichi) return `<h2>リーチ中</h2>${all[0] ? row('待っている未来', all[0]) : '<p>この並びのままでは、当たり牌は自分のツモに来ません。誰かの捨て牌か、鳴きで順番がずれるのを待ちます。</p>'}`;
     const big = all[0], soon = all.slice().sort((x, y) => x.t - y.t || y.total - x.total)[0], ok = acts.length > 0 && a;
-    const head = !ok ? '' : a.t === 'tsumo' || a.t === 'ron' ? `<h2>いま和了る</h2><p>${advice.now}点。ここから見える未来より、いまの和了のほうが確かです。</p>` : a.t === 'discard' || a.t === 'riichi' ? `<h2>${mini(a.id)}${a.t === 'riichi' ? '切りリーチ' : 'を切る'}</h2><p>${!p ? `この並びのままでは、和了の未来が見えません。${g.calm ? '放銃を避けながら、ロンや鳴きの機会を待ちます。' : '鳴きで順番がずれたあとに強い形を残します。'}` : `${dreamName(p)}を目指す。${p.riichi && a.t !== 'riichi' && p.t > 1 ? `リーチは、和了る直前(${nth(p.t - 1)}のあと)が一番高くつきます。` : p.kans.length ? `途中で${p.kans.map(kname).join('と')}をカンします。` : ''}`}</p>`
+    const head = !ok ? '' : a.t === 'tsumo' || a.t === 'ron' ? `<h2>いま和了る</h2><p>${advice.now}点。ここから見える未来より、いまの和了のほうが確かです。</p>` : a.t === 'discard' || a.t === 'riichi' ? `<h2>${mini(a.id)}${a.t === 'riichi' ? '切りリーチ' : 'を切る'}</h2><p>${!p ? `この並びのままでは、和了の未来が見えません。${g.calm ? '放銃を避けながら、ロンや鳴きの機会を待ちます。' : '鳴きで順番がずれたあとに強い形を残します。'}` : `${dreamName(p)}を目指す。${advice.now ? `いま${advice.now}点で和了れますが、見送ったほうが明るい未来になります。` : ''}${p.riichi && a.t !== 'riichi' && p.t > 1 ? `リーチは、和了る直前(${nth(p.t - 1)}のあと)が一番高くつきます。` : p.kans.length ? `途中で${p.kans.map(kname).join('と')}をカンします。` : ''}`}</p>`
       : `<h2>${a.t === 'pass' ? '見送る' : LABEL[a.t] + 'する'}</h2><p>${p ? `${dreamName(p)}を目指す。` : advice.opts?.some(o => o.plan) ? '鳴けば和了は見えますが、見送って順番がずれるのを待つほうが、高い未来を期待できます。' : 'どちらを選んでも、和了の未来はまだ見えません。'}</p>`;
     const calls = ok && g.phase === 'react' && advice.opts?.length > 1 ? `<h3>鳴くと、未来が変わる</h3><ul class="yk">${advice.opts.map(o => `<li><b>${o.a.t === 'pass' ? '見送る' : LABEL[o.a.t]}</b>${(o.a.use || []).map(mini).join('')}<small>${o.plan ? dreamName(o.plan) : '和了が見えない'}</small></li>`).join('')}</ul>` : '';
-    return head + calls + row('本命の未来', p || (ok ? null : Dream.pick(all))) + (big && big.total > (p?.total || 0) ? row('いちばん大きい未来', big) : '') + (soon && soon.t < (p?.t ?? 99) ? row('いちばん早い未来', soon) : '') + `<p class="note">${g.calm ? 'あなたが鳴かず、' : '誰も鳴かず、'}先に和了られなかった場合の未来です。相手は山のことを知りません。</p>`;
+    return led + head + calls + row('本命の未来', p || (ok ? null : Dream.pick(g, all))) + (big && big.total > (p?.total || 0) ? row('いちばん大きい未来', big) : '') + (soon && soon.t < (p?.t ?? 99) ? row('いちばん早い未来', soon) : '') + `<p class="note">${g.calm ? 'あなたが鳴かず、' : '誰も鳴かず、'}先に和了られなかった場合の未来です。相手は山のことを知りません。</p>`;
   }
   function dreamWall() {
     if (!dreamOn()) return '';
@@ -1161,51 +1173,125 @@
     return `<h3>これから全員がツモる牌</h3><div class="fw hd1">${h.map(x => `<span>${x}</span>`).join('')}</div>${rows.map(w => `<div class="fw">${[0, 1, 2, 3].map(q => { const x = w.find(x => x.who === q); return x ? mini(x.id) : '<i></i>'; }).join('')}</div>`).join('')}
       <h3>王牌</h3><p class="wl"><b>嶺上牌</b>${r.map(mini).join('') || 'なし'}</p><p class="wl"><b>ドラ表示</b>${d.map((i, n) => mini(i).replace('"mini"', `"mini${n < g.doraN ? '' : ' off'}"`)).join('')}</p><p class="wl"><b>裏ドラ表示</b>${u.map((i, n) => mini(i).replace('"mini"', `"mini${n < g.doraN ? '' : ' off'}"`)).join('')}</p><p class="note">薄い牌は、カンのたびに左から開きます。${g.calm ? 'あなたが鳴くと' : '誰かが鳴くと'}、ツモる人がずれます。</p>`;
   }
+  // 運命を変える: 自分の捨て牌を鳴かれたら、その牌を切る前に戻って別の牌を切れる。ポイントは使わず、回数の制限もない
+  // 相手の考え方も山も変えないので、同じ牌を切れば同じように鳴かれる。戻った場所では、鳴かれた牌に印を付ける
+  const CALLED = { pon: 'ポン', chi: 'チー', minkan: 'カン' };
+  let paths = [], pathKey = ''; // いまの局で戻れる場面。1手ごとに調べ直す
+  const crossroads = () => { const k = [g.started, g.hand, g.honba, g.dream.tries, g.dream.bent || 0, g.acts.length].join(); if (k !== pathKey) { pathKey = k; paths = Dream.forks(g.start, g.acts); } return paths; };
+  const bendable = () => dreamOn() && crossroads().length > 0;
+  const fresh1 = () => { const c = dreamOn() && crossroads().filter(f => f.t === 'called').at(-1); return c && !g.acts.slice(c.at + 1).some(([p, a]) => p === 0 && a.t !== 'pass') ? c : null; }; // 鳴かれてから、まだ自分が打っていない
+  const burnt = () => dreamOn() ? (g.dream.burnt || []).filter(b => b.at === g.acts.length && b.t !== 'pass') : [];
+  const MARK = b => b.t === 'deal' ? 'ロン' : CALLED[b.how];
+  // f の場面まで戻る。b を渡すと、その枝の一手も続けて打ち、和了れる枝なら誘導がその道をたどる
+  function bend(f, b) {
+    if (!f) return;
+    clearTimeout(timer); stopLive(); close(); Fx.clear(); dared = null; hold = 0; looking = false;
+    const { tally, judge, all, obs, book, who, persona, times, story, start, dream, retry } = g, acts = g.acts.slice(0, f.at);
+    g = Sim.rebuild(start, acts);
+    Object.assign(g, { tally, judge, all, obs, book, who, persona, times, story, start, dream, retry, acts, guess: {}, log: [], started: true, loop: newLoop(), spots: [] }); retrack();
+    dream.bent = (dream.bent || 0) + 1; dream.burnt = [...(dream.burnt || []).filter(x => x.at <= f.at), { at: f.at, k: f.k, by: f.by, t: f.t, how: f.how }]; dream.path = b?.out?.w ? b.line : null;
+    advice = lastGrade = shout = null; picking = skipWin = peek = false; sel = hov = clock = null; $('notice').innerHTML = '';
+    Store.saveGame(g); Sound.play('stop'); Sound.say('運命を変えろ！', 0);
+    if (b) { render(); timer = setTimeout(() => apply(0, b.a), set.fast ? 200 : 700); notify('運命を変えた！', b.out?.w && set.lead ? `見つけた枝をたどる。めざすは${b.out.total}点。` : '別の枝へ進みます。'); return; }
+    if (f.t === 'pass' && set.skipCall) { set.skipCall = false; Store.saveSettings(set); } // 鳴ける場面に戻ったのに、また聞かれずに通り過ぎないように
+    tick(); notify('運命を変えろ！', f.t === 'pass' ? `ここで${kname(f.k)}を鳴けば、ツモの順番がずれる。` : `${kname(f.k)}を切ると、${NAMES[f.by]}に${f.t === 'deal' ? '振り込む' : CALLED[f.how] + 'される'}。別の牌を切れ。`);
+  }
+  // 見つけた枝をたどっている間は、その手をすすめる
+  function followed() { const l = g.dream.path, n = g.acts.length; return l && l.length > n && l[n][0] === 0 && g.acts.every((x, i) => x[0] === l[i][0] && Dream.same(x[1], l[i][1])) ? l[n][1] : null; }
+
+  // ---- 運命の木: 分かれ道ごとに、通った道と別の枝を並べる ----
+  const actHtml = a => a.t === 'discard' || a.t === 'riichi' ? `${mini(a.id)}${a.t === 'riichi' ? 'リーチ' : ''}` : a.t === 'pass' ? '見送る' : `${CALLED[a.t]}${(a.use || []).map(mini).join('')}`;
+  const outText = o => o.w ? `${o.limit || ''}${o.total}点` : o.deal ? `放銃 ${o.deal}点` : o.draw ? '流局' : '先に和了られる';
+  const forkName = f => f.t === 'pass' ? `${NAMES[f.by]}の${mini(f.id)}を見送った` : `${mini(f.id)}を切って${f.t === 'deal' ? `${NAMES[f.by]}に振り込んだ` : `${NAMES[f.by]}に${CALLED[f.how]}された`}`;
+  const forkHtml = (l, busy) => l.map((f, i) => { const br = (f.br || []).map((b, j) => [b, j]).sort((a, b) => (b[0].out.w ? b[0].out.total : -1) - (a[0].out.w ? a[0].out.total : -1));
+    return `<div class="fork ${br[0]?.[0].out.w ? 'hope' : ''}"><p><b>${f.turn ? f.turn + '巡目' : '最初のツモの前'}</b>${forkName(f)}</p><div>${br.map(([b, j]) => `<button type="button" data-f="${i}" data-b="${j}" class="${b.out.w ? 'won' : ''}">${actHtml(b.a)}<small>${outText(b.out)}</small></button>`).join('')}<button type="button" data-f="${i}" class="back">${br.length ? 'この場面で自分で選ぶ' : 'この場面へ戻る'}</button></div></div>`; }).join('') + (busy ? '<p class="note">枝の先を調べています。</p>' : '');
+  const bindForks = (box, l) => { box.onclick = e => { const b = e.target.closest('[data-f]'); if (b) bend(l[+b.dataset.f], b.dataset.b ? l[+b.dataset.f].br[+b.dataset.b] : undefined); }; };
+  // 局の途中で開いたとき。先の結果は伏せ、戻れる場面だけを新しい順に並べる
+  function showForks() {
+    const l = crossroads().slice().reverse(), back = () => { close(); tick(); }; if (!l.length) return;
+    clearTimeout(timer);
+    open(`<h2>運命を変える</h2>${pg('', `<p>戻る場面を選びます。同じ山のまま、そこから別の未来へ進めます。</p><div class="tree" id="tree">${forkHtml(l)}</div>`)}<div class="row"><button class="go" id="nobend" type="button">このまま進む</button></div>`, back);
+    bindForks($('tree'), l); $('nobend').onclick = back;
+  }
   // 相手の鳴きで未来がずれたとき、前と後を並べて知らせる
-  function swerve(was) {
-    const p = Dream.pick(Dream.plans(g)), say = x => x ? `${x.limit || ''}${x.total}点` : '和了なし'; if (!was && !p) return;
-    notify('未来がずれた！', `${say(was)} → ${say(p)}`);
+  function swerve(was, c) {
+    const p = Dream.pick(g, Dream.plans(g)), say = x => x ? `${x.limit || ''}${x.total}点` : '和了なし'; if (!was && !p) return;
+    notify('未来がずれた！', `${c ? `あなたの${kname(c.k)}を${NAMES[c.by]}が${CALLED[c.t]}。` : ''}${say(was)} → ${say(p)}`);
     if (set.fx) { Sound.play('stop'); Sound.say('未来がずれた！', 0); }
   }
   function startDream(start) {
     clearTimeout(timer); stopLive(); const tries = start ? (g.dream?.tries || 0) + 1 : 0, top = start ? g.dream?.top : null, seek = start ? g.dream?.seek : 0;
     const keep = [set.exam, set.re, set.length]; set.exam = set.re = false; set.length = 4; fresh(true); [set.exam, set.re, set.length] = keep;
-    if (!start && set.still) { g.calm = true; begin(); }
+    if (!start) { g.calm = set.still; g.match = set.span === 'game'; begin(); }
     if (start) { Object.assign(g, Sim.clone(start), { started: true }); begin(); }
     g.persona = 'show'; g.retry = tries; g.dream = { tries, top, seek }; sel = hov = null; Store.saveGame(g); render(); close(); tick();
   }
   function prepDream() {
     const live = g.phase !== 'over' && g.started, score = (name, d) => d.n ? `<p>${name}: ${d.n}局で${d.win}回和了。最高は<b>${d.best}点</b>です。</p>` : '';
-    open(`<h2>${About.dream.title}</h2><section class="pg split"><p class="say">${oshi(About.dream.copy)}</p><p>これからツモる牌が、全部見えています。どの牌を残せば一番高い手になるかを逆算して、最高の和了を目指す1局勝負です。</p><p>ただし、相手が鳴くとツモる順番がずれて、未来が変わります。相手3人は山のことを知らず、先に和了ることもあります。</p>
-      <div class="col"><fieldset><legend>相手の鳴き</legend>${radio('still', 1, '鳴かない(予知どおり)', set.still)}${radio('still', 0, 'いつもどおり(未来がずれる)', !set.still)}</fieldset><fieldset><legend>誘導</legend>${radio('lead', 1, 'あり(切る牌まで教える)', set.lead)}${radio('lead', 0, 'なし(未来だけ見える)', !set.lead)}</fieldset>${FIELD.red()}${FIELD.spd()}</div>
-      ${score('鳴かない', set.calm)}${score('いつもどおり', set.dream)}<p class="note">${live ? '始めると、途中の対局は終わりになります。' : ''}牌山は公平に切ったままで、級や成績には数えません。</p></section>
+    open(`<h2>${oshi(About.dream.title)}</h2><section class="pg split"><p class="say">${oshi(About.dream.copy)}</p><p>これからツモる牌が、全部見えています。どの牌を残せば一番高い手になるかを逆算して、最高の和了を目指します。</p><p>ただし、相手が鳴くとツモる順番がずれて、未来が変わります。そんなときは「運命を変える」。鳴かれた牌や振り込んだ牌を切る前と、自分が鳴けた場面に戻れます。相手3人は山のことを知らず、先に和了ることもあります。</p>
+      <div class="col"><fieldset><legend>長さ</legend>${radio('span', 'game', '東風戦(順位を争う)', set.span === 'game')}${radio('span', 'one', '1局勝負(最高点を狙う)', set.span === 'one')}</fieldset><fieldset><legend>相手の鳴き</legend>${radio('still', 1, '鳴かない(予知どおり)', set.still)}${radio('still', 0, 'いつもどおり(未来がずれる)', !set.still)}</fieldset><fieldset><legend>誘導</legend>${radio('lead', 1, 'あり(切る牌まで教える)', set.lead)}${radio('lead', 0, 'なし(未来だけ見える)', !set.lead)}</fieldset>${FIELD.red()}${FIELD.spd()}</div>
+      ${set.tour.n ? `<p>東風戦: ${set.tour.n}戦で1位${set.tour.top}回。最高は<b>${set.tour.best}点</b>です。</p>` : ''}${score('1局勝負・鳴かない', set.calm)}${score('1局勝負・いつもどおり', set.dream)}<p class="note">${live ? '始めると、途中の対局は終わりになります。' : ''}牌山は公平に切ったままで、級や成績には数えません。</p></section>
       <div class="row"><button class="go" id="gods" type="button">未来を見る</button><button id="home" type="button">戻る</button></div>`, showHome);
-    const save = () => { set.still = dlg.querySelector('[name=still]:checked').value === '1'; set.lead = dlg.querySelector('[name=lead]:checked').value === '1'; saveForm(); };
+    const save = () => { set.span = dlg.querySelector('[name=span]:checked').value; set.still = dlg.querySelector('[name=still]:checked').value === '1'; set.lead = dlg.querySelector('[name=lead]:checked').value === '1'; saveForm(); };
     $('gods').onclick = () => { save(); startDream(); }; $('home').onclick = showHome; $('gods').focus({ preventScroll: true });
   }
+  // 1局勝負の記録。運命を変えて打ち直せる間は決めず、和了ったときか、次へ進むときに1度だけ数える。同じ未来に挑み直した局は数えない
+  function settle() {
+    const D = g.dream, w = g.result?.wins?.find(x => x.p === 0); if (g.match || D.done) return; D.done = true;
+    if (!D.tries) { const d = g.calm ? set.calm : set.dream; d.n++; if (w) { d.win++; d.best = Math.max(d.best, w.r.total); } Store.saveSettings(set); }
+  }
+  let grove = null, groveKey = ''; // 終わった局の運命の木
   function showDream() {
     const r = g.result, w = r.wins?.find(x => x.p === 0), o = r.wins?.[0], D = g.dream;
-    if (!D.done) { // 同じ未来に挑み直した局は、記録に数えない
-      D.done = true; if (!D.tries) { const d = g.calm ? set.calm : set.dream; d.n++; if (w) { d.win++; d.best = Math.max(d.best, w.r.total); } Store.saveSettings(set); }
-      if (w && w.r.total > (D.top?.total || 0)) D.top = { ...Dream.digest(w, g.pl[0].river.length + 1), you: true };
-      Store.saveGame(g);
-    }
+    if (w) settle();
+    if (w && w.r.total > (D.top?.total || 0)) D.top = { ...Dream.digest(w, g.pl[0].river.length + 1), you: true };
+    Store.saveGame(g);
     const form = x => `<div class="wh sm">${x.ids.map(mini).join('')}<span class="gap"></span>${mini(x.win)}${x.melds.map(m => '<span class="gap"></span>' + m.tiles.map(mini).join('')).join('')}</div>`;
-    const topHtml = () => { const t = D.top, left = Dream.TRIES - (D.seek || 0), mine = w?.r.total || 0; return `<h3>見つかった中で一番の未来</h3>${!t ? `<p>${left ? '' : `${Dream.TRIES}通り打ち直しても、和了できる未来は見つかりませんでした。`}</p>` : `<p class="big">${t.limit || ''} ${t.total}点</p><p>${t.turn}巡目に${t.tsumo ? 'ツモ' : 'ロン'}。${yakuText(t)}</p>${form(t)}<p class="gain">${mine >= t.total ? `<b>これが、一番の未来だ！</b><br>${oshi('推しとの未来は、皮算用どおり。')}` : mine ? `<b>皮算用の${Math.floor(mine / t.total * 100)}%を実現</b><br>${t.total - mine}点ぶん、まだ明るい未来があった。` : '<b>まだ、つかめる未来がある</b><br>同じ未来に、もう一度挑める。'}</p>`}
+    const topHtml = () => { const t = D.top, left = Dream.TRIES - (D.seek || 0), mine = w?.r.total || 0; return `<h3>見つかった中で一番の未来</h3>${!t ? `<p>${left ? '' : `${Dream.TRIES}通り打ち直しても、和了できる未来は見つかりませんでした。`}</p>` : `<p class="big">${t.limit || ''} ${t.total}点</p><p>${t.turn}巡目に${t.tsumo ? 'ツモ' : 'ロン'}。${yakuText(t)}</p>${form(t)}<p class="gain">${mine >= t.total ? `<b>これが、一番の未来だ！</b><br>${oshi('推しとの未来は、皮算用どおり。')}` : mine ? `<b>皮算用の${Math.floor(mine / t.total * 100)}%を実現</b><br>${t.total - mine}点ぶん、まだ明るい未来があった。` : `<b>まだ、つかめる未来があった</b><br>${g.match ? '次の未来で取り返そう。' : '同じ未来に、もう一度挑める。'}`}</p>`}
       <p class="note">${left ? `同じ山を打ち直して探しています(${D.seek || 0}/${Dream.TRIES}通り)。` : `同じ配牌、同じ山、同じ相手で${Dream.TRIES}通り打ち直し、本当に和了できた中の最高です。これより高い手が残っている可能性はあります。`}</p>`; };
-    open(`<h2>${w ? '未来をつかんだ' : o ? '未来を先に越された' : '未来は流れた'}</h2>${pg('結果', `<p class="big">${o ? `${NAMES[o.p]}の${o.from === null ? 'ツモ' : 'ロン'} ${o.r.limit || ''} ${o.r.total}点` : r.reason}</p>${o ? form({ ids: (w || o).hand, win: (w || o).id, melds: (w || o).melds }) + `<p>${yakuText((w || o).r)}</p>` : ''}${o ? saidHtml([o.p, o.from]) : ''}<div class="col" id="top1">${topHtml()}</div>`, 'split')}
-      <div class="row"><button class="go" id="dnext" type="button">別の未来へ</button><button id="dagain" type="button">同じ未来にもう一度</button>${w ? '<button id="share" type="button">Xに投稿</button>' : ''}${LOOK}<button id="dhome" type="button">題名へ</button></div>`, view, w ? 'won' : '');
-    $('look').onclick = view; $('dnext').onclick = () => startDream(); $('dagain').onclick = () => startDream(g.start);
-    $('dhome').onclick = () => { close(); fresh(false); Store.saveGame(null); render(); showHome(); };
-    if (w) $('share').onclick = () => showShare(showDream, null, { total: w.r.total, limit: w.r.limit, yaku: yakuText(w.r), pct: D.top ? Math.floor(w.r.total / D.top.total * 100) : 0, sure: (D.seek || 0) >= Dream.TRIES, again: D.tries, win: { win: { hand: w.hand, id: w.id, melds: w.melds.map(m => m.tiles) } } });
-    // 画面の合間に1通りずつ打ち直す。画面を離れたら止め、続きは次に開いたときに
-    const me = g, step = () => {
-      if (g !== me || !$('top1') || (D.seek || 0) >= Dream.TRIES) return;
+    const roots = w ? [] : crossroads(), key = [pathKey, !!w].join();
+    if (key !== groveKey) { groveKey = key; grove = roots.length ? Dream.tree(g.start, g.acts) : null; if (grove) paths = grove.root; }
+    if (grove) roots.splice(0, roots.length, ...grove.root);
+    open(`<h2>${w ? '未来をつかんだ' : o ? '未来を先に越された' : '未来は流れた'}</h2>${pg('結果', `<p class="big">${o ? `${NAMES[o.p]}の${o.from === null ? 'ツモ' : 'ロン'} ${o.r.limit || ''} ${o.r.total}点` : r.reason}</p>${o ? form({ ids: (w || o).hand, win: (w || o).id, melds: (w || o).melds }) + `<p>${yakuText((w || o).r)}</p>` : ''}${w ? '' : grove ? '<p class="gain" id="hope"></p>' : '<p class="gain"><b>この運命は変えられない</b><br>戻れる分かれ道が、1つもありませんでした。</p>'}${D.bent ? `<p><b>運命を変えた回数: ${D.bent}回</b></p>` : ''}${o ? saidHtml([o.p, o.from]) : ''}<div class="col" id="top1">${topHtml()}</div>`, 'split')}${grove ? pg('運命の木', '<p>枝を選ぶと、その場面に戻って進みます。</p><div class="tree" id="tree"></div>') : ''}${g.match ? pg('点数', scoreHtml(), 'split') : ''}
+      <div class="row">${grove ? '<button class="go" id="tobend" type="button">運命を変える</button>' : ''}${g.match ? `<button class="${grove ? '' : 'go'}" id="dnext" type="button">${r.over ? '最終結果へ' : '次の未来へ'}</button>` : `<button class="${grove ? '' : 'go'}" id="dnext" type="button">別の未来へ</button><button id="dagain" type="button">同じ未来にもう一度</button>`}${w ? '<button id="share" type="button">Xに投稿</button>' : ''}${LOOK}<button id="dhome" type="button">題名へ</button></div>`, view, w ? 'won' : '');
+    $('look').onclick = view; $('dnext').onclick = g.match ? nextDream : () => { settle(); startDream(); }; if ($('dagain')) $('dagain').onclick = () => { settle(); startDream(g.start); };
+    $('dhome').onclick = () => { if (g.match) return showHome(); settle(); close(); fresh(false); Store.saveGame(null); render(); showHome(); };
+    if (w) $('share').onclick = () => showShare(showDream, null, { total: w.r.total, limit: w.r.limit, yaku: yakuText(w.r), pct: D.top ? Math.floor(w.r.total / D.top.total * 100) : 0, sure: (D.seek || 0) >= Dream.TRIES, again: D.tries, bent: D.bent, win: { win: { hand: w.hand, id: w.id, melds: w.melds.map(m => m.tiles) } } });
+    // 画面の合間に1通りずつ調べる。先に運命の木、そのあと最初からの打ち直し。画面を離れたら止め、続きは次に開いたときに
+    const tree = grove, box = $('top1'), drawTree = busy => { const el = $('tree'), html = forkHtml(roots, busy); if (el && el._html !== html) { if (el.matches(':active')) return void setTimeout(() => $('top1') === box && drawTree(busy), 200); el._html = html; el.innerHTML = html; bindForks(el, roots); } if ($('hope')) { const b = tree.best(); $('hope').innerHTML = b ? `<b>和了れる枝がある！</b><br>「運命を変える」から、${outText(b.out)}の未来へ進める。` : busy ? '<b>和了れる枝を探しています</b>' : '<b>和了れる枝は見つからなかった</b><br>調べた範囲での結果です。自分で選べば、まだ見ぬ枝があるかもしれない。'; } };
+    let grown = !grove;
+    const step = () => {
+      if ($('top1') !== box) return;
+      if (!grown) {
+        grown = !tree.step(); const b = tree.best(); if (b && b.out.total > (D.top?.total || 0)) { D.top = b.out; $('top1').innerHTML = topHtml(); }
+        if (grown || tree.n % 12 === 0) drawTree(!grown); return setTimeout(step, 12);
+      }
+      if ((D.seek || 0) >= Dream.TRIES) return;
       const t = Dream.attempt(g.start, D.seek || 0); D.seek = (D.seek || 0) + 1; if (t && t.total > (D.top?.total || 0)) D.top = t;
       if (D.seek % 4 === 0 || D.seek === Dream.TRIES) { $('top1').innerHTML = topHtml(); Store.saveGame(g); }
       setTimeout(step, 15);
     };
+    if (grove) { drawTree(true); $('tobend').onclick = () => { win.show('運命の木'); const b = $('tree')?.querySelector('.won'), bd = b?.closest('.bd'); for (let i = 0; b && i < 20 && b.getBoundingClientRect().left > bd.getBoundingClientRect().right - 1; i++) win.turn(1); }; } // 和了れる枝があれば、そのページを開く
     setTimeout(step, 400);
+  }
+  const scoreHtml = () => `<table><tr><th>${Game.roundName(g)} ${g.honba}本場</th><th>増減</th><th>持ち点</th></tr>${[0, 1, 2, 3].map(p => `<tr><td>${NAMES[p]}</td><td>${sign(g.result.delta[p])}</td><td>${g.scores[p]}</td></tr>`).join('')}</table>`;
+  // 東風戦: 次の局へ。局ごとに、つかんだ未来と見つかった中で一番の未来を残しておく
+  function nextDream() {
+    const D = g.dream, w = g.result.wins?.find(x => x.p === 0);
+    const log = [...(D.log || []), { name: Game.roundName(g) + (g.honba ? `${g.honba}本場` : ''), mine: w?.r.total || 0, d: g.result.delta[0], top: D.top?.total || 0 }], all = (D.all || 0) + (D.bent || 0);
+    close(); Game.next(g, random); g.dream = { tries: 0, log, all };
+    if (g.phase !== 'over') { g.log = []; g.guess = {}; begin(); }
+    lastGrade = shout = advice = null; skipWin = false; sel = hov = null; Store.saveGame(g); tick();
+  }
+  function showDreamEnd() {
+    const rk = Game.ranking(g), pt = Game.finalPoints(g), D = g.dream, me = rk.indexOf(0) + 1, sum = k => D.log.reduce((a, x) => a + x[k], 0), t = set.tour;
+    if (!D.done) { D.done = true; t.n++; if (me === 1) t.top++; t.best = Math.max(t.best, g.scores[0]); Store.saveSettings(set); Store.saveGame(g); }
+    open(`<h2>${me === 1 ? oshi('推しとの未来は、明るい！') : `${me}位でした`}</h2>${pg('結果', `<table><tr><th>順位</th><th>持ち点</th><th>ポイント</th></tr>${rk.map((p, i) => `<tr class="${p ? '' : 'mine'}"><td>${i + 1}位 ${NAMES[p]}</td><td>${g.scores[p]}</td><td>${sign(pt[p])}</td></tr>`).join('')}</table>
+      <div class="col"><p class="gain"><b>つかんだ未来 ${sum('mine')}点</b><br>見つかった一番の未来を全部足すと、${sum('top')}点でした。${D.all ? `<br>運命を変えた回数は${D.all}回です。` : ''}</p><p class="note">級や通常の成績には数えません。</p></div>`, 'split')}
+      ${pg('局ごとの未来', `<table><tr><th>局</th><th>和了</th><th>収支</th><th>一番の未来</th></tr>${D.log.map(x => `<tr><td>${x.name}</td><td>${x.mine || '-'}</td><td>${sign(x.d)}</td><td>${x.top || '-'}</td></tr>`).join('')}</table>`)}
+      <div class="row"><button class="go" id="dnew" type="button">もう一度、東風戦へ</button><button id="share" type="button">結果をXに投稿</button><button id="again" type="button">題名へ</button></div>`);
+    $('dnew').onclick = () => startDream(); $('again').onclick = showHome;
+    $('share').onclick = () => showShare(showDreamEnd, null, { final: { rank: me, score: g.scores[0] }, total: sum('mine'), limit: '', yaku: '', bent: D.all });
   }
   function showRe(go, label) {
     showTitle(() => {
@@ -1320,6 +1406,7 @@
     $('nx').focus({ preventScroll: true });
   }
   async function showFinal() {
+    if (g.dream) return showDreamEnd();
     const rk = Game.ranking(g), pt = Game.finalPoints(g), t = g.tally, n = t.best + t.good + t.miss;
     if (!g.recorded) {
       g.recorded = true;
@@ -1413,7 +1500,7 @@
     const st = set.lesson, n = Lesson.count(st), o = Lesson.own(st);
     if (m[0] === 'm-0' && (st.best || n)) return `練習の等級は「${Lesson.RANKS[n]}」。上達に合わせて減らします`;
     if (m[0] === 'm-1' && n >= 3 && o) return `挑む時期です。いまの打牌なら${Judge.level(o.rate)}前後が目安です`;
-    return m[0] === 'dream' ? oshi(m[2]) : m[2];
+    return m[2]; // モード名に推しの名前が入るので、説明文では繰り返さない
   };
   // 題名の画面の下で、対戦相手を1人ずつ紹介する。数秒で次の人に替わり、触っている間は止まる。「動きを減らす」設定の端末では、押したときだけ替わる
   let star = 0, act = 0, crewTimer = 0;
@@ -1442,8 +1529,8 @@
   function showHome() {
     clearTimeout(timer); stopLive();
     const live = g.phase !== 'over' && g.started;
-    open(`<section class="pg one"><div class="key"><p class="genre">${About.genre}${About.stage ? ` <small>${About.stage} v${About.version}</small>` : ''}</p><h1>${About.title}</h1><p class="st">${lead()}</p><p class="cp">${About.copy.replace('。', '。<br>')}</p><button type="button" id="myoshi">推しの名前<span>を${set.oshi ? '変える' : '登録する'}</span></button></div>
-      <div class="modes">${live ? `<button type="button" id="cont" class="cont"><b>続きから</b><small>${$('mode').textContent} ${Game.roundName(g)}</small></button>` : ''}${MODES.map(m => `<button type="button" id="${m[0]}"><b>${m[1]}</b><small>${sub(m)}</small></button>`).join('')}</div>
+    open(`<section class="pg one"><div class="key"><p class="genre">${About.genre}${About.stage ? ` <small>${About.stage} v${About.version}</small>` : ''}</p><h1>${About.title}</h1><p class="st${set.oshi.length > 8 ? ' long' : ''}">${lead()}</p><p class="cp">${About.copy.replace('。', '。<br>')}</p><button type="button" id="myoshi">推しの名前<span>を${set.oshi ? '変える' : '登録する'}</span></button></div>
+      <div class="modes">${live ? `<button type="button" id="cont" class="cont"><b>続きから</b><small>${esc($('mode').textContent)} ${Game.roundName(g)}</small></button>` : ''}${MODES.map(m => `<button type="button" id="${m[0]}"><b${m[0] === 'dream' && set.oshi.length > 4 ? ' class="long"' : ''}>${m[0] === 'dream' ? oshi(m[1]) : m[1]}</b><small>${sub(m)}</small></button>`).join('')}</div>
       ${crewHtml()}</section>
       <div class="row"><button id="lecture" type="button">戦い方講座</button><button id="drill" type="button">待ち読みの練習</button><button id="set" type="button">設定と成績</button><button id="opening" type="button">プロローグ</button><button id="about2" type="button">このゲームについて</button></div>`, null, 'home');
     if (live) { $('cont').onclick = () => { close(); tick(); }; $('cont').focus({ preventScroll: true }); } else { dlg.tabIndex = -1; dlg.focus({ preventScroll: true }); }

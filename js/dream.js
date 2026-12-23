@@ -109,7 +109,7 @@ const Dream = (() => {
           const r = G.score(g2, 0, pick.map(y => y.id), win.id, true, { riichi: reach ? (t === 1 && !P.river.length && !g.calls && !ks.length ? 2 : 1) : 0, ippatsu: reach, last: !isRin && leftAt(t) === ks.length, rinshan: isRin, first: false, ...(reach ? { ura: uras(g2).reduce((s, i) => s + [...pick.map(y => y.id), ...melds.flatMap(m => m.tiles)].filter(j => kind(j) === R.doraOf(kind(i))).length, 0) } : {}) });
           if (!r) return;
           const key = t + (isRin ? 'r' : ''), old = best.get(key), sig = x.c.join('');
-          if (!old || r.total > old.total) best.set(key, { t, total: r.total, limit: r.limit, han: r.han, yakuman: r.yakuman, yaku: r.yaku, ids: pick.map(y => y.id), win: win.id, melds, kans: ks.map(q => q.k), rin: isRin, riichi: reach, sig });
+          if (!old || r.total > old.total) best.set(key, { t, total: r.total, pay: [r.fromChild, r.fromDealer], limit: r.limit, han: r.han, yakuman: r.yakuman, yaku: r.yaku, ids: pick.map(y => y.id), win: win.id, melds, kans: ks.map(q => q.k), rin: isRin, riichi: reach, sig });
         }
       }
     }
@@ -119,13 +119,19 @@ const Dream = (() => {
   // リーチのあとは手が決まっているので、待ちの牌が来るかどうかだけを見る
   function fixed(g, mine) {
     const P = g.pl[0], hand = P.hand.length % 3 === 2 && g.drawn !== null && g.turn === 0 && g.phase === 'discard' ? P.hand.filter(i => i !== g.drawn) : P.hand, w = R.waits(R.count(hand), P.melds.length, R.count(P.melds.flatMap(m => m.tiles)));
-    return mine.flatMap((id, i) => { if (!w.includes(kind(id))) return []; const r = G.score(g, 0, [...hand, id], id, true, { ippatsu: P.ippatsu && i === 0, last: false, rinshan: false, first: false }); return r ? [{ t: i + 1, total: r.total, limit: r.limit, han: r.han, yakuman: r.yakuman, yaku: r.yaku, ids: [...hand, id], win: id, melds: P.melds, kans: [], rin: false, riichi: true }] : []; }).slice(0, 1);
+    return mine.flatMap((id, i) => { if (!w.includes(kind(id))) return []; const r = G.score(g, 0, [...hand, id], id, true, { ippatsu: P.ippatsu && i === 0, last: false, rinshan: false, first: false }); return r ? [{ t: i + 1, total: r.total, pay: [r.fromChild, r.fromDealer], limit: r.limit, han: r.han, yakuman: r.yakuman, yaku: r.yaku, ids: [...hand, id], win: id, melds: P.melds, kans: [], rin: false, riichi: true }] : []; }).slice(0, 1);
   }
   // ---- 誘導 ----
   // 和了の見込み: 遠いツモほど、先に誰かに和了られたり、鳴きで順番がずれたりして届きにくい(tools/dream.js の打ち比べで決めた値)
   const set = { keep: 0.9, drift: 0.35, fear: 12000 };
-  const worth = ps => ps.reduce((b, x) => Math.max(b, x.total * set.keep ** x.t), 0);
-  const pick = ps => ps.reduce((b, x) => !b || x.total * set.keep ** x.t > b.total * set.keep ** b.t ? x : b, null);
+  // 1局勝負では点数がそのまま値打ち。東風戦(g.match)では、その点で和了ったあとの順位の見込みがどれだけよくなるかを値打ちにする
+  let val = v => v;
+  function weigh(g) { if (!g.match) return v => v; const w = (typeof Coach !== 'undefined' ? Coach : require('./coach.js')).worth(g, 0), memo = {}; return v => memo[v] ??= Math.max(0, w.win(v)); }
+  const under = (g, f) => { const old = val; val = weigh(g); try { return f(); } finally { val = old; } };
+  const bright = x => val(x.total) * set.keep ** x.t;
+  const worth = ps => ps.reduce((b, x) => Math.max(b, bright(x)), 0);
+  const pick = ps => ps.reduce((b, x) => !b || bright(x) > bright(b) || (bright(x) === bright(b) && x.total > b.total) ? x : b, null);
+  const choose = (g, ps) => under(g, () => pick(ps));
   // 鳴きでツモ順が1〜3人ぶんずれたときのツモ
   const shifted = (g, d) => future(g).filter(x => x.who === d).map(x => x.id);
   const drift = (g, cut) => (worth(plans(g, { cut, draws: shifted(g, 1) })) + worth(plans(g, { cut, draws: shifted(g, 2) })) + worth(plans(g, { cut, draws: shifted(g, 3) }))) / 3;
@@ -137,7 +143,7 @@ const Dream = (() => {
     const P = g.pl[0], seen = new Set(), out = [];
     for (const id of P.hand) {
       const key = kind(id) + (isRed(id) && g.red ? 'r' : ''); if (seen.has(key) || g.kuikae.includes(kind(id)) || (P.riichi && id !== g.drawn)) continue; seen.add(key);
-      const plan = pick(plans(g, { cut: id })); out.push({ id, plan, v: plan ? plan.total * set.keep ** plan.t : 0 });
+      const plan = pick(plans(g, { cut: id })); out.push({ id, plan, v: plan ? bright(plan) : 0 });
     }
     out.sort((a, b) => b.v - a.v); const top = out[0]?.v || 0;
     out.forEach((o, i) => { o.v = o.v * (1 - set.drift) - (risk ? risk(kind(o.id)) / 100 * set.fear : 0); if (!P.riichi && i < 7 && set.drift && (!top || o.v > top * 0.45 - set.fear * 0.2)) o.v += set.drift * drift(g, o.id); });
@@ -147,7 +153,7 @@ const Dream = (() => {
   // いま選べる手の中で、いちばん明るい未来につながるもの。{ a: 操作, plan: ねらう和了, list: 打牌の候補, now: いま和了れる点, opts: 鳴きやカンを選んだ場合 }
   function advise(g, acts, risk, noise) {
     const old = set.drift; if (g.calm) set.drift = 0; // 順番がずれないので、ずれたあとの備えはいらない
-    try { return counsel(g, acts, risk, noise); } finally { set.drift = old; }
+    try { return under(g, () => counsel(g, acts, risk, noise)); } finally { set.drift = old; }
   }
   function counsel(g, acts, risk, noise) {
     const win = acts.find(a => a.t === 'tsumo' || a.t === 'ron');
@@ -160,7 +166,7 @@ const Dream = (() => {
     } else { const p = plans(g); best = { a: { t: 'pass' }, plan: pick(p), v: worth(p) * (1 - set.drift) + set.drift * drift(g) }; }
     const opts = g.phase === 'react' ? [{ a: best.a, plan: best.plan, v: best.v }] : [];
     for (const a of acts) if (['ankan', 'kakan', 'pon', 'chi', 'minkan'].includes(a.t)) { const o = after(a); opts.push({ a, plan: o.plan, v: o.v }); if (o.v > best.v * (a.t === 'ankan' ? 1 : 1.05)) best = { ...best, a, plan: o.plan, v: o.v }; }
-    if (win && now >= best.v) best = { ...best, a: win, plan: null, v: now };
+    if (win && val(now) >= best.v) best = { ...best, a: win, plan: null, v: now };
     return { ...best, now, opts };
   }
   // ---- 終局後: 同じ山で、もっと明るい未来があったかを探す ----
@@ -168,7 +174,7 @@ const Dream = (() => {
   const TRIES = 96, WAYS = [[0.9, 0.35], [1, 0.35], [0.95, 0], [0.8, 0.35], [1, 0], [0.7, 0], [0.97, 0.6], [0.85, 0]];
   function attempt(start, i) {
     const S = typeof Sim !== 'undefined' ? Sim : require('./sim.js');
-    const g = copy(start), old = { ...set }, [keep, dr] = WAYS[i % WAYS.length], noise = i < WAYS.length ? null : S.seeded(i * 7919);
+    const g = Object.assign(copy(start), { match: false }), old = { ...set }, [keep, dr] = WAYS[i % WAYS.length], noise = i < WAYS.length ? null : S.seeded(i * 7919);
     let turn = 0, guard = 0;
     try {
       Object.assign(set, { keep, drift: dr });
@@ -181,6 +187,76 @@ const Dream = (() => {
     const w = g.result?.wins?.find(w => w.p === 0); return w ? digest(w, turn) : null;
   }
   const digest = (w, turn) => ({ total: w.r.total, limit: w.r.limit, yaku: w.r.yaku.map(y => y[0]), ids: w.hand, win: w.id, melds: w.melds, tsumo: w.from === null, turn });
-  return { future, rinshan, doras, uras, plans, pick, cuts, move, advise, attempt, digest, TRIES, set };
+  // 自分の捨て牌を鳴かれたら、その打牌の場所を返す。{ at: 何手目か, id, k, by: 鳴いた人, t }
+  function called(g, acts) {
+    const by = [1, 2, 3].find(q => g.pl[q].melds.at(-1)?.from === 0 && g.turn === q && g.drawn === null || g.pl[q].melds.at(-1)?.from === 0 && g.turn === q && g.rinshan && g.pl[q].melds.at(-1).type === 'minkan');
+    if (by === undefined) return null;
+    let at = acts.length - 1; while (at >= 0 && !(acts[at][0] === 0 && ['discard', 'riichi'].includes(acts[at][1].t))) at--;
+    const m = g.pl[by].melds.at(-1); return at >= 0 && acts[at][1].id === m.called ? { at, id: m.called, k: kind(m.called), by, t: m.type } : null;
+  }
+  // ---- 運命の分かれ道。局の始まり start と、打った手の列 acts から、戻れる場面と、その先の枝を調べる ----
+  // 戻れるのは、鳴かれた打牌(called)、振り込んだ打牌(deal)、自分が鳴けたのに見送った場面(pass)。相手のツモそのものは変えられない
+  const same = (a, b) => a.t === b.t && a.id === b.id && a.k === b.k && String(a.use || '') === String(b.use || '');
+  function forks(start, acts) {
+    const g = copy(start), out = []; let last = null; // last: 直前の自分の打牌
+    acts.forEach(([q, a], at) => {
+      const turn = g.pl[0].river.length + 1, melds = g.pl.map(P => P.melds.length);
+      if (q === 0 && (a.t === 'discard' || a.t === 'riichi')) last = g.pl[0].riichi ? null : { at, id: a.id, k: kind(a.id), turn, a };
+      if (q === 0 && a.t === 'pass' && G.actions(g, 0).some(x => ['pon', 'chi', 'minkan'].includes(x.t))) out.push({ t: 'pass', at, id: g.react.id, k: kind(g.react.id), by: g.react.from, turn: g.pl[0].river.length, a });
+      G.act(g, q, a);
+      const by = g.pl.findIndex((P, i) => i && P.melds.length > melds[i] && P.melds.at(-1).from === 0);
+      if (by > 0 && last) out.push({ ...last, t: 'called', by, how: g.pl[by].melds.at(-1).type });
+      if (g.phase === 'end' && g.result.wins?.[0].from === 0 && last && last.id === g.result.wins[0].id) out.push({ ...last, t: 'deal', by: g.result.wins[0].p });
+    });
+    return out.sort((a, b) => a.at - b.at);
+  }
+  const at = (start, acts, n) => { const g = copy(start); for (let i = 0; i < n; i++) G.act(g, acts[i][0], acts[i][1]); return g; };
+  // 分かれ道で選べる別の手
+  function ways(g, f, max = 6) {
+    const acts = G.actions(g, 0);
+    if (f.t === 'pass') { const seen = new Set(); return acts.filter(a => { const k = a.t + (a.use || []).map(i => kind(i) + (g.red && isRed(i) ? 'r' : '')).join(); return ['pon', 'chi', 'minkan'].includes(a.t) && !seen.has(k) && seen.add(k); }); }
+    return cuts(g).filter(o => kind(o.id) !== f.k).slice(0, max).map(o => ({ t: o.plan?.t === 1 && o.plan.riichi && acts.some(a => a.t === 'riichi' && a.id === o.id) ? 'riichi' : 'discard', id: o.id }));
+  }
+  // 局面 g から誘導どおりに最後まで打つ。相手は本物の打ち手のまま。打った手は line に足していく
+  function runOut(g, line, noise = null) {
+    let turn = 0, guard = 0;
+    while (g.phase !== 'end' && guard++ < 900) { const q = G.waitingFor(g)[0]; let a; if (q) a = move(g, q); else { const l = G.actions(g, 0); if (g.phase === 'discard') turn = g.pl[0].river.length + 1; a = l.length === 1 ? l[0] : advise(g, l, null, noise).a; } G.act(g, q, a); line.push([q, a]); }
+    const r = g.result, w = r.wins?.find(w => w.p === 0);
+    return w ? { w: 1, ...digest(w, turn) } : { w: 0, deal: r.wins?.[0].from === 0 ? r.wins.reduce((s, w) => s + w.r.total, 0) : 0, by: r.wins?.[0].p, draw: !r.wins, turn: g.pl[0].river.length };
+  }
+  // 枝を1本ずつ伸ばして調べる。打った道の分かれ道を全部調べたら、その先の分かれ道と、同じ枝での別の打ち方を交互に試す。step() は調べ終わると false
+  const BRANCHES = 140;
+  function tree(start, acts) {
+    start = Object.assign(copy(start), { match: false });
+    const root = forks(start, acts).map(f => ({ ...f, br: null })), queue = root.map(f => ({ f, acts, top: null })); let n = 0, cur = null;
+    const tidy = b => (b.w ? b.total : -1);
+    // 枝を選んだあとの打ち方を、毎回少しずつ変えて試す
+    function vary() {
+      const all = root.flatMap(f => (f.br || []).map(b => [f, b])); if (!all.length) return false;
+      const [f, b] = all[tried % all.length], i = Math.floor(tried / all.length); tried++;
+      const g = at(start, acts, f.at), line = [...acts.slice(0, f.at), [0, b.a]], old = { ...set }, S = typeof Sim !== 'undefined' ? Sim : require('./sim.js'); G.act(g, 0, b.a);
+      [set.keep, set.drift] = WAYS[(i + 1) % WAYS.length]; let out; try { out = runOut(g, line, i < WAYS.length - 1 ? null : S.seeded(tried * 7919)); } finally { Object.assign(set, old); }
+      n++; b.more++; if (tidy(out) > tidy(b.out)) { b.out = out; b.line = line; }
+      return true;
+    }
+    let tried = 0;
+    function step() {
+      if (n >= BRANCHES) return false;
+      if (!cur && (!queue.length || (queue[0].top && n % 3))) return vary();
+      while (!cur) {
+        const x = queue.shift(); if (!x) return vary(); const g = at(start, x.acts, x.f.at), list = ways(g, x.f, x.top ? 3 : 6);
+        if (!x.top) x.f.br = []; cur = list.length ? { x, g, list } : null;
+      }
+      const { x, g, list } = cur, a = list.shift(), h = copy(g), line = [...x.acts.slice(0, x.f.at), [0, a]]; G.act(h, 0, a); const out = runOut(h, line); n++;
+      let top = x.top;
+      if (!top) { top = { a, out, line, more: 0 }; x.f.br.push(top); }
+      else { top.more++; if (tidy(out) > tidy(top.out)) { top.out = out; top.line = line; } }
+      if (!out.w && line.length < 400) for (const f of forks(start, line)) if (f.at > x.f.at) queue.push({ f, acts: line, top });
+      if (!list.length) cur = null;
+      return true;
+    }
+    return { root, step, get n() { return n; }, best: () => root.flatMap(f => f.br || []).filter(b => b.out.w).sort((a, b) => b.out.total - a.out.total)[0] || null };
+  }
+  return { forks, tree, same, BRANCHES, called, future, rinshan, doras, uras, plans, pick: choose, cuts, move, advise, attempt, digest, TRIES, set };
 })();
 if (typeof module !== 'undefined') module.exports = Dream;
