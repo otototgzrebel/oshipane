@@ -137,7 +137,7 @@ const Dream = (() => {
   const drift = (g, cut) => (worth(plans(g, { cut, draws: shifted(g, 1) })) + worth(plans(g, { cut, draws: shifted(g, 2) })) + worth(plans(g, { cut, draws: shifted(g, 3) }))) / 3;
   // 相手の一手。「鳴かない」を選んだ対局(g.calm)では、ポン、チー、カンの声だけをかけない。ロンとツモはいつもどおり
   function move(g, q) { const a = (typeof Coach !== 'undefined' ? Coach : require('./coach.js')).decide(g, q); return g.calm && ['pon', 'chi', 'minkan'].includes(a.t) ? { t: 'pass' } : a; }
-  const copy = g => { const { log, tally, start, acts, all, judge, obs, book, guess, times, sec, nags, loop, spots, purse, story, path, dream, ...x } = g; return JSON.parse(JSON.stringify(x)); };
+  const copy = g => { const { log, tally, start, acts, all, judge, obs, book, guess, times, sec, nags, loop, spots, purse, story, path, dream, ahead, ...x } = g; return JSON.parse(JSON.stringify(x)); };
   // 打牌の候補を、残る未来の大きさ順に。risk(k) は放銃率(%)。{ id, plan, v }
   function cuts(g, risk, noise) {
     const P = g.pl[0], seen = new Set(), out = [];

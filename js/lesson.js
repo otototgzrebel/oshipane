@@ -9,7 +9,7 @@ const Lesson = (() => {
       off: '危険牌は自分で読めるようになったので、印を外します。', on: '危ない牌を続けて切ったので、危険牌の印を戻します。' },
     bub: { name: '相手の読み', need: 10, max: 1, look: 6, back: 2, when: (d, on) => d.threat && !d.aid && !on.dan, hit: t => t === 'fold' || t === 'risk',
       off: '攻められても安全に打てているので、相手の吹き出しを外します。', on: '攻められた場面のミスが続いたので、相手の吹き出しを戻します。' },
-    anal: { name: '狙う役と点数', need: 20, max: 1, look: 12, back: 2, when: d => !d.fold && !d.aid, hit: t => t === 'dora' || t === 'red' || t === 'shape' || t === 'yaku',
+    anal: { name: '狙う役', need: 20, max: 1, look: 12, back: 2, when: d => !d.fold && !d.aid, hit: t => t === 'dora' || t === 'red' || t === 'shape' || t === 'yaku',
       off: '打点と形を残せるようになったので、狙いの札を外します。', on: '打点や形を落とす打牌が続いたので、狙いの札を戻します。' },
     pops: { name: '牌ごとの解説', need: 20, max: 2, look: 10, back: 3, when: d => !d.fold && !d.aid, hit: t => t === 'back' || t === 'narrow',
       off: '受け入れの広い牌を選べているので、牌ごとの解説を外します。', on: '手を遠ざける打牌が続いたので、牌ごとの解説を戻します。' },
@@ -27,7 +27,7 @@ const Lesson = (() => {
       const h = (st.h[k] ??= []); h.push(d.type && I.hit(d.type) ? 1 : 0); if (h.length > 80) h.shift();
       const miss = n => h.slice(-n).reduce((a, x) => a + x, 0);
       if (out) continue;
-      if (on[k] ? h.length >= need(st, k) && miss(need(st, k)) <= I.max : miss(I.look) >= I.back) { out = [k, !on[k], ITEMS[k][on[k] ? 'off' : 'on']]; st.h[k] = []; if (out[1]) st.n[k] = (st.n[k] || 0) + 1; grade(st, k, !out[1], '指導打ちで身についた'); }
+      if (on[k] ? h.length >= need(st, k) && miss(need(st, k)) <= I.max : miss(I.look) >= I.back) { out = [k, !on[k], ITEMS[k][on[k] ? 'off' : 'on']]; st.h[k] = []; if (out[1]) st.n[k] = (st.n[k] || 0) + 1; grade(st, k, !out[1], '練習で身についた'); }
     }
     return out;
   }
@@ -44,7 +44,7 @@ const Lesson = (() => {
     const sum = (a, f) => a.reduce((s, r) => s + (f(r) || 0), 0), J = k => sum(rs, r => r.judge[k]), n = J('n'), miss = J('miss'), aidN = J('aidN'), aidMiss = J('aidMiss');
     if (n >= 20) st.past = { n, miss };
     const own = rs.filter(r => r.judge.n >= 20 && r.judge.aidN <= r.judge.n * 0.1), m = sum(own, r => r.judge.n), threat = sum(own, r => r.obs?.threat);
-    const bad = k => sum(own, r => sum(r.faults || [], f => ITEMS[k].hit(f[0]) && f[1])), src = own.length && own.every(r => r.exam) ? '級の判定' : '対局';
+    const bad = k => sum(own, r => sum(r.faults || [], f => ITEMS[k].hit(f[0]) && f[1])), src = own.length && own.every(r => r.exam) ? '本編' : '対局';
     // [母数, ミス, 必要な母数, これ以下なら外す, これ以上なら戻す]
     const T = {
       mark: n >= 40 ? [n, miss, 40, 0.25, 0.4] : [aidN, aidMiss, 60, 0.05, 2],
