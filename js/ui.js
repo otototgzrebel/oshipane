@@ -1775,7 +1775,7 @@
       const ps = Coach.PERSONAS.slice(); g.style = {};
       for (let q = 1; q < 4; q++) g.style[q] = ps.splice(Math.floor(random() * ps.length), 1)[0];
     }
-    g.story = []; begin(); lastGrade = shout = null; skipWin = false; choosing = false;
+    g.story = []; begin(); advice = lastGrade = shout = null; picking = skipWin = peek = choosing = false; sel = hov = null; // 前の対局のおすすめが残ると、別のモードの画面が作れない
     if (started) Store.saveGame(g);
   }
 

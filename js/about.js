@@ -22,7 +22,7 @@ const About = {
     copy: '未来を予測して推しとの明るい未来を皮算用する',
   },
   dreamName: name => name ? About.dream.title.split('推し').join(name) : About.dream.title, // 登録した推しの名前を入れたモード名
-  version: '0.6.1', // 正式公開の前は 0.x
+  version: '0.6.2', // 正式公開の前は 0.x
   stage: 'プレオープン', // 正式公開したら空にする
   notice: '個人が制作した非公式の作品です。他社の麻雀ゲームやサービス、配信者の方々とは関係ありません。',
   url: 'https://otototgzrebel.github.io/oshipane/', // 公開先のURL。Xの投稿文に付く
