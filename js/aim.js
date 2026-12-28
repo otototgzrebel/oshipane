@@ -78,6 +78,38 @@ const Aim = (() => {
     }
     return null;
   }
+  // 実際にありうる点数を、安い順に並べたもの(1〜4翻は50符まで。60符以上はめったにないので除く)
+  const paysOf = {};
+  function pays(oya, tsumo) {
+    return paysOf[[oya, tsumo]] ||= [...[1, 2, 3, 4].flatMap(han => [30, 40, 25, 20, 50].filter(fu => fu >= 30 || (fu === 20 ? tsumo && han > 1 : han > (tsumo ? 2 : 1))).map(fu => [han, fu])), [5, 30], [6, 30], [8, 30], [11, 30], [13, 30]]
+      .map(([han, fu]) => ({ han, fu, ...R.points(han, fu, oya, tsumo) })).sort((a, b) => a.total - b.total).filter((x, i, l) => !i || x.total > l[i - 1].total);
+  }
+  // p が和了ったあとの持ち点。how: 'tsumo'、'other'(ほかの人からロン。だれの点も減らさずに見る)、番号(その人からロン)。本場と供託も入れる
+  function won(g, p, r, how) {
+    const s = g.scores.slice(), d = G.dealer(g), h = g.honba; s[p] += g.sticks * 1000;
+    if (how === 'tsumo') { for (let x = 0; x < 4; x++) if (x !== p) { const pay = (x === d ? r.fromDealer : r.fromChild) + h * 100; s[x] -= pay; s[p] += pay; } }
+    else { s[p] += r.total + h * 300; if (how !== 'other') s[how] -= r.total + h * 300; }
+    return s;
+  }
+  // 条件 ok(和了ったあとの持ち点) を満たす、いちばん安い和了。gain は自分が増える点、loss は q が減る点
+  function least(g, p, q, how, ok) {
+    const oya = p === G.dealer(g);
+    for (const r of pays(oya, how === 'tsumo')) {
+      const s = won(g, p, r, how); if (!ok(s)) continue;
+      return { ...r, gain: s[p] - g.scores[p], loss: g.scores[q] - s[q], text: how !== 'tsumo' ? `${r.total}点` : oya ? `${r.fromChild}オール` : `${r.fromChild}・${r.fromDealer}` };
+    }
+    return null;
+  }
+  // rank 位(いまは q がいる)になるのに要る和了。直撃、ツモ、ほかの人からのロン
+  function climb(g, p, q, rank) {
+    const ok = s => G.ranking({ ...g, scores: s }).indexOf(p) < rank;
+    return { direct: least(g, p, q, q, ok), tsumo: least(g, p, q, 'tsumo', ok), other: least(g, p, q, 'other', ok) };
+  }
+  // 下の人 p に、q が抜かれる和了
+  function passed(g, p, q) {
+    const ok = s => { const l = G.ranking({ ...g, scores: s }); return l.indexOf(p) < l.indexOf(q); };
+    return { direct: least(g, p, q, q, ok), tsumo: least(g, p, q, 'tsumo', ok), other: least(g, p, q, 'other', ok) };
+  }
   // 30000点に届くのに要るいちばん安い和了
   function reachFor(g, p, tsumo) {
     const d = G.dealer(g);
@@ -97,10 +129,10 @@ const Aim = (() => {
       if (me === 0) { han = 1; title = '点数より、早く和了る'; text = `${G.extra(g) ? '延長の最終局' : 'オーラス'}のトップ目です。${rk[1] !== undefined ? `2位と${s[p] - s[rk[1]]}点差。` : ''}安くても和了れば終わりです。放銃だけは避けます。`; }
       else {
         const up = rk.slice(0, me).map((q, i) => ({ rank: i + 1, q, o: needFor(g, p, q, 'other'), d: needFor(g, p, q, 'direct'), t: needFor(g, p, q, 'tsumo') }));
-        const pick = up.find(u => u.t && u.t.han <= 5) || up.at(-1);
+        const pick = up.find(u => u.t && u.t.han <= 5) || up.at(-1), c = climb(g, p, pick.q, pick.rank);
         han = pick.t?.han ?? 13;
         title = `${pick.rank}位を狙うなら ${hanName(han)}以上`;
-        text = `${pick.rank}位の${g.names[pick.q]}と${s[pick.q] - s[p]}点差。逆転に要るのは、ツモなら${f(pick.t)}、直撃なら${f(pick.d)}、ほかからのロンなら${f(pick.o)}です。`;
+        text = `${pick.rank}位の${g.names[pick.q]}と${s[pick.q] - s[p]}点差。逆転に要るのは、ツモなら${f(c.tsumo)}、直撃なら${f(c.direct)}、ほかの人からのロンなら${f(c.other)}です。`;
         if (oya) text += '親なので、足りなくても和了かテンパイで連荘できます。';
         if (g.ext && !G.finalHand(g) && s[top] < G.GOAL) text += `誰も30000点に届かなければ${G.extName(g)}になり、まだ続きます。`;
       }
@@ -112,6 +144,6 @@ const Aim = (() => {
     text += gap > 0 ? ` 今の手は約${have}翻なので、あと${gap}翻ほしいところです。` : ` 今の手は約${have}翻で、足りています。`;
     return { han, have, title, text };
   }
-  return { yaku, yakuList, target, needFor, reachFor };
+  return { yaku, yakuList, target, needFor, reachFor, climb, passed, pays, won };
 })();
 if (typeof module !== 'undefined') module.exports = Aim;

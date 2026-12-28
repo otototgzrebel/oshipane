@@ -18,6 +18,13 @@ const Share = (() => {
     ...(x.sure && x.pct >= 100 ? [`皮算用、満額回収。${o}との未来は明るい。`] : x.sure ? [`皮算用の${x.pct}%は現実になった。残りは${o}に貢いだと思うことにする。`] : []),
     `山は全部見えていた。見えていないのは、${o}との将来だけ。`, 'ツモる牌が全部見えていても、鳴かれた瞬間に人生設計は崩れる。', ...(x.total ? [`${o}との将来設計、まずは${x.total}点から。`] : []),
   ].map((text, i) => ({ id: 'dream' + i, text, more: [], win: x.win || null })); };
+  // ゲームの宣伝。最新版の名前と更新内容は、更新履歴のいちばん上から取る
+  const promos = () => [
+    `切る前に「ちょっとまて！」と止めてくれる、指導打ち麻雀『${About.title}』。ブラウザだけで遊べます。`,
+    `${About.subtitle.replace(/^――/, '')}。指導打ち麻雀『${About.title}』、ブラウザで遊べます。`,
+    `その牌を切った理由、言えますか。放銃率と受け入れ枚数で答え合わせができる、指導打ち麻雀『${About.title}』。`,
+    `これからツモる牌が全部見えている。それでも和了れるとは限らない。指導打ち麻雀『${About.title}』の「${About.dream.title}」。`,
+  ].map(t => `${t}\n\n【最新版 v${About.version}】${About.news[0].post}\n#${About.title} #麻雀`);
   // Xの数え方: 日本語などは2、英数字は1。URLは23。合計280まで
   const weight = (t, url) => [...t].reduce((n, c) => n + (c.codePointAt(0) <= 0x10ff ? 1 : 2), 0) + (url ? 24 : 0);
   const link = (t, url) => `https://x.com/intent/post?text=${encodeURIComponent(t)}${url ? '&url=' + encodeURIComponent(url) : ''}`;
@@ -51,6 +58,6 @@ const Share = (() => {
     if (q.length > 24 && cut) { put(q.slice(0, cut), up ? 568 : 560, 36, '#fff'); put(q.slice(cut), up ? 614 : 608, 36, '#fff'); } else put(q, up ? 592 : 586, 40, '#fff');
     return c.toDataURL('image/png');
   }
-  return { text, dreams, weight, link, image };
+  return { text, dreams, promos, weight, link, image };
 })();
 if (typeof module !== 'undefined') module.exports = Share;

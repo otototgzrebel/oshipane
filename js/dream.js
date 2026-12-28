@@ -307,21 +307,44 @@ const Dream = (() => {
   function sound(runs) { for (const r of runs) r.found = r.found.filter(x => fits(r, x)); return runs; }
   // 道 r の、自分の n 手目に起きたこと。鳴かれた、振り込んだ、鳴けたのに見送った、のどれでもなければ null
   function event(start, r, n) { try { const acts = replay(start, r.me); return forks(start, acts).filter(f => mine(acts.slice(0, f.at)).length === n).at(-1) || null; } catch { return null; } } // 再現できない記録なら、したことだけを説明する
-  // 達成率: 見つかった和了のうち、本当に歩いて和了ったもの
-  function filled(runs) { const got = runs.filter(r => r.out.w).length; return { got, all: got + runs.reduce((s, r, i) => s + r.found.filter(x => x.out.w && !walked(runs, i, x)).length, 0) }; }
+  // 木に出す、まだ歩いていない枝。点が同じ和了は1本にまとめ(残りが短い、遅く分かれた枝を残す)、もう和了った点と、和了れない枝は省く
+  function fresh(runs) {
+    const got = new Set(runs.filter(r => r.out.w).map(r => r.out.total)), all = runs.flatMap((r, i) => r.found.filter(x => !walked(runs, i, x)).map(x => ({ x, i }))), seen = new Set();
+    const wins = all.filter(u => u.x.out.w && !got.has(u.x.out.total)).sort((a, b) => b.x.turn - a.x.turn).filter(u => !seen.has(u.x.out.total) && seen.add(u.x.out.total)).sort((a, b) => b.x.out.total - a.x.out.total);
+    // 和了が1つも見つからないときだけ、自分で選び直す手がかりに、分かれ道ごとに1本ずつ出す
+    return { got: got.size, all: all.length, list: wins.length || got.size ? wins : all.sort((a, b) => b.x.turn - a.x.turn).filter(u => !seen.has(u.i + '.' + u.x.n) && seen.add(u.i + '.' + u.x.n)).slice(0, 3) };
+  }
+  // 達成率: 見つかった和了(点の違いで数える)のうち、本当に歩いて和了ったもの
+  function filled(runs) { const f = fresh(runs); return { got: f.got, all: f.got + f.list.filter(u => u.x.out.w).length }; }
+  // 道 acts の分かれ道 f で別の手を選ぶと、どんな和了に届くか。点の高い順
+  function spur(start, acts, f) {
+    start = Object.assign(copy(start), { match: false }); const g = at(start, acts, f.at), seen = new Set();
+    return ways(g, f).map(a => { const h = copy(g), line = [...acts.slice(0, f.at), [0, a]]; G.act(h, 0, a); const out = slim(runOut(h, line)); return { a, out, me: mine(line) }; }).filter(b => b.out.w).sort((a, b) => b.out.total - a.out.total).filter(b => !seen.has(b.out.total) && seen.add(b.out.total));
+  }
+  // 結果を分けた分かれ道(ターニングポイント)。和了った道 here から元の道へたどり、選び直して和了に変わった所と、和了の点が上がった所のうち、点の差がいちばん大きい所を選ぶ(同じなら後のほう)
+  // 差は記録した結果だけで決める。振り込みは払った点、流局と先に和了られた道は 0 とする
+  function turning(runs, here) {
+    if (!runs[here]?.out.w) return null;
+    const path = []; for (let i = here; i >= 0; i = runs[i].from) path.unshift(i);
+    const value = o => o.w ? o.total : -(o.deal || 0); let top = null;
+    for (const i of path.slice(1)) { const a = runs[runs[i].from].out, b = runs[i].out, gain = value(b) - value(a); if (b.w && gain > 0 && (!top || gain >= top.gain)) top = { run: i, home: runs[i].from, n: runs[i].n, gain, path }; }
+    return top;
+  }
   // 図の行を cap 行まで選ぶ。いまの道 here とその元の道、ほかの歩いた道、まだ歩いていない枝の順で、和了の点が高いものから入れる。元の道のすぐ下に、遅く分かれた枝から並べる
   function chart(runs, cap, here = runs.length - 1) {
     const show = new Set(), line = i => { const l = []; for (; i >= 0 && !show.has(i); i = runs[i].from) l.push(i); return l; };
     line(Math.max(0, here)).forEach(i => show.add(i));
-    for (const i of runs.map((r, i) => i).sort((a, b) => worthy(runs[b].out) - worthy(runs[a].out))) { const l = line(i); if (show.size + l.length <= cap - 1) l.forEach(i => show.add(i)); }
-    const spare = runs.flatMap((r, i) => r.found.filter(x => !walked(runs, i, x)).map(x => ({ x, i }))).sort((a, b) => worthy(b.x.out) - worthy(a.x.out)), use = spare.filter(u => show.has(u.i)).slice(0, Math.max(0, cap - show.size)), rows = [];
+    const done = new Set([...show].map(i => runs[i].out).filter(o => o.w).map(o => o.total)), TWIGS = 5; // 前に歩いた道も、点の違う和了だけを残す
+    for (const i of runs.map((r, i) => i).filter(i => runs[i].out.w).sort((a, b) => worthy(runs[b].out) - worthy(runs[a].out))) { if (done.has(runs[i].out.total)) continue; done.add(runs[i].out.total); const l = line(i); if (show.size + l.length <= cap - 1) l.forEach(i => show.add(i)); }
+    const { list, all } = fresh(runs), use = [], rows = [];
+    for (const u of list.slice(0, TWIGS)) { const l = line(u.i); if (show.size + l.length + use.length + 1 > cap) continue; l.forEach(i => show.add(i)); use.push(u); }
     (function put(i, up) {
       const r = runs[i], at = rows.length; rows.push({ run: i, up, x0: r.turn, x1: Math.max(r.out.turn, r.turn + 1), out: r.out });
       [...runs.flatMap((c, j) => c.from === i && show.has(j) ? [{ j, turn: c.turn, n: c.n }] : []), ...use.filter(u => u.i === i).map(u => ({ x: u.x, turn: u.x.turn - (u.x.f.t === 'pass' ? 0 : 1), n: u.x.n }))].sort((a, b) => b.n - a.n)
         .forEach(c => c.x ? rows.push({ of: i, x: c.x, up: at, x0: c.turn, x1: Math.max(c.x.out.turn, c.turn + 1), out: c.x.out }) : put(c.j, at));
     })(0, -1);
-    return { rows, rest: spare.length - use.length + runs.length - show.size };
+    return { rows, rest: all - use.length + runs.length - show.size };
   }
-  return { sound, event, walked, mine, replay, walk, graft, filled, chart, outcome, RUNS, forks, tree, same, BRANCHES, called, future, rinshan, doras, uras, plans, pick: choose, cuts, move, advise, attempt, digest, TRIES, set };
+  return { sound, event, walked, mine, replay, walk, graft, fresh, filled, spur, turning, chart, outcome, RUNS, forks, tree, same, BRANCHES, called, future, rinshan, doras, uras, plans, pick: choose, cuts, move, advise, attempt, digest, TRIES, set };
 })();
 if (typeof module !== 'undefined') module.exports = Dream;

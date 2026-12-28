@@ -59,6 +59,22 @@ const Read = (() => {
     const ten = P.riichi || n >= 4 ? 100 : (run ? RUN : TEN)[n][i];
     return { n, run, ten, near: Math.round((100 - ten) * NEAR[Math.min(3, n)][i] / 100), riichi: !!P.riichi };
   }
+  // ---- あがりの予感: ツモ切りが3回以上続いた人が、急に手の中から切ったとき ----
+  // [テンパイ率, あと1手の率](%)。[鳴いた数][巡目 7-9,10-12(門前は10-12から),13以上][出した牌 2〜8/1・9・字牌]。直前もツモ切りでない手出しの率が後ろの2つ。自動対局 約2,100戦で数えた値(tools/hint.js)
+  // 進み具合(progress)と放銃率はCPUの学習に使っているので、ここでは変えない
+  const OMEN = [
+    [null, [[2, 59, 1, 37], [2, 49, 0, 26]], [[5, 63, 2, 31], [5, 56, 1, 25]]],
+    [[[30, 45, 19, 46], null], [[41, 43, 22, 42], [28, 48, 10, 41]], [[45, 41, 19, 39], [41, 41, 12, 35]]],
+    [[[55, 36, 40, 45], [33, 48, 25, 52]], [[60, 35, 44, 44], [37, 46, 24, 50]], [[60, 35, 37, 43], [43, 45, 23, 46]]],
+  ];
+  function omen(g, q) {
+    const P = g.pl[q], v = P.river, d = v[v.length - 1]; if (P.riichi || !d || d.tsumogiri || g.phase === 'end' || g.phase === 'over') return null;
+    let run = 0; for (let i = v.length - 2; i >= 0 && v[i].tsumogiri; i--) run++;
+    if (run < 3 || v.length < 7) return null;
+    const n = Math.min(2, P.melds.filter(m => m.type !== 'ankan').length), k = kind(d.id), x = OMEN[n][Math.min(2, Math.floor((v.length - 7) / 3))]?.[isYao(k) ? 1 : 0]; if (!x) return null;
+    // 門前のテンパイはたいていリーチするので、「あと1手以内」で見る
+    return { q, k, run, n, ten: x[0], near: x[1], name: n ? 'テンパイ' : 'あと1手以内', v: n ? x[0] : x[0] + x[1], base: n ? x[2] : x[2] + x[3] };
+  }
   // 鳴いた手が当たる率は、同じ見え方のリーチより低い(役なし、フリテン、待ちの狭さのため)。リーチを1としたときの実測の比
   const IN = [[1.04, 0.82, 0.61, 0.47], [1.14, 1.32, 1.06, 0.74]], OUT = [[0.51, 0.75, 0.83, 0.87], [0.25, 0.47, 0.75, 0.94]], HON = [1.5, 2.9];
   function openFactor(P, n, k) {
@@ -138,6 +154,7 @@ const Read = (() => {
     if (sure) return { level: 2, v, at, all, why: cat, text: '字牌党のリーチは、字牌待ちが54%。見えていない字牌は疑えた。' };
     if (at > 0 && at <= Math.ceil(all / 4) && v >= 3) return { level: 2, v, at, all, why: cat, text: `${cat}で、残っていた${all}種のうち${at}番目に危ない牌。${pr.riichi ? '警戒はできた' : 'テンパイと読めていれば、警戒はできた'}。ただし、これ1種に絞ることまではできない。` };
     if (r.out !== null) return { level: 0, v, at, all, why: r.why, text: `早く切った${kname(r.out)}の外側で、薄く見える牌。これは読めない。` };
+    if (at > all / 2) return { level: 0, v, at, all, why: cat, text: `${cat}だが、残っていた${all}種のうち${at}番目で、ほかにもっと危ない牌が多かった。これは読めない。` };
     if (cat.startsWith('無スジ') || cat.startsWith('片スジ') || cat === '生牌の字牌') return { level: 1, v, at, all, why: cat, text: `${cat}。残っていた${all}種のうち${at}番目で、候補の1つには見えた。決め手はなかった。` };
     return { level: 0, v, at, all, why: cat, text: `${cat}なので、安全寄りに見える牌。これは読めない。` };
   }
@@ -150,6 +167,6 @@ const Read = (() => {
     const ids = G.actions(g, p).filter(a => a.t === 'discard').map(a => a.id), low = Math.min(v, ...[...new Set(ids.map(kind))].map(k => risk(k).v)), ok = v < low + NEAR_V;
     return { v, low, ok, tight: ok && low >= SAFE_V };
   }
-  return { choice, HABIT, clues, hindsight, yaku, waits, drill, progress, risks, openHan, kname };
+  return { choice, HABIT, clues, hindsight, yaku, waits, drill, progress, omen, risks, openHan, kname };
 })();
 if (typeof module !== 'undefined') module.exports = Read;

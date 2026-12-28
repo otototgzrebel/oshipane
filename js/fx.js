@@ -32,7 +32,7 @@ const Fx = (() => {
     const now = R.shanten(c, n); c[k]--; return now <= 1 && now < R.shanten(c, n);
   }
   // 引いた牌に添えるひとこと。[表示, 声]
-  const pull = g => kanchan(g) ? ['ズッポリ！', 'ズッポリ'] : penchan(g) ? ['すみっこ、セーフ！', 'すみっこ、セーフ'] : atama(g) ? ['アタマ！', 'アタマ'] : null;
+  const pull = g => kanchan(g) ? ['ズッポリ！', 'ズッポリ'] : penchan(g) ? ['すみっこ、来たー！', 'すみっこ、きたー'] : atama(g) ? ['アタマ！', 'アタマ'] : null;
   // テンパイの待ちが何種類あるか。4枚とも見えている牌は数えない。テンパイでなければ 0
   function kinds(g, hand) {
     const c = count(hand), n = g.pl[0].melds.length; if (hand.length % 3 !== 1 || R.shanten(c, n) !== 0) return 0;
@@ -64,7 +64,7 @@ const Fx = (() => {
   }
   const word = (big, small, cls = '') => { box().replaceChildren(); show(`<div class="fxw ${cls}"><b>${big}</b>${small ? `<small>${small}</small>` : ''}</div>`, 1600); };
   // 引いた牌の上に、小さく出す
-  function over(el, text, big = '') { show(`<div class="fxs ${big}" style="left:${Math.min(el.offsetLeft + el.offsetWidth / 2, 780)}px;top:${el.parentElement.offsetTop - 30}px">${text}</div>`, 1300); }
+  function over(el, text, big = '') { show(`<div class="fxs ${big}" style="left:${Math.min(el.offsetLeft + el.offsetWidth / 2, 838 - text.length * (big ? 22 : 16))}px;top:${el.parentElement.offsetTop - 30}px">${text}</div>`, 1300); }
   // 牌を台に叩きつける
   function slam(tileHtml, text) {
     show(`<div class="fxt"><i></i>${tileHtml}<b>${text}</b></div>`, 2600);

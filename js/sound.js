@@ -61,6 +61,16 @@ const Sound = (() => {
   const synth = globalThis.speechSynthesis;
   // 端末の中だけで読み上げる日本語の声。なければ使わない(文字を外へ送る声は選ばない)
   const voices = () => synth ? synth.getVoices().filter(v => /^ja/i.test(v.lang) && v.localService) : [];
+  // 全員を女の子らしい声にする。声の性別はブラウザから分からないので、名前で見分ける(一覧: github.com/readium/speech の json/ja.json)
+  const GIRL = /kyoko|o-?ren|nanami|ayumi|sayaka|haruka|x-htm|x-jab|ja-jp-language|日本語 1 \(|Chrome OS 日本語 2|女性/i, FLAT = /^(flo|sandy|shelley)\b/i; // FLAT は機械っぽい女性の声。ほかにないときだけ使う
+  const MAN = /ichiro|keita|otoya|hattori|x-jac|x-jad|日本語 [23] \(|Chrome OS 日本語 [34]|男性|^(eddy|reed|rocko|grandpa|grandma)\b/i;
+  // 使う声と、席ごとの高さ。女性の声がなければ、性別の分からない声、男性の声の順に選び、低い声ほど高さを上げて近づける
+  function cast() {
+    const vs = voices(), is = r => vs.filter(v => r.test(v.name) || r.test(v.voiceURI || '')), girl = is(GIRL), flat = is(FLAT), man = is(MAN), other = vs.filter(v => !girl.includes(v) && !flat.includes(v) && !man.includes(v));
+    const one = l => l.length ? [l.find(v => v.default) || l[0]] : null;
+    if (girl.length || flat.length) return { vs: girl.length ? girl : flat, pitch: [1.2, 1.5, 1.3, 1.4] };
+    return { vs: one(other) || one(man) || [], pitch: other.length ? [1.3, 1.6, 1.4, 1.5] : [1.8, 2, 1.7, 1.9] };
+  }
   // 読み上げの声は、麻雀の言葉を読み違える(中=なか、和了=わりょう など)。声に渡す前にかなにする。画面の文字は変えない
   const TILE = { 東: 'トン', 南: 'ナン', 西: 'シャー', 北: 'ペー', 白: 'ハク', 發: 'ハツ', 中: 'チュン' }, SUIT = { 萬: 'マンズ', 筒: 'ピンズ', 索: 'ソーズ' }, NUM = ['', 'イー', 'リャン', 'サン', 'スー', 'ウー', 'ロー', 'チー', 'パー', 'キュー'];
   const READ = [
@@ -73,12 +83,11 @@ const Sound = (() => {
     ['和了ろう', 'あがろう'], ['和了', 'あが'], ['鳴', 'な'], ['引く', 'ひく'], ['引け', 'ひけ'], ['押せ', 'おせ'], ['降り', 'おり'], ['突っ張', 'つっぱ'], ['狙', 'ねら'], ['打点', 'だてん'], ['剛腕', 'ごうわん'], ['勇者', 'ゆうしゃ'], ['一打', 'いちだ'], ['牌', 'ハイ'], ['1手', 'いって'], ['4着', 'よんちゃく'], ['手だ', 'てだ'],
   ];
   const read = t => READ.reduce((s, [a, b]) => typeof a === 'string' ? s.replaceAll(a, b) : s.replace(a, b), t);
-  const PITCH = [1.05, 1.35, 0.7, 0.9];
   function say(text, seat = 0, vol = 1, after = false) { // vol: 小さな声にするとき 1 より下げる。after: いまの声が終わってから言う
-    const vs = conf.voice && conf.vol ? voices() : [];
+    const { vs, pitch } = conf.voice && conf.vol ? cast() : { vs: [] };
     if (!vs.length) return false;
     const u = new SpeechSynthesisUtterance(read(text));
-    u.voice = vs[seat % vs.length]; u.lang = 'ja-JP'; u.pitch = PITCH[seat]; u.rate = 1.15; u.volume = conf.vol * vol;
+    u.voice = vs[seat % vs.length]; u.lang = 'ja-JP'; u.pitch = pitch[seat]; u.rate = 1.15; u.volume = conf.vol * vol;
     if (!after) synth.cancel(); synth.speak(u);
     return true;
   }
