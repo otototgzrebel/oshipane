@@ -9,6 +9,9 @@ const Store = (() => {
     async setAside() { try { localStorage.setItem('mahjong.game.broken', localStorage.getItem('mahjong.game')); localStorage.removeItem('mahjong.game'); } catch { /* 保存できない環境 */ } },
     async records() { const r = read('records', []); return Array.isArray(r) ? r : []; },
     async addRecord(r) { return write('records', [...await this.records(), r].slice(-500)); },
+    // 役の一覧とトロフィー。和了ったその場で書くので、待たずに読み書きする
+    album: () => read('album', null),
+    saveAlbum: a => write('album', a),
     home: () => read('home', false) === true,
     setHome: v => write('home', v),
     settings: d => ({ ...d, ...read('settings', {}) }),

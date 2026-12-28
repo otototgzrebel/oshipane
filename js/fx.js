@@ -121,7 +121,7 @@ const Fx = (() => {
     if (d.review) { const v = document.createElement('div'); v.className = `rev ${d.review.tone}`; v.innerHTML = `<b>${d.review.title}</b><span>${d.review.text}</span>`; el.append(v); }
     el.onclick = skip; document.body.append(el);
     if (d.calls?.length) { // 役を1つずつ出す。大きな帯を、矢印が飛ぶ直前に片付ける
-      const y = document.createElement('div'); y.className = 'yell'; y.innerHTML = `<small>${d.head}</small><ul>${d.calls.filter(c => c.kind === 'yk').map(c => `<li>${c.t}${c.sub ? `<b>${c.sub}</b>` : ''}</li>`).join('')}</ul>${d.calls.filter(c => c.kind !== 'yk').map(c => `<strong class="${c.kind}">${c.t}</strong>`).join('')}`; el.append(y);
+      const y = document.createElement('div'); y.className = 'yell'; y.innerHTML = `<small>${d.head}</small><ul>${d.calls.filter(c => c.kind === 'yk').map(c => `<li${c.isNew ? ' class="new"' : ''}>${c.t}${c.sub ? `<b>${c.sub}</b>` : ''}</li>`).join('')}</ul>${d.calls.filter(c => c.kind !== 'yk').map(c => `<strong class="${c.kind}">${c.t}</strong>`).join('')}`; el.append(y);
       const l = [...y.querySelectorAll('li'), ...y.querySelectorAll('strong')], q = [...d.calls.filter(c => c.kind === 'yk'), ...d.calls.filter(c => c.kind !== 'yk')];
       q.forEach((c, i) => later(() => l[i].classList.add('on'), c.at)); later(() => { y.classList.add('bye'); el.classList.add('go'); }, T.lead);
     } else el.classList.add('go');

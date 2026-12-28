@@ -842,17 +842,17 @@
     e.innerHTML = `<span><small>平均順位</small><b>${v.rank.toFixed(2)}位</b></span><span class="late"><small>最近</small>${chips(l, 8)}</span>${v.h ? `<span class="more"><small>和了率</small><i>${pc(v.win)}</i></span><span class="more"><small>放銃率</small><i>${pc(v.deal)}</i></span>` : ''}<span class="open">成績を見る</span>`;
   }
   // 成績。1枚目は結論だけ。数字ごとに、ふつうと比べて良いかどうかを言葉でも出す
-  async function showStats() {
-    stopTimer();
+  async function showStats(tab = '') {
+    stopTimer(); await syncAlbum(); const album = Album.fix(Store.album());
     const all = await statsAll(), ok = Growth.ok(all), l = ok.slice(-LAST), d = Growth.split(all), v = Growth.values(l, d.own), few = v.h < 30, w = Growth.words(d);
     const tile = key => {
       const a = Growth.AXES.find(x => x.key === key), x = v[key], p = x === null ? null : Growth.point(a, x), c = p === null ? '' : p >= 60 ? 'good' : p >= 40 ? 'soso' : 'low';
       return `<li class="${c}"><small>${{ rank: '平均順位', win: '和了率', deal: '放銃率', pts: '和了の平均点', acc: '正確さ', fold: '降りの正確さ' }[key]}</small><b>${x === null ? 'まだ' : a.show(x)}</b><i>${c ? { good: '良い', soso: 'ふつう', low: 'これから' }[c] : ''}</i><em>ふつうは${a.show(a.at[1])}${key === 'deal' ? '<s>、低いほど良い</s>' : ''}</em></li>`;
     };
     open(`<h2>あなたの成績</h2>${pg('まとめ', !l.length ? `<p class="big">まだ成績がありません</p><p>${all.length ? 'やり直した局のある対局は、数えていません。' : ''}1対局を最後まで打つと、順位、和了率、放銃率がここに並びます。</p>` : `<div class="keep"><p class="sum"><span>最近の${l.length}対局</span>${chips(l, 10)}<small>左が新しい</small></p><ul class="tiles">${['rank', 'win', 'deal', 'pts', 'acc', 'fold'].map(tile).join('')}</ul>${w ? `<p class="say">${d.k ? `はじめの${d.k}対局と最近の${d.k}対局を比べると、` : ''}${w}</p>` : ''}${few ? '<p class="note">局数がまだ少ないので、数字は大きく振れます。</p>' : ''}</div>`, 'one')}
-      ${pg('グラフ', await statsHtml(), slim() ? 'one' : 'split')}${pg('リスト', await listHtml())}
+      ${pg('グラフ', await statsHtml(), slim() ? 'one' : 'split')}${pg('リスト', await listHtml())}${pg('役', yakuPage(album), 'one')}${pg('トロフィー', troPage(album, albumCtx(await Store.records())), 'one')}
       <div class="row"><button class="go" id="sgoal" type="button">覚える勝ち方</button><button id="sback" type="button">タイトル画面に戻る</button></div>`, showHome);
-    drawTrend(); $('sgoal').onclick = showGoal; $('sback').onclick = showHome;
+    drawTrend(); $('sgoal').onclick = showGoal; $('sback').onclick = showHome; bindYaku(album); if (typeof tab === 'string' && tab) win.show(tab);
   }
   // 全員の打ち筋を数える(個性の観察と、あなたのタイプ判定に使う)
   function observe(p, a) {
@@ -860,6 +860,32 @@
     const q = g.pl.findIndex((P, i) => i !== p && P.riichi);
     if (q < 0) return;
     Judge.defend(g.obs[p], Read.choice(g, p, a.id), p === 0 && !!advice?.best && advice.best.k === kind(a.id));
+  }
+  // ---- 役の一覧とトロフィー(album.js) ----
+  const albumCtx = r => ({ r: Growth.ok(r), pass: set.guard?.pass || 0, foes: Cast.KEYS });
+  // 和了った局を足す。1手戻った局、打ち直した局、未来設計と運命の一局は、先を知って打てるので数えない
+  function collect() {
+    const r = g.result; g.fresh = undefined; if (g.phase !== 'end' || again() || drill || g.dream || looped() || g.re || g.fate || r.type !== 'win') return;
+    const a = Album.fix(Store.album()), at = new Date().toISOString(), w = r.wins.find(x => x.p === 0), g0 = { ...g, scores: r.before }, v = reviewWin(), key = `${g.start?.pl?.[0].hand.join('') || g.pl[0].hand.join('')}.${g.hand}.${g.honba}`;
+    const o = w ? Album.win(a, { total: w.r.total, base: w.r.base, yaku: w.r.yaku.map(y => y[0]), dora: w.r.yakuman ? 0 : w.r.yaku.filter(y => /ドラ/.test(y[0])).reduce((s, y) => s + y[1], 0), turn: Math.max(1, g.pl[0].river.length + (w.from === null ? 1 : 0)), tsumo: w.from === null, ippatsu: w.r.yaku.some(y => y[0] === '一発'), climbed: r.over && Game.ranking(g0)[0] !== 0 && Game.ranking(g)[0] === 0 }, key, at, { foes: Cast.KEYS })
+      : { fresh: [], ...Album.award(a, { lucky: v?.tone === 'good' && v.key !== 'light', foes: Cast.KEYS }, at) };
+    if (o.a !== a) Store.saveAlbum(o.a);
+    if (o.fresh.length || o.tro.length) g.fresh = { yaku: o.fresh, tro: o.tro, n: Album.kinds(o.a) };
+  }
+  const troLine = l => l?.length > 1 ? `<div class="trow many"><small>トロフィーを${l.length}個獲得</small><ul>${l.map(Album.trophy).filter(Boolean).map(t => `<li>${Album.cup(t, true)}<b>${t.name}</b></li>`).join('')}</ul></div>` : (l || []).map(id => { const t = Album.trophy(id); return t ? `<p class="trow">${Album.cup(t, true)}<span><small>トロフィー獲得</small><b>${t.name}</b>${t.how}</span></p>` : ''; }).join('');
+  const freshHtml = () => g.fresh && !g.exam ? `${troLine(g.fresh.tro)}${g.fresh.yaku.length ? `<p class="rev2"><b>はじめて和了った役</b>${g.fresh.yaku.join('、')} <small>(全${Album.YAKU.length}種類のうち${g.fresh.n}種類を達成)</small></p>` : ''}` : '';
+  // これまでの記録から取れる分は、黙って渡す
+  async function syncAlbum() { const a = Album.fix(Store.album()), o = Album.award(a, albumCtx(await Store.records()), new Date().toISOString()); if (o.tro.length) Store.saveAlbum(o.a); return o; }
+  const day = s => { const d = new Date(s); return isNaN(d) ? '' : `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+  const yakuPage = a => `<p class="sum"><span><b>${Album.kinds(a)}</b> / ${Album.YAKU.length}種類</span>${a.best ? `<span>最高 <b>${num(a.best.total)}点</b></span>` : ''}<small>役を押すと、作り方と記録が出ます</small></p>${Album.GROUPS.map(([name, l], i) => `<div class="keep yg"><h3><span>${name}</span><small data-g="${i}">${l.filter(y => a.yaku[y[0]]).length} / ${l.length}</small></h3><div class="ycs">${l.map(y => { const o = a.yaku[y[0]]; return `<button type="button" class="yc${o ? ' on' : ''}" data-y="${y[0]}" aria-pressed="false">${y[0]}<i>${o ? `${o.n}回` : 'まだ'}</i></button>`; }).join('')}</div></div>`).join('')}`;
+  const troPage = (a, c) => `<p class="sum"><span><b>${Album.TROPHIES.filter(t => a.got[t.id]).length}</b> / ${Album.TROPHIES.length}個</span><small>1手戻った局と、やり直した局は数えません</small></p><ul class="tros">${Album.TROPHIES.map(t => { const at = a.got[t.id], p = !at && t.prog ? t.prog({ ...c, a }) : null; return `<li class="keep${at ? ' on' : ''}">${Album.cup(t, !!at)}<span><b>${t.name}</b><small>${t.how}</small><em>${at ? day(at) : p && p[1] > 1 ? `${Math.min(p[0], p[1])} / ${p[1]}` : 'まだ'}</em></span></li>`; }).join('')}</ul>`;
+  function bindYaku(a) {
+    dlg.querySelectorAll('.yc').forEach(b => { b.onclick = () => {
+      const was = b.getAttribute('aria-pressed') === 'true', n = b.dataset.y, y = Album.INFO[n], o = a.yaku[n];
+      dlg.querySelectorAll('.yc').forEach(x => x.setAttribute('aria-pressed', false)); dlg.querySelectorAll('.yg h3 small').forEach((e, i) => { const l = Album.GROUPS[i][1]; e.className = ''; e.textContent = `${l.filter(q => a.yaku[q[0]]).length} / ${l.length}`; });
+      if (was) return; b.setAttribute('aria-pressed', true); const e = b.closest('.yg').querySelector('small'); e.className = 'how';
+      e.textContent = `${n}(${y.han >= 13 ? '役満' : `${y.han}翻`}${y.open ? y.open < y.han ? `、鳴くと${y.open}翻` : '' : '、門前だけ'}) ${y.how}${o ? ` 最高${num(o.best)}点、初めては${day(o.at)}。` : ''}`;
+    }; });
   }
   function closeHand() {
     if (g.exam && g.guard && g.result.wins?.[0].from === 0) g.guard = Guard.hit(g.guard, g.result.wins.reduce((a, w) => a + w.r.total, 0));
@@ -1056,7 +1082,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
     if (hands && g.dream && !riding() && g.phase !== 'end' && g.pl.some((P, i) => i && P.melds.length > hands[i])) { const c = Dream.called(g, g.acts); swerve(hope, c); }
     if (hit) Fx.clear();
     const closed = follow(p, a);
-    if (g.phase === 'end' && !closed) { closeHand(); closeLap(); }
+    if (g.phase === 'end' && !closed) { closeHand(); closeLap(); collect(); }
     if (p === 0 && $('notice').dataset.kind === 'flow') $('notice').innerHTML = '';
     if (a.t === 'discard' && !shout) feel(p);
     advice = null; picking = false; sel = hov = clock = null; peek = forced = false;
@@ -1112,7 +1138,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
     const d = { moves, rise: a === b ? null : [b === 1 ? 'トップに立った！' : b < a ? `${b}位に浮上！` : `${b}位に後退……`, b < a ? 'up' : 'down'], lv: Math.max(...w.map(x => Fx.payLevel(x.r.total, x.r.yakuman))), fast, still, pot, total: moves.reduce((a, x) => a + x.n, 0), head: from === null ? `${NAMES[w[0].p]}のツモ` : `${NAMES[from]} <span>→</span> ${w.map(x => NAMES[x.p]).join('と')}`, seats: [0, 1, 2, 3].map(p => ({ name: NAMES[p], face: p ? Cast.svg(castOf(p), moodOf(p)) : '', before: r.before[p], after: g.scores[p], delta: r.delta[p], rank: [was.indexOf(p) + 1, now.indexOf(p) + 1] })) };
     d.label = moves.map(m => `${NAMES[m.from]}から${NAMES[m.to]}へ${num(m.n)}点`).join('、');
     // 矢印の前に、役、符と翻、「倍満！」を順に叫ぶ。最高速では、最後のひとことだけを矢印に重ねる。ダブロンは、人ごとに符と翻から
-    const voice = set.sound && set.voice && Sound.hasVoice(), yell = off('yell') ? [] : w.flatMap(x => Calc.shout(x.r).filter(c => w.length < 2 || c.kind !== 'yk' || x.r.yakuman).map(c => ({ ...c, p: x.p, t: w.length > 1 && c.kind === 'fh' ? `${NAMES[x.p]} ${c.t}` : c.t }))), last = yell.at(-1);
+    const voice = set.sound && set.voice && Sound.hasVoice(), yell = off('yell') ? [] : w.flatMap(x => Calc.shout(x.r).filter(c => w.length < 2 || c.kind !== 'yk' || x.r.yakuman).map(c => ({ ...c, isNew: !g.exam && x.p === 0 && c.kind === 'yk' && !!g.fresh?.yaku.includes(Album.plain(c.t)), p: x.p, t: w.length > 1 && c.kind === 'fh' ? `${NAMES[x.p]} ${c.t}` : c.t }))), last = yell.at(-1);
     if (!fast && yell.length) { let ms = 250; const pace = set.fast ? 0.75 : 1; for (const c of yell) { c.at = ms; ms += (voice ? 170 + 112 * c.say.replace(/[、！ャュョ]/g, '').length : c.kind === 'yk' ? 420 : 750) * pace + (c.kind === 'lim' ? 250 : 0); } d.calls = yell; d.lead = Math.round(ms); }
     d.review = reviewWin(); if (d.review && !fast) d.read = 1800; // 論評を読む間
     const T = Fx.payTime(d); at = at || (fast ? 150 : 1000);
@@ -2172,7 +2198,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
       else h += '<p>途中流局です。同じ親でもう一度打ちます。</p>';
     }
     const calm = calmed(); if (calm) h += `<p class="gain"><b>よく我慢した！</b><br>降りると決めてから${calm.n}巡、安全な牌を選び続けて放銃ゼロ。${r.delta[0] < 0 ? `払ったのはノーテンの${-r.delta[0]}点だけだ。` : '点も減っていない。'}<br>${oshi('推しも、いまの我慢をちゃんと見ていたぞ。')}</p>`;
-    h += reviewWinHtml();
+    h += freshHtml() + reviewWinHtml();
     if (r.type === 'win') h += `<div class="wh sm" style="align-items:center">ドラ表示 ${ind.map(mini).join('')}${r.ura ? '<span class="gap"></span>裏 ' + r.ura.map(mini).join('') : ''}</div>`;
     if (g.ext && g.hand >= g.length - 1 && !r.over && Math.max(...g.scores) < Game.GOAL) h += `<p class="gain"><b>${r.next.hand === g.length && g.hand < g.length ? `${Game.extName(g)}します` : '対局は続きます'}</b><br>まだ誰も30000点に届いていません。${r.next.hand >= g.length ? '次からは、誰かが届いた局で終わります。' : ''}</p>`;
     h += `<div class="col">${slim() ? '' : moveHtml()}</div>${g.exam ? dealtHtml() + '<p class="note">解説は、対局が終わってから出します。</p>' : waitHtml() + backNote()}`;
@@ -2197,13 +2223,14 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
       await Store.addRecord({ at: new Date().toISOString(), length: g.length, red: g.red, rank: rk.indexOf(0) + 1, score: g.scores[0], pt: pt[0], tally: t, foes: g.style ? [1, 2, 3].map(q => [g.style[q], rk.indexOf(q) + 1]) : undefined, ver: About.version, redone: !!g.redone, exam: !!g.exam, guard: g.guard && { left: g.guard.left, pass: Guard.pass(g.guard, rk.indexOf(0) + 1) }, pts: g.exam || undefined, re: !!(g.re || g.ace), judge: g.judge && { n: g.judge.n, miss: g.judge.miss, aidN: g.judge.aidN, aidMiss: g.judge.aidMiss, ph: g.judge.ph }, obs: g.obs?.[0], times: g.times, faults: g.all && Judge.faults(g.all).map(f => [f.key, f.n]) });
       if (g.exam) await reviewPast();
       if (g.guard) { set.guard = Guard.count(set.guard, Guard.pass(g.guard, rk.indexOf(0) + 1)); Store.saveSettings(set); }
+      g.tro = (await syncAlbum()).tro; // この対局で取ったトロフィー
       saveG(g);
     }
     const j = await judgeHtml();
     if (tab) render();
     open(`<h2>${!g.guard ? `${rk.indexOf(0) + 1}位でした` : Guard.pass(g.guard, rk.indexOf(0) + 1) ? '守りきった！' : '守れなかった……'}</h2>${pg('結果', `<table><tr><th>順位</th><th>持ち点</th><th>ポイント</th></tr>${rk.map((p, i) => `<tr class="${p ? '' : 'mine'}"><td>${i + 1}位 ${NAMES[p]}</td><td>${g.scores[p]}</td><td>${sign(pt[p])}</td></tr>`).join('')}</table>
       <p class="note" style="margin-top:8px">25000点持ち30000点返し、順位点は20-10です。${g.redone ? 'やり直した局があるので、この対局は平均順位に数えません。' : ''}</p>
-      <div class="col">${passHtml(set.guard)}${j.rank || ''}</div>`, 'split')}
+      <div class="col">${troLine(g.tro)}${passHtml(set.guard)}${j.rank || ''}</div>`, 'split')}
       ${pg('見直し', scenes().length ? '<div id="scene"></div>' : '', 'split')}${pg('失敗の癖', j.faults)}${pg('局面別', j.phase)}${pg('速さ', j.pace)}${g.re || g.ace ? '' : pg('等級', rankHtml(), 'split')}${pg('相手', personaHtml())}${pg('成績', await statsHtml() + (j.note || ''))}
       <div class="row"><button class="go" id="again" type="button">タイトル画面に戻る</button><button id="share" type="button">結果をXに投稿</button>${j.ai || ''}</div>`);
     if ($('scene')) { drawScene(); if (tab) win.show(tab); }
@@ -2390,10 +2417,10 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
     open(`<section class="pg one"><div class="dash"><button type="button" id="myrec" aria-label="あなたの成績"></button><button type="button" id="mystep" aria-label="今の等級と、次に覚える勝ち方"></button></div><div class="key"><p class="genre">${About.genre}${About.stage ? ` <small>${About.stage} v${About.version}</small>` : ''}</p><h1>${About.title}</h1><p class="st${set.oshi.length > 8 ? ' long' : ''}">${lead()}</p><p class="cp">${About.copy.replace('。', '。<br>')}</p><button type="button" id="myoshi">推しの名前<span>を${set.oshi ? '変える' : '登録する'}</span></button></div>
       <div class="modes">${live ? `<button type="button" id="cont" class="cont"><b>続きから</b><small>${esc($('mode').textContent)} ${Game.roundName(g)}</small></button>` : ''}${MODES.map(m => `<button type="button" id="${m[0]}"${m[0] === 'm-0' && !live ? ' class="main"' : ''}><b${m[0] === 'dream' && set.oshi.length > 4 ? ' class="long"' : ''}>${m[0] === 'dream' ? oshi(m[1]) : m[1]}</b><small>${sub(m)}</small></button>`).join('')}</div>
       ${crewHtml()}</section>
-      <div class="row"><button id="lecture" type="button">戦い方講座</button><button id="drill" type="button">待ち読みの練習</button><button id="set" type="button">設定と成績</button><button id="opening" type="button">オープニング</button><button id="about2" type="button">このゲームについて</button></div>`, null, 'home');
+      <div class="row"><button id="lecture" type="button">戦い方講座</button><button id="drill" type="button">待ち読みの練習</button><button id="album" type="button">役とトロフィー</button><button id="set" type="button">設定と成績</button><button id="opening" type="button">オープニング</button><button id="about2" type="button">このゲームについて</button></div>`, null, 'home');
     if (live) { $('cont').onclick = () => { close(); tick(); }; $('cont').focus({ preventScroll: true }); } else { dlg.tabIndex = -1; dlg.focus({ preventScroll: true }); }
     for (const m of [0, 1]) $('m-' + m).onclick = () => showPrep(m);
-    startCrew(); goalFill(); recFill(); $('mystep').onclick = showGoal; $('myrec').onclick = showStats;
+    startCrew(); goalFill(); recFill(); $('mystep').onclick = showGoal; $('myrec').onclick = () => showStats(); $('album').onclick = () => showStats('役');
     $('fate').onclick = () => startFate(); $('dream').onclick = prepDream; $('myoshi').onclick = showOshi;
     $('lecture').onclick = () => showLecture(showHome);
     $('drill').onclick = () => showDrill(showHome); $('set').onclick = () => showMenu(showHome);
