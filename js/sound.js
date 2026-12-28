@@ -88,11 +88,11 @@ const Sound = (() => {
     ['和了ろう', 'あがろう'], ['和了', 'あが'], ['鳴', 'な'], ['引く', 'ひく'], ['引け', 'ひけ'], ['押せ', 'おせ'], ['降り', 'おり'], ['突っ張', 'つっぱ'], ['狙', 'ねら'], ['打点', 'だてん'], ['剛腕', 'ごうわん'], ['勇者', 'ゆうしゃ'], ['一打', 'いちだ'], ['牌', 'ハイ'], ['1手', 'いって'], ['4着', 'よんちゃく'], ['手だ', 'てだ'],
   ];
   const read = t => READ.reduce((s, [a, b]) => typeof a === 'string' ? s.replaceAll(a, b) : s.replace(a, b), t);
-  function say(text, seat = 0, vol = 1, after = false) { // vol: 小さな声にするとき 1 より下げる。after: いまの声が終わってから言う
+  function say(text, seat = 0, vol = 1, after = false, rate = 1.15) { // vol: 小さな声にするとき 1 より下げる。after: いまの声が終わってから言う
     const { vs, pitch } = conf.voice && conf.vol ? cast() : { vs: [] };
     if (!vs.length) return false;
     const u = new SpeechSynthesisUtterance(read(text));
-    u.voice = vs[seat % vs.length]; u.lang = 'ja-JP'; u.pitch = pitch[seat]; u.rate = 1.15; u.volume = conf.vol * vol;
+    u.voice = vs[seat % vs.length]; u.lang = 'ja-JP'; u.pitch = pitch[seat]; u.rate = rate; u.volume = conf.vol * vol;
     if (!after) synth.cancel(); synth.speak(u);
     return true;
   }

@@ -5,7 +5,7 @@
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
   const set = Store.settings({ length: 4, red: true, hint: 'before', phase: true, fast: false, skipCall: false, stop: true, mark: true, auto: false, persona: 'guess', bub: true, anal: true, pops: true, exam: false, sound: true, se: true, voice: true, vol: 0.7, teach: true, nag: 'big', oshi: '', fates: [], quips: [], fx: true, bark: true, dream: { n: 0, win: 0, best: 0 }, calm: { n: 0, win: 0, best: 0 }, still: false, lead: true, opened: false, span: 'game', tour: { n: 0, top: 0, best: 0 }, hide: [] });
   // 時間で消える表示のうち、設定で出さないことにしたもの。[キー, 名前, 説明]
-  const TOASTS = [['flow', '序盤・中盤・終盤に入った知らせ', '出さなくても、方針は「狙い」の欄に残ります'], ['say', 'コーチのひとこと', '出さなくても、同じ内容が「一手」の欄に出ます'], ['lesson', '指導の卒業と復活'], ['step', '1手戻る、進むの説明'], ['call', 'ポン、チー、カン、リーチの大きな文字', '出さないときは、相手の手牌に小さな札を付けます'], ['gasp', '危険牌を通したときの相手の驚き', `${About.exam}だけ`], ['plan', '作戦ボード(だれに何をすれば勝てるか)', '出さなくても、卓の左下の札を押すと開きます'], ['oya', '親番、連荘、親流れのひとこと'], ['mad', '長く止まっているときの、相手の催促', '「トイレ」を押している間は出ません'], ['pay', '和了したときに、点が流れる大きな矢印', '出さなくても、結果の画面に同じ動きの図が出ます']];
+  const TOASTS = [['flow', '序盤・中盤・終盤に入った知らせ', '出さなくても、方針は「狙い」の欄に残ります'], ['say', 'コーチのひとこと', '出さなくても、同じ内容が「一手」の欄に出ます'], ['lesson', '指導の卒業と復活'], ['step', '1手戻る、進むの説明'], ['call', 'ポン、チー、カン、リーチの大きな文字', '出さないときは、相手の手牌に小さな札を付けます'], ['gasp', '危険牌を通したときの相手の驚き', `${About.exam}だけ`], ['plan', '作戦ボード(だれに何をすれば勝てるか)', '出さなくても、卓の左下の札を押すと開きます'], ['oya', '親番、連荘、親流れのひとこと'], ['mad', '長く止まっているときの、相手の催促', '「トイレ」を押している間は出ません'], ['pay', '和了したときに、点が流れる大きな矢印', '出さなくても、結果の画面に同じ動きの図が出ます'], ['yell', '和了したときの、役と「倍満！」などの読み上げ', '矢印の前に出ます。画面を押すと飛ばせます']];
   const off = k => Array.isArray(set.hide) && set.hide.includes(k);
   // 指導の要素。前の版の設定で消してあったものは、手動で消したものとして固定する
   set.dan ??= set.bub;
@@ -320,7 +320,8 @@
     const how = fold ? 'いまは引け。振り込んだら遠のく' : p && to && to.kind !== 'top' ? howText(p, to) || (t.last ? 'この形では足りない。手を高くしろ' : 'この局で差を詰めろ') : to?.kind === 'top' ? '安くても和了れば、逃げ切りに近づく' : !to && p ? '和了ればトップに立つ' : '';
     const v = r => !r ? '役満でも不足' : r.text.replace(/\d+/g, n => num(+n)), cell = (n, r, c, ok) => `<li class="${ok === undefined ? '' : ok ? 'yes' : 'no'}"><small>${n}</small>${v(r)}</li>`, o = p?.ok || {};
     const ways = !to ? '' : to.kind === 'top' ? `<ul>${cell(`${who}に振ると抜かれる点`, to.direct)}${cell(`${who}のツモで抜かれる点`, to.tsumo)}</ul>` : to.kind === 'reach' ? `<ul>${cell('ツモなら', to.tsumo, '', o.tsumo)}${cell('ロンなら', to.other, '', o.other)}</ul>` : `<ul>${cell(`${who}からロン`, to.direct, '', o.direct)}${cell('ツモ', to.tsumo, '', o.tsumo)}${cell('ほかの人からロン', to.other, '', o.other)}</ul>`;
-    return { head, two, gap, how, ways, d, p: fold ? null : p, face: to?.q || 0, fold };
+    const lead = !to ? gap : to.kind === 'reach' ? `30,000点まで、${gap}` : !to.gap ? `${who}と同点` : to.kind === 'top' ? `${who}に${yen(to.gap)}のリード` : `${to.rank}位の${who}まで、あと${yen(to.gap)}`;
+    return { head, two, gap, lead, how, ways, d, p: fold ? null : p, face: to?.q || 0, fold };
   }
   // 和了ったあとの点と順位。ロンは、点を減らす相手を決めずに見る
   function resultHtml(p) {
@@ -329,8 +330,10 @@
     return `<p class="res"><b>${yakuOf(e)}</b><span>${ts ? 'ツモ' : dir ? `${NAMES[q]}からロン` : 'ロン'} <em>${yen(ts ? e.tsumo.total : e.pt)}</em></span><span>${num(g.scores[0])}→<em>${num(g.scores[0] + add)}</em></span><strong>${even ? `${rank}位に立つ` : now === rank ? `${now}位のまま` : `${now}位→${rank}位`}</strong></p>`;
   }
   function boardHtml() {
+    // 合言葉(「逃げ切れ」など)は、縮んだあとに枠なしの大きな文字で出る。同じ言葉が2度出ないよう、枠の中には点差だけを書く
+    const solo = !guided() || g.pl[0].riichi || off('plan') || planHtml().fold;
     const x = planHtml(), p = x.p, need = new Set(p?.need), names = p && [...new Set(p.need.map(kind))].map(k => { const n = p.need.filter(i => kind(i) === k).length; return kname(k) + (n > 1 ? `${n}枚` : ''); }).join('・'), melds = g.pl[0].melds;
-    return `<div class="board" role="status"><div class="bh">${x.face ? Cast.svg(castOf(x.face), moodOf(x.face)) : ''}<h3>${x.head}<small>${x.gap}</small></h3></div>${x.how ? `<p class="how">${x.how}</p>` : ''}${x.ways}${x.d ? `<p class="deal"><b>${x.d.title}</b><span>${x.d.text}</span></p>` : ''}${p ? `<div class="form"><h4>目指す形<small>あと${p.need.length}枚: ${names}</small></h4><div class="tl14">${p.tiles.map(i => `<span class="${need.has(i) ? 'nd' : ''}">${mini(i)}</span>`).join('')}${melds.map(m => `<span class="ml">${m.tiles.map(mini).join('')}</span>`).join('')}</div>${resultHtml(p)}</div>` : ''}</div>`;
+    return `<div class="board" role="status"><div class="bh">${x.face ? Cast.svg(castOf(x.face), moodOf(x.face)) : ''}<h3>${solo ? `${x.head}<small>${x.gap}</small>` : x.lead}</h3></div>${x.how ? `<p class="how">${x.how}</p>` : ''}${x.ways}${x.d ? `<p class="deal"><b>${x.d.title}</b><span>${x.d.text}</span></p>` : ''}${p ? `<div class="form"><h4>目指す形<small>あと${p.need.length}枚: ${names}</small></h4><div class="tl14">${p.tiles.map(i => `<span class="${need.has(i) ? 'nd' : ''}">${mini(i)}</span>`).join('')}${melds.map(m => `<span class="ml">${m.tiles.map(mini).join('')}</span>`).join('')}</div>${resultHtml(p)}</div>` : ''}</div>`;
   }
   // 縮んだあとの合言葉。枠を付けず、捨て牌の上に大きく透かして重ねる。出た直後だけ濃く、すぐ薄くなる
   function lineHtml() {
@@ -434,7 +437,7 @@
       const rec = a.t === 'tsumo' && shown() && !Bark.cheapTsumo(g) || a.t === 'ankan' && kan || best && best.t === a.t && String(best.use || '') === String(a.use || '');
       const pics = a.use && a.t !== 'minkan' ? a.use.slice().sort((x, y) => x - y).map(mini).join('') : a.k !== undefined ? mini(plain(a.k)) : '';
       if (a.t === 'bend') return `<button type="button" data-i="${i}" class="bend">運命を変える${mini(fresh1().id)}</button>`;
-      return `<button type="button" data-i="${i}" class="${a.t === 'bend' ? 'bend' : a.t === 'ron' || a.t === 'tsumo' ? 'win' : a.t === 'pass' ? 'pass' : ''} ${rec ? 'rec' : ''}">${LABEL[a.t]}${pics}</button>`;
+      return `<button type="button" data-i="${i}" class="${a.t === 'bend' ? 'bend' : a.t === 'ron' || a.t === 'tsumo' ? 'win' : a.t === 'pass' ? 'pass' : ''} ${rec ? 'rec' : ''}">${LABEL[a.t]}${a.t === 'pass' && passable() ? '<small>どこを押しても</small>' : ''}${pics}</button>`;
     });
   }
 
@@ -964,13 +967,40 @@
     setTimeout(() => { if (talk !== x) return; for (const e of document.querySelectorAll('.talk')) e.classList.add('bye'); setTimeout(() => { if (talk === x) { talk = null; drawBubs(); } }, FADE); }, GASP);
   }
   // ---- 席を外す。戻るまで対局と考慮時間を止め、その間は相手3人がおしゃべりする ----
+  // 待つ画面には、順位、必要な点、これからの戦術もまとめて出す
   const canLeave = () => !atHome && inHand() && !riding();
+  // 席を外している間に見る、作戦のまとめ。[順位と点数, これからの戦術]。戦術は、指導を出している対局だけ
+  function briefHtml() {
+    const order = Game.ranking(g), me = order.indexOf(0), known = guided() || g.exam, t = known ? Edge.goal(g) : null, f = x => x ? x.text.replace(/\d+/g, n => num(+n)) : '役満でも不足';
+    const left = Array.from({ length: Math.max(0, g.length - g.hand - 1) }, (_, i) => g.hand + 1 + i), own = left.find(h => (g.first + h) % 4 === 0), dealer = Game.dealer(g) === 0;
+    const ladder = `<ol class="lad">${order.map((p, i) => { const d = g.scores[p] - g.scores[0]; return `<li class="${p ? '' : 'me'}"><b>${i + 1}位</b><span>${NAMES[p]}${p === Game.dealer(g) ? '<em>親</em>' : ''}</span><strong>${num(g.scores[p])}</strong><small>${p ? `${d > 0 ? '+' : d < 0 ? '−' : '±'}${num(Math.abs(d))}` : ''}</small></li>`; }).join('')}</ol>`;
+    let need = '', plan = '';
+    if (t) {
+      const x = planHtml(), top = t.rows[0], far = me > 0 && t.to && !(t.to.kind === 'up' && t.to.rank === 1) && t.to.kind !== 'reach' && !top.me;
+      need = `<h3>勝つための点数</h3><p class="bg"><b>${x.head}</b><span>${x.gap}</span></p>${x.ways}${far ? `<p class="far"><b>1位の${NAMES[top.q]}まで${yen(top.diff)}</b>直撃${f(top.direct)}、ツモ${f(top.tsumo)}、ほかの人から${f(top.other)}</p>` : ''}`;
+    }
+    if (known) {
+      const x = planHtml(), p = x.p, a = guided() && shown() && !g.pl[0].riichi ? aims()[0] : null, li = [], add = (h, b, s = '') => li.push(`<li><small>${h}</small><b>${b}</b>${s ? `<span>${s}</span>` : ''}</li>`);
+      if (guided() && g.pl[0].riichi) add('いまの手', 'リーチ中。あとは当たり牌を待つだけ');
+      else if (x.fold) add('いまの手', '降りる場面。安全な牌から切れ', '振り込まずに局を終えて、次の局に勝負を残す。');
+      else if (a) add('いまの手', `${a.label}で${yen(t.pt)}以上を目指す`, p ? `あと${p.need.length}枚: ${[...new Set(p.need.map(kind))].map(kname).join('・')}。${x.how ? x.how + '。' : ''}` : x.how ? x.how + '。' : '');
+      if (x.d) add('親番の使い方', x.d.title, x.d.text);
+      if (guided() && flow && !x.fold && !g.pl[0].riichi) add(`${flow.name}の打ち方`, flow.title, flow.text);
+      add('残りの局', left.length ? `このあと${left.length}局` : 'この局が最後', `${dealer ? 'いまがあなたの親番。' : ''}${own !== undefined ? `あなたの親番は${Game.roundName({ ...g, hand: own })}に来る。` : dealer ? '' : 'あなたの親番は、もう来ない。'}`);
+      plan = `<ul class="tac">${li.join('')}</ul>`;
+    }
+    return [`${ladder}${need}`, plan];
+  }
   function leave() {
     if (!canLeave() || dlg.open) return;
     stopTimer(); sweep(); const t0 = Date.now(), who = { 1: castOf(1), 2: castOf(2), 3: castOf(3) }, next = Chat.script(who); let timer2 = 0, clock2 = 0;
     const secs = () => Math.floor((Date.now() - t0) / 1000), stamp = () => { const s = secs(); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
     const back = () => { clearTimeout(timer2); clearInterval(clock2); Sound.hush(); close(); stir(); if (!g.dream) { const q = 1 + (g.acts?.length || 0) % 3; chatter([{ q, text: Chat.LINES[who[q]].back }]); drawBubs(); } if (myTurn()) clockOn(); else tick(); };
-    open(`<h2>席を外しています</h2><p class="awt">対局は止まっています。ゆっくりどうぞ。<b id="awt">0:00</b></p><div class="aw">${[3, 2, 1].map(q => `<div class="aq" data-q="${q}"><span class="af">${Cast.svg(who[q], 'normal')}<small>${Cast.LIST[who[q]].short}</small></span><p></p></div>`).join('')}</div><div class="row"><button class="go" id="awb" type="button">戻りました</button></div>`, back, 'away');
+const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600, page = !plan ? pg('', rank, 'br') : wide ? pg('', `<div class="br2"><div>${rank}</div><div><h3>これからの戦術</h3>${plan}</div></div>`, 'br one') : pg('順位と点数', rank, 'br') + pg('戦術', plan, 'br');
+    open(`<h2>${Game.roundName(g)} 作戦会議</h2>${page}<div class="row"><button class="go" id="awb" type="button">戻りました</button></div>`, back, 'away');
+    { // キャラのおしゃべりは、ページをめくっても見えるように下の帯に置く
+      const el = document.createElement('div'); el.className = 'aw'; el.innerHTML = `${[3, 2, 1].map(q => `<div class="aq" data-q="${q}"><span class="af">${Cast.svg(who[q], 'normal')}<small>${Cast.LIST[who[q]].short}</small></span><p></p></div>`).join('')}<p class="awt">休憩<b id="awt">0:00</b></p>`; dlg.querySelector('.ft').prepend(el); win.layout();
+    }
     const talkOn = () => {
       const [q, text, end] = next(secs()), box = dlg.querySelector(`.aq[data-q="${q}"]`); if (!box) return;
       for (const e of dlg.querySelectorAll('.aq')) e.classList.toggle('now', e === box);
@@ -993,6 +1023,8 @@
     const from = g.turn; if (!p && a.t !== 'pass') board.open = false; // 打ったら、作戦ボードは縮める
     if (p === 0 && (a.t === 'discard' || a.t === 'riichi')) { const r = (set.fx || g.exam) && !g.pl[0].riichi ? Read.risks(g, 0)(kind(a.id)) : null; dared = r?.v >= Nag.RED ? { v: r.v, k: kind(a.id), q: r.by[0].q } : null; g.heat = r && g.exam ? r.v : undefined; }
     else if (p === 0) g.heat = undefined;
+    // 論評のために、この局で切った牌の放銃率を控える。1手戻って選び直したら、そこから書き直す
+    if (p === 0 && (a.t === 'discard' || a.t === 'riichi') && guided()) { const at = handKey() + '.' + (g.retry || 0), n = g.acts?.length || 0, v = Read.risks(g, 0)(kind(a.id)).v; g.peril = { at, l: [...(g.peril?.at === at ? g.peril.l.filter(x => x[0] < n) : []), [n, Math.round(v * 10) / 10]] }; }
     if (p === 0) g.tight = (a.t === 'discard' || a.t === 'riichi') && Read.choice(g, 0, a.id).tight; // 振り込んだとき、ほかに選びようがなかったか
     track(g, p, a);
     observe(p, a);
@@ -1062,21 +1094,40 @@
     return at ? at + 350 : 0;
   }
   // 和了の得点移動を画面いっぱいに見せる。at: ほかの演出が終わる時刻。全部が終わる時刻を返す
+  // あなたの和了への論評。指導つきの対局だけ。点と順位は、和了る前の局面で見る
+  function reviewWin() {
+    const r = g.result, w = r.type === 'win' && r.wins.find(x => x.p === 0); if (!guided() || hint() === 'off' || r.type !== 'win') return null;
+    if (!w) { // 振り込んだとき
+      if (r.wins.length > 1 || r.wins[0].from !== 0) return null; const g0 = { ...g, scores: r.before }, was = Game.ranking(g0).indexOf(0) + 1, order = Game.ranking(g), now = order.indexOf(0) + 1, d = Game.dealer(g), by = r.wins[0].p, to = Edge.goal(g0).to;
+      return Review.deal({ paid: -r.delta[0], was, now, by: NAMES[by], stopped: [1, 2, 3].filter(q => q !== by && g.pl[q].riichi).map(q => NAMES[q]).join('と'), flowed: d && by !== d && (now === 1 || to?.q === d) ? NAMES[d] : '', dealer: d === 0, over: r.over, left: Math.max(0, g.length - g.hand - 1), lead: g.scores[0] - g.scores[order[1]] });
+    }
+    const g0 = { ...g, scores: r.before }, t = Edge.goal(g0), d = Edge.deal(g0, t.to), was = Game.ranking(g0).indexOf(0) + 1, order = Game.ranking(g), now = order.indexOf(0) + 1, n = g.acts?.length || 0;
+    return Review.win({ total: w.r.total, turn: Math.max(1, g.pl[0].river.length + (w.from === null ? 1 : 0)), miss: g.log.filter(l => l.rank === 'miss' && !l.redo).length, risks: g.peril?.at === handKey() + '.' + (g.retry || 0) ? g.peril.l.filter(x => x[0] < n).map(x => x[1]) : [],
+      goal: t.pt, was, now, floor: d?.floor && !d.last ? d.floor.total : 0, aim: t.to?.rank || 1, dealer: Game.dealer(g) === 0, over: r.over, gap: g.scores[order[0]] - g.scores[0], lead: g.scores[0] - g.scores[order[1]] });
+  }
+  const reviewWinHtml = () => { const v = reviewWin(); return v ? `<p class="rev2 ${v.tone}"><b>${v.title}</b>${v.text}</p>` : ''; };
   function payShow(at) {
     const r = g.result, w = r.wins, moves = payList(), fast = turbo(), still = matchMedia('(prefers-reduced-motion:reduce)').matches, from = w[0].from, pot = r.delta.reduce((a, x) => a + x, 0);
     const order = s => Game.ranking({ ...g, scores: s }), was = order(r.before), now = order(g.scores), a = was.indexOf(0) + 1, b = now.indexOf(0) + 1; // あなたの順位が動いたら、中央にも大きく出す
     const d = { moves, rise: a === b ? null : [b === 1 ? 'トップに立った！' : b < a ? `${b}位に浮上！` : `${b}位に後退……`, b < a ? 'up' : 'down'], lv: Math.max(...w.map(x => Fx.payLevel(x.r.total, x.r.yakuman))), fast, still, pot, total: moves.reduce((a, x) => a + x.n, 0), head: from === null ? `${NAMES[w[0].p]}のツモ` : `${NAMES[from]} <span>→</span> ${w.map(x => NAMES[x.p]).join('と')}`, seats: [0, 1, 2, 3].map(p => ({ name: NAMES[p], face: p ? Cast.svg(castOf(p), moodOf(p)) : '', before: r.before[p], after: g.scores[p], delta: r.delta[p], rank: [was.indexOf(p) + 1, now.indexOf(p) + 1] })) };
     d.label = moves.map(m => `${NAMES[m.from]}から${NAMES[m.to]}へ${num(m.n)}点`).join('、');
+    // 矢印の前に、役、符と翻、「倍満！」を順に叫ぶ。最高速では、最後のひとことだけを矢印に重ねる。ダブロンは、人ごとに符と翻から
+    const voice = set.sound && set.voice && Sound.hasVoice(), yell = off('yell') ? [] : w.flatMap(x => Calc.shout(x.r).filter(c => w.length < 2 || c.kind !== 'yk' || x.r.yakuman).map(c => ({ ...c, p: x.p, t: w.length > 1 && c.kind === 'fh' ? `${NAMES[x.p]} ${c.t}` : c.t }))), last = yell.at(-1);
+    if (!fast && yell.length) { let ms = 250; const pace = set.fast ? 0.75 : 1; for (const c of yell) { c.at = ms; ms += (voice ? 170 + 112 * c.say.replace(/[、！ャュョ]/g, '').length : c.kind === 'yk' ? 420 : 750) * pace + (c.kind === 'lim' ? 250 : 0); } d.calls = yell; d.lead = Math.round(ms); }
+    d.review = reviewWin(); if (d.review && !fast) d.read = 1800; // 論評を読む間
     const T = Fx.payTime(d); at = at || (fast ? 150 : 1000);
-    Fx.later(() => { Fx.pay(d, endHold); Sound.play('fly', w[0].p); }, at);
+    if (d.review && !fast) Fx.later(() => Sound.say(d.review.title, 0, 1, true), at + T.flow);
+    Fx.later(() => Fx.pay(d, endHold), at); Fx.later(() => Sound.play('fly', w[0].p), at + (d.lead || 0));
+    if (d.calls) for (const c of d.calls) Fx.later(() => { Sound.play(c.kind === 'lim' ? 'slam' : 'tile', c.p); Sound.say(c.say, c.p, 1, false, c.kind === 'lim' ? 1.1 : 1.35); }, at + c.at);
+    else if (last?.kind === 'lim') Fx.later(() => Sound.say(last.say, last.p), at + T.hit);
     Fx.later(() => { Sound.play('slam', w[0].p); Sound.play(fast ? 'pour2' : 'pour', w[0].p); }, at + T.hit);
     if (d.lv === 5 && !fast) for (const x of [260, 620, 980]) Fx.later(() => Sound.play(x === 620 ? 'pour' : 'slam', w[0].p), at + T.hit + x); // 役満は、叩きつける音と点棒の音を重ねる
     return at + T.end;
   }
   // 発声(ポン、リーチ、ロンなど)でいったん止める。右下に残り秒数を出し、押すとすぐ進む
-  // 初期値は「鳴きと和了」。最高速は待ち時間なしの設定なので、選び直していなければ和了だけで止める
+  // 初期値は「和了だけ」。相手の鳴きのたびに待つのは面倒なので、選んだときだけ止める
   let stay = null, stayed = null, went = 0; // stay: 止まっている間の { go, tick }。stayed: もう止め終わった発声
-  const stayFor = () => set.stay ?? (set.fast === 2 ? 1 : 2), stayMs = () => set.fast ? 2000 : 3000;
+  const stayFor = () => set.stay ?? 1, stayMs = () => set.fast ? 2000 : 3000;
   const stayCall = () => stayFor() === 2 && !rush() && !riding(), stayWin = () => stayFor() > 0 && g.phase === 'end' && g.result.type === 'win';
   function stayOff() { if (!stay) return; clearInterval(stay.tick); stay = null; $('stay').hidden = true; }
   function stopTimer() { clearTimeout(timer); stayOff(); }
@@ -1087,6 +1138,16 @@
     el.style.setProperty('--ms', ms + 'ms'); el.hidden = false; show();
     timer = setTimeout(stay.go, ms);
   }
+  // 鳴くかを聞いている間は、ボタン以外のどこを押しても見送る。ロンできるときは、押し間違いで取り返しがつかないので、ボタンだけで受ける
+  // 出た瞬間の押し間違いを防ぐため、少しの間は受けない。なぞったとき(スクロールや文字の選択)も受けない
+  const passable = () => g.phase === 'react' && !dlg.open && !stay && buttons.some(a => a.t === 'pass') && !buttons.some(a => a.t === 'ron' || a.t === 'bend');
+  let askedAt = 0, passAt = null;
+  addEventListener('pointerdown', e => { passAt = passable() && e.button === 0 && Date.now() - askedAt > 350 ? [e.clientX, e.clientY, askedAt] : null; }, true);
+  addEventListener('pointerup', e => {
+    const d = passAt; passAt = null;
+    if (!d || d[2] !== askedAt || !passable() || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 12 || e.target.closest('button:not(:disabled),a,input,select,label,summary')) return;
+    const b = $('acts').querySelector('button.pass'); if (b) { went = Date.now(); b.click(); }
+  }, true);
   // どこを押しても進む。ふつうのボタンだけは、そのボタンの働きをさせる
   // disabled の牌には click が届かないので pointerup で受ける。止まる前から押していた指では進めない
   let held = null;
@@ -1102,7 +1163,7 @@
     e.preventDefault(); e.stopImmediatePropagation(); stay.go();
   }, true);
   // 局の終わりの演出を飛ばして、結果を出す
-  function endHold() { if (g.phase === 'end' && hold && !dlg.open) { hold = 0; Fx.clear(); stopTimer(); showResult(); } }
+  function endHold() { if (g.phase === 'end' && hold && !dlg.open) { hold = 0; Sound.hush(); Fx.clear(); stopTimer(); showResult(); } }
   addEventListener('keydown', e => { if (['Escape', 'Enter', ' '].includes(e.key) && $('pay')) { e.preventDefault(); endHold(); } });
   // 卓を押すと、時間で消える表示をすぐ消す。表示の下にあるボタンは押したことにしない。手牌はそのまま選べる
   $('fit').addEventListener('click', e => {
@@ -1131,7 +1192,8 @@
     const wait = rush() || turbo() ? 0 : shout && shout !== stayed ? 900 : set.fast ? 180 : 600;
     if (g.phase === 'end') {
       render(); const ms = turbo() ? hold : Math.max(hold, shout ? 1100 : 500);
-      if (shout && stayWin()) stayOn(ms + stayMs(), () => { hold = 0; Fx.clear(); showResult(); }); else timer = setTimeout(showResult, ms);
+      // 読み上げや論評で長くなった演出では、そのあとの待ちを短くする
+      if (shout && stayWin()) stayOn(ms + (hold > 5000 ? 1000 : stayMs()), () => { hold = 0; Fx.clear(); showResult(); }); else timer = setTimeout(showResult, ms);
       return;
     }
     if (g.phase === 'over') { render(); showFinal(); return; }
@@ -1156,7 +1218,7 @@
     if (agari) { render(); timer = setTimeout(() => apply(0, agari), rush() || turbo() ? 0 : 300); return; }
     if (g.phase === 'react') {
       if (acts.length === 1) { render(); timer = setTimeout(() => apply(0, { t: 'pass' }), 0); return; }
-      Sound.play('ask');
+      Sound.play('ask'); askedAt = Date.now();
       advice = g.dream ? foresee(acts) : Bark.call(g);
       if (!g.dream) thinWin(acts);
       if (!acts.some(a => a.t === advice.a.t)) advice = { a: { t: 'pass' }, why: 'スキップ設定に合わせています。' };
@@ -2075,6 +2137,22 @@
       <h3>次の一手ガイド</h3>${guide}<dl>${guide ? '' : alt + safe}${guide ? '' : !alt && !safe ? row('打牌', d.best ? 'この打牌が、計算上の最善でした。' : 'リーチ後なので、ほかの牌は選べませんでした。') : ''}
       ${back ? row('局の立て直し', `いま${back.me}位、${back.me === 1 ? '2位に' : '1つ上と'}${back.gap}点差。次は「${back.title}」`) : ''}</dl></section>`;
   }
+  // 点数計算。符、翻、基本点、支払いの順に、どう足してその点になったかを見せる。答えが実際に動いた点と合わないときは出さない
+  function calcHtml() {
+    const r = g.result; if (r.type !== 'win') return '';
+    const pot = Math.round(r.delta.reduce((a, x) => a + x, 0) / 1000), d = Game.dealer(g);
+    return r.wins.map((w, i) => {
+      const c = Calc.read(w, { seat: Game.seatWind(g, w.p), round: Game.roundWind(g), dealer: w.p === d, honba: i ? 0 : g.honba, sticks: i ? 0 : pot }); if (!c.ok || (r.wins.length === 1 && c.total !== r.delta[w.p])) return '';
+      const chip = (n, v, ks = []) => `<li>${ks.length ? `<span class="ts">${ks.map(k => mini(plain(k))).join('')}</span>` : ''}${n}<b>${v}</b></li>`, step = (h, body, ans) => `<section><h4>${h}</h4><div>${body}</div><strong>${ans}</strong></section>`;
+      return `<div class="calc">${r.wins.length > 1 ? `<h3>${NAMES[w.p]}</h3>` : ''}
+        ${c.fu ? step('符', c.fu.fixed ? `<p>${c.fu.fixed}</p>` : `<ul>${c.fu.l.map(x => chip(x[0], x[2], x[1])).join('')}</ul>${c.fu.note ? `<p>合計${c.fu.sum}符。${c.fu.note}</p>` : ''}`, `${c.fu.fu}<small>符</small>`) : ''}
+        ${step('翻', `<ul>${c.yaku.map(y => chip(y[0], w.r.yakuman ? '役満' : y[1])).join('')}</ul>`, w.r.yakuman ? '役満' : `${c.han}<small>翻</small>`)}
+        ${step('基本点', `<p>${c.base.text}</p>`, `${num(c.base.value)}<small>点</small>`)}
+        ${step('支払い', c.pay.map(x => `<p>${x[0]}: ${x[1]}${c.pay.length > 1 || c.tsumo ? ` = <b>${num(x[2])}</b>` : ''}</p>`).join(''), `${num(c.hand)}<small>点</small>`)}
+        ${c.extra.length ? step('追加', c.extra.map(x => `<p>${x[0]}: ${x[1]}</p>`).join(''), `+${num(c.total - c.hand)}<small>点</small>`) : ''}
+        <p class="sum">${NAMES[w.p]}の受け取り <b>${num(c.total)}点</b>${r.wins.length === 1 ? '<small>実際に動いた点数と一致</small>' : ''}</p></div>`;
+    }).join('');
+  }
   function showResult() {
     hold = 0; Fx.clear(); choosing = looking = false; render();
     if (g.dream) return showDream();
@@ -2094,17 +2172,18 @@
       else h += '<p>途中流局です。同じ親でもう一度打ちます。</p>';
     }
     const calm = calmed(); if (calm) h += `<p class="gain"><b>よく我慢した！</b><br>降りると決めてから${calm.n}巡、安全な牌を選び続けて放銃ゼロ。${r.delta[0] < 0 ? `払ったのはノーテンの${-r.delta[0]}点だけだ。` : '点も減っていない。'}<br>${oshi('推しも、いまの我慢をちゃんと見ていたぞ。')}</p>`;
+    h += reviewWinHtml();
     if (r.type === 'win') h += `<div class="wh sm" style="align-items:center">ドラ表示 ${ind.map(mini).join('')}${r.ura ? '<span class="gap"></span>裏 ' + r.ura.map(mini).join('') : ''}</div>`;
     if (g.ext && g.hand >= g.length - 1 && !r.over && Math.max(...g.scores) < Game.GOAL) h += `<p class="gain"><b>${r.next.hand === g.length && g.hand < g.length ? `${Game.extName(g)}します` : '対局は続きます'}</b><br>まだ誰も30000点に届いていません。${r.next.hand >= g.length ? '次からは、誰かが届いた局で終わります。' : ''}</p>`;
     h += `<div class="col">${slim() ? '' : moveHtml()}</div>${g.exam ? dealtHtml() + '<p class="note">解説は、対局が終わってから出します。</p>' : waitHtml() + backNote()}`;
     const more = g.exam || !g.start ? '' : `<div class="opts">${opt('lab', shot ? '同配牌・別の打ち手で比較' : 'この局を解析する', '別の打ち方ならどうなったか、一打ごとの損得も計算します')}${farBtn()}${g.re ? '' : opt('redoh', '禁断: この局をやり直す', '同じ配牌、同じ山で最初から打ち直します').replace('"opt"', '"opt taboo"')}</div>`;
     if (drill) {
       const was = drill.back.all[drill.i].d;
-      open(`<h2>${title}</h2>${pg('結果', `${was === undefined ? '' : `<p class="gain"><b>打ち直し ${sign(r.delta[0])}点</b><br>対局のときは ${sign(was)}点でした。引く牌は同じなので、差は選び方の違いです。1局の結果には運も入ります。</p>`}${h}`, 'split')}${slim() ? pg('得点移動', moveHtml()) : ''}${pg('読めたか', insightHtml(), 'split')}${pg('ふりかえり', reviewHtml())}
+      open(`<h2>${title}</h2>${pg('結果', `${was === undefined ? '' : `<p class="gain"><b>打ち直し ${sign(r.delta[0])}点</b><br>対局のときは ${sign(was)}点でした。引く牌は同じなので、差は選び方の違いです。1局の結果には運も入ります。</p>`}${h}`, 'split')}${pg('点数計算', calcHtml(), 'one')}${slim() ? pg('得点移動', moveHtml()) : ''}${pg('読めたか', insightHtml(), 'split')}${pg('ふりかえり', reviewHtml())}
         <div class="row"><button class="go" id="dback" type="button">見直しに戻る</button>${backBtns()}${LOOK}</div>`, view); bindBack(); $('dback').onclick = endDrill; $('dback').focus({ preventScroll: true });
       return;
     }
-    open(`<h2>${title}</h2>${pg('結果', h, 'split')}${slim() ? pg('得点移動', moveHtml()) : ''}${g.exam ? '' : pg('読めたか', insightHtml(), 'split') + (shot ? pg('放銃解剖', cardHtml(shot, looped() ? guideHtml() : '')) : '') + (mem ? '' : pg('ふりかえり', reviewHtml())) + pg('やり直しの結果', triesHtml()) + pg('調べる', more)}
+    open(`<h2>${title}</h2>${pg('結果', h, 'split')}${pg('点数計算', calcHtml(), 'one')}${slim() ? pg('得点移動', moveHtml()) : ''}${g.exam ? '' : pg('読めたか', insightHtml(), 'split') + (shot ? pg('放銃解剖', cardHtml(shot, looped() ? guideHtml() : '')) : '') + (mem ? '' : pg('ふりかえり', reviewHtml())) + pg('やり直しの結果', triesHtml()) + pg('調べる', more)}
       <div class="row"><button class="go" id="nx" type="button">${r.over ? '最終結果へ' : mem ? 'この結果で次の局へ' : '次の局へ'}</button>${backBtns()}${LOOK}</div>`, view); bindBack();
     if ($('lab')) { $('lab').onclick = showLab; if ($('redoh')) $('redoh').onclick = redoHand; }
     $('nx').onclick = () => { const was = Game.dealer(g); close(); Game.next(g, random); if (g.phase !== 'over') { g.log = []; g.guess = {}; delete g.retry; delete g.mat; delete g.tries; delete g.ahead; begin(); } lastGrade = shout = since = null; news = []; skipWin = false; talkOya(was); saveG(g); tick(); };

@@ -73,7 +73,9 @@ const Fx = (() => {
   // ---- 和了の得点移動。払う人から和了った人へ、画面全体を使って大きな矢印を飛ばし、点棒を流し込む ----
   // moves の v は、その和了の合計の点数。矢印の太さと派手さは、この点数で決まる。lv: 0=3900点未満、1=満貫未満、2=満貫、3=跳満、4=倍満以上、5=役満
   // d: { moves: [{ from, to, n, v }], lv, seats: [{ name, face, before, after, delta }], head, total, pot, fast, still, label }
-  const payTime = d => d.fast ? { fly: 60, hit: 260, flow: 520, end: 1200 } : { fly: 160, hit: 480, flow: [900, 1050, 1150, 1300, 1500, 2100][d.lv ?? 2], end: [2200, 2300, 2500, 2700, 2900, 3700][d.lv ?? 2] };
+  const payBase = d => d.fast ? { fly: 60, hit: 260, flow: 520, end: 1200 } : { fly: 160, hit: 480, flow: [900, 1050, 1150, 1300, 1500, 2100][d.lv ?? 2], end: [2200, 2300, 2500, 2700, 2900, 3700][d.lv ?? 2] };
+  // 役の読み上げ(d.calls)があれば、矢印はそのあとに飛ばす
+  const payTime = d => { const t = payBase(d), l = d.lead || 0; return { lead: l, fly: t.fly + l, hit: t.hit + l, flow: t.flow + l, end: t.end + l + (d.read || 0) }; };
   const payLevel = (v, yakuman) => yakuman ? 5 : v >= 16000 ? 4 : v >= 12000 ? 3 : v >= 7700 ? 2 : v >= 3900 ? 1 : 0;
   // 点数から太さ(画面の大きさに対する割合)を出す。1000点は細く、役満は画面をふさぐほど太い
   const THICK = [[1000, 0.016], [2000, 0.026], [3900, 0.042], [8000, 0.075], [12000, 0.1], [18000, 0.125], [24000, 0.145], [32000, 0.19], [48000, 0.215]];
@@ -107,7 +109,7 @@ const Fx = (() => {
     document.getElementById('pay')?.remove();
     const W = innerWidth, H = innerHeight, u = Math.min(W, H * 1.3), pw = Math.max(112, Math.min(290, u * 0.25)), ph = pw * 0.47, m = Math.max(13, u * 0.028), T = payTime(d);
     const S = [[W / 2, H - ph / 2 - m], [W - pw / 2 - m, H / 2], [W / 2, ph / 2 + m], [pw / 2 + m, H / 2]].map(([x, y]) => ({ x, y, w: pw, h: ph }));
-    const el = document.createElement('div'); el.id = 'pay'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', d.label); el.style.cssText = `--fly:${T.fly}ms;--hit:${T.hit}ms;--flow:${T.flow}ms;--dash:${T.hit - T.fly}ms;--pw:${pw}px;--ph:${ph}px`; el.className = `lv${d.lv ?? 2}${d.still ? ' still' : ''}`;
+    const el = document.createElement('div'); el.id = 'pay'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', d.label); el.style.cssText = `--lead:${T.lead}ms;--fly:${T.fly}ms;--hit:${T.hit}ms;--flow:${T.flow}ms;--dash:${T.hit - T.fly}ms;--pw:${pw}px;--ph:${ph}px`; el.className = `lv${d.lv ?? 2}${d.still ? ' still' : ''}`;
     const lv = d.lv ?? 2, many = d.moves.length > 2, roads = d.moves.map(x => road(x.from, x.to, S, W, H)), wide = x => Math.max(11, u * thick(x.v) * (many ? 0.82 : 1)); // ツモは3本が集まるので、少し細くする
     const art = d.moves.map((x, i) => { const r = roads[i], w = wide(x), id = 'pm' + i; return `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><path class="wipe" d="${r.d}" pathLength="1" fill="none" stroke="#fff" stroke-width="${w * 4}"/></mask><linearGradient id="pg${i}" gradientUnits="userSpaceOnUse" x1="${r.a[0]}" y1="${r.a[1]}" x2="${r.b[0]}" y2="${r.b[1]}"><stop offset="0" stop-color="#e2553f"/><stop offset=".55" stop-color="#ff9d3c"/><stop offset="1" stop-color="#ffe06b"/></linearGradient><g mask="url(#${id})"><path class="arw" d="${arrow(r, w)}" fill="url(#pg${i})"/>${lv > 2 ? `<path class="core" d="${arrow(r, w * 0.42)}"/>` : ''}</g>`; }).join('');
     // 点棒と金貨。金額が多いほどたくさん流す
@@ -116,7 +118,13 @@ const Fx = (() => {
     const tags = d.moves.length > 1 ? d.moves.map((x, i) => { const q = roads[i].P[(x.from + x.to) % 2 ? 18 : 9]; return `<u style="left:${q[0]}px;top:${q[1]}px">${comma(x.n)}</u>`; }).join('') : '';
     const to = S[d.moves[0].to], rays = lv > 2 ? `<s class="rays" style="left:${to.x}px;top:${to.y}px"></s>` : ''; // 跳満から上は、和了った人から光が広がる
     el.innerHTML = `${rays}<svg width="${W}" height="${H}" aria-hidden="true">${art}</svg>${lv === 5 && !d.still ? '<s class="flash"></s>' : ''}${bits}${seat}${tags}<div class="pc"${H > W * 1.1 ? free(d.moves) : ''}><small>${d.head}</small><b>${comma(d.total)}<span>点</span></b>${d.pot ? `<small class="pot">供託 +${comma(d.pot)}</small>` : ''}${d.rise ? `<strong class="rise ${d.rise[1]}">${d.rise[0]}</strong>` : ''}</div>`;
+    if (d.review) { const v = document.createElement('div'); v.className = `rev ${d.review.tone}`; v.innerHTML = `<b>${d.review.title}</b><span>${d.review.text}</span>`; el.append(v); }
     el.onclick = skip; document.body.append(el);
+    if (d.calls?.length) { // 役を1つずつ出す。大きな帯を、矢印が飛ぶ直前に片付ける
+      const y = document.createElement('div'); y.className = 'yell'; y.innerHTML = `<small>${d.head}</small><ul>${d.calls.filter(c => c.kind === 'yk').map(c => `<li>${c.t}${c.sub ? `<b>${c.sub}</b>` : ''}</li>`).join('')}</ul>${d.calls.filter(c => c.kind !== 'yk').map(c => `<strong class="${c.kind}">${c.t}</strong>`).join('')}`; el.append(y);
+      const l = [...y.querySelectorAll('li'), ...y.querySelectorAll('strong')], q = [...d.calls.filter(c => c.kind === 'yk'), ...d.calls.filter(c => c.kind !== 'yk')];
+      q.forEach((c, i) => later(() => l[i].classList.add('on'), c.at)); later(() => { y.classList.add('bye'); el.classList.add('go'); }, T.lead);
+    } else el.classList.add('go');
     // 持ち点の数字を、流れに合わせて動かす
     const t0 = performance.now(), nums = [...el.querySelectorAll('[data-p]')];
     const step = now => {
