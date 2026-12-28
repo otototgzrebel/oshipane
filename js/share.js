@@ -5,7 +5,7 @@ const Share = (() => {
     const game = d.length === 4 ? '東風戦' : '半荘', join = tail => [...(d.dream?.final ? [`指導打ち麻雀『${About.title}』の「${About.dreamName(d.oshi)}」東風戦で${d.dream.final.rank}位、${d.dream.final.score}点。`, `つかんだ未来は合計${d.dream.total}点${d.dream.bent ? ` ※運命を${d.dream.bent}回変えた` : ''}`] : d.dream ? [`指導打ち麻雀『${About.title}』の「${About.dreamName(d.oshi)}」で${d.dream.limit ? d.dream.limit + '、' : ''}${d.dream.total}点を和了。`, `${d.dream.yaku}${d.dream.sure ? `(皮算用の${d.dream.pct}%を実現)` : ''}${d.dream.again ? ` ※${d.dream.again + 1}回目の挑戦` : ''}${d.dream.bent ? ` ※運命を${d.dream.bent}回変えた` : ''}`] : d.fate ? [`指導打ち麻雀『${About.title}』の「運命の一局」を突破。`, `「${d.fate.title}」${d.fate.want}`] : head), tail, '#' + About.title].join('\n');
     const head = [
       d.level ? `指導打ち麻雀『${About.title}』の${About.exam}で【${d.level}・${d.type}】${d.provisional ? '(暫定)' : ''}` : `指導打ち麻雀『${About.title}』で打ってきた。${d.type ? `打ち方は【${d.type}】` : ''}`,
-      `${game} ${d.rank}位 ${d.score.toLocaleString('ja-JP')}点${d.redone ? ' ※局のやり直しあり' : ''}`,
+      `${d.guard ? `${d.guard.pass ? '推しを守りきって合格' : '推しを守れず不合格'}(盾${d.guard.left}/3) ` : ''}${game} ${d.rank}位 ${d.score.toLocaleString('ja-JP')}点${d.redone ? ' ※局のやり直しあり' : ''}`,
     ];
     // 長さに余裕があれば、2つ目の出来事も1つだけ添える
     const more = (d.more || []).find(m => weight(join(d.quip + m), About.url) <= 280);

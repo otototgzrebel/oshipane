@@ -6,7 +6,7 @@
 <title>おしパネ</title>
 <meta name="description" content="雀○・ホ○じゃん・一番○等の雪辱を果たす1人用リーチ麻雀『おしパネ』。指導打ち麻雀。データ指導とループでランク上位を目指し、「もう推しに親っパネを振り込ませない」。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yomogi&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reggae+One&text=%E3%83%AA%E3%83%BC%E3%83%81%E3%82%BF%E3%83%B3%E3%83%83%E3%83%AD%E8%A6%AA%E3%81%A3%E3%83%91%E3%83%8D%E9%99%8D%E6%AE%B5%E7%82%B9%E3%80%82%EF%BC%8101238&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reggae+One&text=%E3%83%AA%E3%83%BC%E3%83%81%E3%82%BF%E3%83%B3%E3%83%83%E3%83%AD%E8%A6%AA%E3%81%A3%E3%83%91%E3%83%8D%E9%99%8D%E6%AE%B5%E7%82%B9%E3%80%82%EF%BC%8101238%E5%85%88%E3%81%AB%E5%92%8C%E4%BA%86%E3%81%A6%E6%8A%9C%E3%81%91%E5%87%BA%E3%81%9B%E4%B8%8B%E5%AE%B6%E5%AF%BE%E9%9D%A2%E4%B8%8A%E3%81%8B%E3%82%89%E9%80%83%E3%81%92%E5%88%87%E3%82%8C%E3%82%92%E3%81%B04%E4%BD%8D%2C%E4%B9%97&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,6 +16,7 @@
   <p id="mode"></p>
   <div id="points" aria-live="polite"></div>
   <button id="mute" type="button" aria-label="音"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+  <button id="away" type="button" title="席を外す(戻るまで対局が止まります)" hidden>トイレ</button>
   <button id="menu" type="button">メニュー</button>
 </header>
 <section id="fit" aria-label="卓"><div id="stage">
@@ -38,6 +39,7 @@
     <div class="pg" data-tab="勝ち筋" id="p-win"><div id="win"></div></div>
     <div class="pg" data-tab="皮算用" id="p-plan"><div id="plan"></div></div>
     <div class="pg" data-tab="一手" id="p-now"><div id="grade"></div><div id="advice"></div><button type="button" id="sim" hidden>シミュレーションで比べる</button></div>
+    <div class="pg" data-tab="役目" id="p-role"><div id="role"></div></div>
     <div class="pg" data-tab="候補" id="p-cand"><div id="cand"></div></div>
     <div class="pg" data-tab="記憶" id="p-mem"><div id="mem"></div></div>
     <div class="pg" data-tab="表示" id="p-opt">
@@ -77,6 +79,7 @@
   <button type="button" id="autoWin" aria-pressed="false">自動で<wbr>和了</button>
 </div>
 </main>
+<button id="stay" type="button" aria-label="先へ進む" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle class="go" cx="32" cy="32" r="28" pathLength="1"/></svg><b></b><small>押すと進む</small></button>
 <dialog id="dlg"></dialog>
 <script src="js/book.js"></script>
 <script src="js/lesson.js"></script>
@@ -98,6 +101,7 @@
 <script src="js/sound.js"></script>
 <script src="js/route.js"></script>
 <script src="js/edge.js"></script>
+<script src="js/role.js"></script>
 <script src="js/master.js"></script>
 <script src="js/master-net.js"></script>
 <script src="js/mentor.js"></script>
@@ -110,7 +114,9 @@
 <script src="js/fates-make.js"></script>
 <script src="js/fates-pool.js"></script>
 <script src="js/purse.js"></script>
+<script src="js/guard.js"></script>
 <script src="js/cast.js"></script>
+<script src="js/chat.js"></script>
 <script src="js/opening.js"></script>
 <script src="js/ui.js"></script>
 <script data-goatcounter="https://otototgz.goatcounter.com/count"

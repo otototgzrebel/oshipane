@@ -44,7 +44,7 @@ const Lesson = (() => {
     const sum = (a, f) => a.reduce((s, r) => s + (f(r) || 0), 0), J = k => sum(rs, r => r.judge[k]), n = J('n'), miss = J('miss'), aidN = J('aidN'), aidMiss = J('aidMiss');
     if (n >= 20) st.past = { n, miss };
     const own = rs.filter(r => r.judge.n >= 20 && r.judge.aidN <= r.judge.n * 0.1), m = sum(own, r => r.judge.n), threat = sum(own, r => r.obs?.threat);
-    const bad = k => sum(own, r => sum(r.faults || [], f => ITEMS[k].hit(f[0]) && f[1])), src = own.length && own.every(r => r.exam) ? '段位検定' : '対局';
+    const bad = k => sum(own, r => sum(r.faults || [], f => ITEMS[k].hit(f[0]) && f[1])), src = own.length && own.every(r => r.exam) ? '検定' : '対局';
     // [母数, ミス, 必要な母数, これ以下なら外す, これ以上なら戻す]
     const T = {
       mark: n >= 40 ? [n, miss, 40, 0.25, 0.4] : [aidN, aidMiss, 60, 0.05, 2],

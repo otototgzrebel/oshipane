@@ -37,6 +37,10 @@ const Sound = (() => {
     stop: (c, o, t) => [0, 0.13].forEach(d => tone(c, o, t + d, 740, 0.12, 0.16, 'square')),
     // 牌を台に叩きつける: 強い打牌の音に、台の低い響きを重ねる
     slam: (c, o, t) => { tap(c, o, t, 1.3); tone(c, o, t, 78, 0.4, 0.65); tone(c, o, t, 130, 0.22, 0.3, 'triangle'); tap(c, o, t + 0.09, 0.35); tap(c, o, t + 0.16, 0.2); },
+    // 大きな矢印が飛ぶ風切り音と、点棒がじゃらじゃら流れ込む音
+    fly: (c, o, t) => { const w = c.createOscillator(), g = c.createGain(); w.type = 'sawtooth'; w.frequency.setValueAtTime(160, t); w.frequency.exponentialRampToValueAtTime(1100, t + 0.3); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13, t + 0.22); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34); w.connect(g).connect(o); w.start(t); w.stop(t + 0.36); },
+    pour: (c, o, t) => { for (let i = 0; i < 34; i++) { const at = t + i * 0.025 + Math.random() * 0.02, f = 2300 + Math.random() * 2600; tone(c, o, at, f, 0.06, 0.055, 'triangle'); if (i % 3 === 0) tap(c, o, at, 0.16); } },
+    pour2: (c, o, t) => { for (let i = 0; i < 13; i++) tone(c, o, t + i * 0.022, 2300 + Math.random() * 2600, 0.05, 0.055, 'triangle'); },
     brave: (c, o, t) => [392, 523, 659, 784].forEach((f, i) => tone(c, o, t + i * 0.07, f, i === 3 ? 0.7 : 0.16, 0.15, 'sawtooth')),
     fit: (c, o, t) => { tone(c, o, t, 300, 0.07, 0.16); tone(c, o, t + 0.05, 520, 0.09, 0.14); },
     ask: (c, o, t) => tone(c, o, t, 880, 0.16, 0.12),
@@ -74,6 +78,7 @@ const Sound = (() => {
   // 読み上げの声は、麻雀の言葉を読み違える(中=なか、和了=わりょう など)。声に渡す前にかなにする。画面の文字は変えない
   const TILE = { 東: 'トン', 南: 'ナン', 西: 'シャー', 北: 'ペー', 白: 'ハク', 發: 'ハツ', 中: 'チュン' }, SUIT = { 萬: 'マンズ', 筒: 'ピンズ', 索: 'ソーズ' }, NUM = ['', 'イー', 'リャン', 'サン', 'スー', 'ウー', 'ロー', 'チー', 'パー', 'キュー'];
   const READ = [
+    ['上家', 'カミチャ'], ['下家', 'シモチャ'], ['対面', 'トイメン'],
     [/役牌 ?([東南西北白發中])/g, (_, k) => 'ヤクハイの' + TILE[k]], [/三色同順\((\d)(\d)(\d)\)/g, (_, a, b, c) => `サンショク、${NUM[a]}${NUM[b]}${NUM[c]}`], [/一色\(([萬筒索])\)/g, (_, k) => '一色、' + SUIT[k]], [/一気通貫\(([萬筒索])\)/g, (_, k) => 'イッツウ、' + SUIT[k]],
     [/([1-9])([萬筒索])/g, (_, n, k) => NUM[n] + { 萬: 'マン', 筒: 'ピン', 索: 'ソウ' }[k]], [/[東南西北白發中](?=$|[をはがと、。！])/g, k => TILE[k]],
     // 助詞の「は」「へ」は、前の言葉とつながって「ハ」「ヘ」と読まれることがある(点数はいらない=入らない)。音のとおりに書く
@@ -92,5 +97,5 @@ const Sound = (() => {
     return true;
   }
   synth?.getVoices(); // 声の一覧は遅れて届くので、先に頼んでおく
-  return { SE, play, say, read, wake, set(c) { conf = { ...conf, ...c }; if (!conf.voice || !conf.vol) synth?.cancel(); }, hasVoice: () => voices().length > 0 };
+  return { SE, play, say, read, wake, set(c) { conf = { ...conf, ...c }; if (!conf.voice || !conf.vol) synth?.cancel(); }, hush: () => synth?.cancel(), hasVoice: () => voices().length > 0 };
 })();
