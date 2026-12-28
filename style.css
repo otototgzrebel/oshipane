@@ -406,8 +406,8 @@ body.re .tabs button[aria-pressed=true]{background:var(--gold);color:var(--on)}
 h1,h2,.big,.genre,.cp,.taunt,.modes b,#notice b{-webkit-text-stroke:.03em currentColor}
 .tabs button[aria-pressed=true],#hintmode [aria-pressed=true],#skips [aria-pressed=true]{font-weight:700}
 #hand .sus2 em{outline:2px solid #fff}
-@media(max-width:520px){body.re.tall h1{font-size:19px}body.re.tall #mode{display:none}body.re.tall header{grid-template-columns:minmax(0,1fr) auto auto auto}}
-@media(max-width:400px){body.re.tall h1{font-size:16px}}
+@media(max-width:520px){body.re.tall header h1{font-size:19px}body.re.tall #mode{display:none}body.re.tall header{grid-template-columns:minmax(0,1fr) auto auto auto}}
+@media(max-width:400px){body.re.tall header h1{font-size:16px}}
 .big:has(+.ranks){color:var(--gold)}
 #flow h2 small{font:500 14px/1.3 inherit;font-family:inherit;-webkit-text-stroke:0;color:var(--sub)}#flow b{color:var(--gold)}#flow+#aim h3:first-child{margin-top:12px}
 .pg h2 small,.slip b{color:var(--gold)}.pg .slip{padding:10px 14px;margin-top:10px;break-inside:avoid;font-size:15px}
@@ -510,7 +510,7 @@ body.dream .goal{top:520px}
 .crew .pick svg{display:block;width:100%;height:100%}.crew .pick [aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--gold)}
 @keyframes starpic{from{transform:translateX(-60%)}}@keyframes startxt{from{opacity:0;transform:translateX(46px)}}@keyframes ghost{from{opacity:0;transform:translateX(20%)}}@keyframes hop{40%{transform:translateY(-5%) scale(1.04)}}
 #star.in .pic{animation:starpic .42s cubic-bezier(.2,.9,.3,1)}#star.in .who2>*{animation:startxt .4s .1s backwards ease-out}#star.in .who2>:nth-child(3){animation-delay:.2s}#star.in .who2>:nth-child(n+4){animation-delay:.32s}#star.in .ghost{animation:ghost .9s ease-out}
-#star.turn .pic svg{animation:hop .4s ease-out}#star.turn q{animation:startxt .3s ease-out}
+#star.swap .pic svg{animation:hop .4s ease-out}#star.swap q{animation:startxt .3s ease-out}
 @media(prefers-reduced-motion:reduce){#star *{animation:none!important}}
 @media(max-width:1100px){.crew .pick{display:none}#star .who2 small{display:none}}
 @media(max-width:720px){.crew{--h:min(150px,17.5vh);align-self:center;margin:0 -16px;border-bottom:4px solid var(--wood)}#star .who2{gap:1px;padding-right:12px}#star .who2 em{font-size:12px}#star .who2 b{font-size:22px}#star .who2 strong{font-size:14px;line-height:1.35}#star .who2 q{font-size:15px;line-height:1.35}#star .ghost{display:none}}
@@ -572,7 +572,7 @@ body.dream .goal{top:520px}
 .plot{padding-left:7px}
 @media(max-height:400px){.leaf p{margin:0 0 1px}.leaf .fk{gap:0 5px}.leaf .fk .mini{--w:18px;width:18px;height:25px}}
 /* タイトル画面の札: 今の等級と、次に覚える勝ち方 */
-#mystep{grid-area:goal;display:flex;align-items:center;justify-content:center;gap:6px 3vw;min-height:58px;padding:6px 22px;text-align:left;color:#fff;background:#0b241d99;border-radius:8px;box-shadow:inset 0 0 0 1.5px #ffffff59}
+.dash{grid-area:goal;display:grid;gap:8px}#mystep{display:flex;align-items:center;justify-content:center;gap:6px 3vw;min-height:58px;padding:6px 22px;text-align:left;color:#fff;background:#0b241d99;border-radius:8px;box-shadow:inset 0 0 0 1.5px #ffffff59}
 #mystep:hover{box-shadow:inset 0 0 0 2px var(--gold)}
 #mystep span{display:flex;align-items:baseline;gap:12px;white-space:nowrap}#mystep .next{border-left:1.5px dashed #ffffff59;padding-left:3vw}
 #mystep small{font-size:15px;color:var(--sub)}#mystep b{font:400 clamp(20px,1.9vw,30px)/1.2 var(--display);color:var(--gold)}#mystep .next b{color:#fff}#mystep i{font-style:normal;font-size:15px;color:#d5e5de}
@@ -777,3 +777,30 @@ button.talk{pointer-events:auto}
 @media(max-width:520px) and (max-height:700px){.gr:has(.say) svg{max-height:222px}}
 @media(max-width:520px){.pies{gap:8px 20px}.pie{grid-template-columns:1fr;align-content:start}.pie svg{max-width:112px}}
 @media(max-height:480px) and (orientation:landscape){dialog:has(.gr) .tabs button{padding:0 6px;font-size:13px}dialog:has(.gr) .hd h2{font-size:21px}.gr{margin:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:4px 18px;height:calc(100vh - 176px);max-height:300px}.gr>*{grid-column:2}.gr>svg{grid-column:1;grid-row:1/5;height:100%;max-height:calc(100vh - 176px);align-self:center}.gr>.pies{grid-column:1/3;grid-row:2/5;align-self:center;gap:24px}.gr:has(.pies) figcaption{grid-column:1/3}.pie svg{max-width:150px}.gr .axes{grid-template-columns:repeat(3,1fr)}.gr .few{grid-column:1;grid-row:1/5;align-self:center}}
+
+/* タイトル画面の成績の札と、成績の「まとめ」 */
+#myrec{display:flex;align-items:center;justify-content:center;gap:6px 2.6vw;min-height:58px;padding:6px 22px;color:#fff;background:#0b241d99;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--gold);white-space:nowrap}
+#myrec:hover{box-shadow:inset 0 0 0 2.5px var(--gold)}#myrec>span{display:flex;align-items:center;gap:10px}#myrec small{font-size:15px;color:var(--sub)}#myrec b{font:400 clamp(20px,1.9vw,30px)/1.2 var(--display);color:var(--gold)}#myrec i{font-style:normal;font-size:18px;font-weight:700}
+#myrec .open{color:var(--gold);font-size:15px;font-weight:700}#myrec .open::after{content:"›";margin-left:-3px;font-size:1.3em;line-height:1}
+.chips{display:inline-flex;gap:4px}.chips b,#myrec .chips b{display:grid;place-items:center;width:26px;height:26px;border-radius:5px;font:700 16px/1 var(--text,sans-serif);color:#fff;background:#3c5d52;-webkit-text-stroke:0}.chips .r1,#myrec .chips .r1{background:var(--gold);color:var(--on)}.chips .r2,#myrec .chips .r2{background:#2f7d63}.chips .r4,#myrec .chips .r4{background:#a8402f}
+.sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 12px;font-size:18px}.sum small{color:var(--sub);font-size:14px}
+.tiles{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tiles li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 8px;padding:12px 16px;background:#0b241d99;border-radius:8px;border-left:6px solid #6d877d}
+.tiles small{grid-column:1/3;font-size:15px;color:var(--sub)}.tiles b{font:400 32px/1.3 var(--display)}.tiles i{font-style:normal;font-weight:700;font-size:16px}.tiles em{grid-column:1/3;font-style:normal;font-size:13px;color:var(--sub)}
+.tiles .good{border-color:#6fd09a}.tiles .good i{color:#9be8b4}.tiles .low{border-color:var(--red)}.tiles .low i{color:var(--red)}
+@media(max-height:800px){.dash{gap:6px}#myrec{min-height:46px;padding:3px 18px}}
+@media(max-width:899px),(max-height:620px){#myrec{min-height:36px;padding:2px 12px;gap:0 14px}#myrec>span{gap:7px}#myrec small,#myrec .open{font-size:13px}#myrec i{font-size:15px}#myrec b{font-size:18px}#myrec .chips b{width:21px;height:21px;font-size:13px}}
+@media(max-height:660px) and (min-width:900px){.dash{grid-template-columns:1fr 1.25fr}#myrec .more,#mystep i{display:none}}
+@media(max-height:620px) and (max-width:899px) and (orientation:landscape){.dash{grid-template-columns:1fr 1fr}#myrec,#mystep{min-height:32px;padding:0 10px}#myrec{justify-content:space-between;gap:0 8px}#myrec .more,#myrec .late small,#mystep small,#mystep i{display:none}}
+@media(max-width:720px) and (orientation:portrait){.dash{gap:5px}#myrec{justify-content:space-between;gap:0 8px}#myrec .more,#myrec .late small{display:none}.tiles{grid-template-columns:1fr 1fr;gap:8px}.tiles li{padding:7px 10px}.tiles b{font-size:24px}.tiles small{font-size:14px}.sum{font-size:16px;gap:4px 10px;margin-bottom:8px}.sum .chips b{width:23px;height:23px;font-size:14px}}
+@media(max-width:400px){#myrec small,#myrec .open{font-size:12px}}
+@media(max-height:480px) and (orientation:landscape){.sum{margin:0 0 6px;font-size:15px}.tiles{gap:6px;margin-bottom:6px}.tiles li{padding:3px 10px}.tiles b{font-size:20px;line-height:1.25}.tiles small{font-size:13px}.tiles i{font-size:14px}.tiles em{font-size:12px}}
+@media(max-width:720px) and (max-height:700px) and (orientation:portrait){#mystep{flex-direction:row;align-items:center;justify-content:center;min-height:30px}#mystep small,#mystep i{display:none}#mystep .next{border-left:1.5px dashed #ffffff59;padding-left:12px}#myrec{min-height:32px;padding:0 10px}.crew{--h:60px}}
+.tiles s{text-decoration:none}
+@media(max-width:899px){#myrec .chips b:nth-child(n+6){display:none}}
+@media(max-width:720px),(max-height:480px){.tiles s{display:none}.tiles em{white-space:nowrap}.sum small{display:none}}
+@media(max-width:720px) and (max-height:700px) and (orientation:portrait){.tiles{gap:6px;margin-bottom:6px}.tiles li{padding:3px 9px}.tiles b{font-size:20px;line-height:1.25}.tiles small{font-size:13px}.tiles em{font-size:12px}.keep:has(.tiles) .say{font-size:14px;line-height:1.4;margin:0}}
+@media(max-height:480px) and (orientation:landscape){.tiles li{grid-template-columns:1fr auto;gap:0 6px;padding:2px 9px}.tiles small{grid-area:1/1}.tiles i{grid-area:1/2;font-size:13px}.tiles b{grid-area:2/1;font-size:19px}.tiles em{grid-area:2/2}.keep:has(.tiles) p{font-size:14px;line-height:1.35;margin:0 0 4px}}
+.tiles b{white-space:nowrap}@media(max-width:720px) and (orientation:portrait){.tiles b{font-size:21px;letter-spacing:-.02em}.tiles i{font-size:14px}}
+@media(max-height:480px) and (orientation:landscape){#star strong{display:none}#star[data-act="1"] .pow{display:none}#star[data-act="1"] q{display:block;font-size:12.5px;line-height:1.35}}
+.modes .main{box-shadow:0 0 0 4px var(--gold),0 9px 18px #0006}.modes .main b{color:var(--gold)}
+@media(max-width:400px) and (max-height:700px){dialog:has(#scene) .ft button{font-size:13px;padding-left:8px;padding-right:8px;min-width:0}dialog:has(#scene) .ft{gap:6px}#scene .wh{margin-bottom:4px}#scene p{font-size:14px;line-height:1.45;margin:4px 0}}

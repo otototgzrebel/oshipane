@@ -4,7 +4,7 @@ const Share = (() => {
   function text(d) {
     const game = d.length === 4 ? '東風戦' : '半荘', join = tail => [...(d.dream?.final ? [`指導打ち麻雀『${About.title}』の「${About.dreamName(d.oshi)}」東風戦で${d.dream.final.rank}位、${d.dream.final.score}点。`, `つかんだ未来は合計${d.dream.total}点${d.dream.bent ? ` ※運命を${d.dream.bent}回変えた` : ''}`] : d.dream ? [`指導打ち麻雀『${About.title}』の「${About.dreamName(d.oshi)}」で${d.dream.limit ? d.dream.limit + '、' : ''}${d.dream.total}点を和了。`, `${d.dream.yaku}${d.dream.sure ? `(皮算用の${d.dream.pct}%を実現)` : ''}${d.dream.again ? ` ※${d.dream.again + 1}回目の挑戦` : ''}${d.dream.bent ? ` ※運命を${d.dream.bent}回変えた` : ''}`] : d.fate ? [`指導打ち麻雀『${About.title}』の「運命の一局」を突破。`, `「${d.fate.title}」${d.fate.want}`] : head), tail, '#' + About.title].join('\n');
     const head = [
-      d.level ? `指導打ち麻雀『${About.title}』の級の判定は【${d.level}・${d.type}】${d.provisional ? '(暫定)' : ''}` : `指導打ち麻雀『${About.title}』で打ってきた。${d.type ? `打ち方は【${d.type}】` : ''}`,
+      d.level ? `指導打ち麻雀『${About.title}』の${About.exam}で【${d.level}・${d.type}】${d.provisional ? '(暫定)' : ''}` : `指導打ち麻雀『${About.title}』で打ってきた。${d.type ? `打ち方は【${d.type}】` : ''}`,
       `${game} ${d.rank}位 ${d.score.toLocaleString('ja-JP')}点${d.redone ? ' ※局のやり直しあり' : ''}`,
     ];
     // 長さに余裕があれば、2つ目の出来事も1つだけ添える
@@ -44,7 +44,7 @@ const Share = (() => {
     x.strokeStyle = '#8b6239'; x.lineWidth = 28; x.strokeRect(14, 14, W - 28, H - 28); // 木の縁
     const put = (t, y, size, color, font = F, w = 400) => { x.font = `${w} ${size}px ${font}`; while (x.measureText(t).width > W - 140 && size > 16) x.font = `${w} ${--size}px ${font}`; x.fillStyle = color; x.textAlign = 'center'; x.fillText(t, W / 2, y); };
     put('指導打ち麻雀', 78, 24, '#bdd3c9', S, 700); put(About.title, 138, 58, '#fff');
-    put(d.dream ? About.dreamName(d.oshi) : d.fate ? '運命の一局' : d.level ? `級の判定${d.provisional ? '(暫定)' : ''}` : '対局の結果', 186, 28, '#bdd3c9', S, 700);
+    put(d.dream ? About.dreamName(d.oshi) : d.fate ? '運命の一局' : d.level ? `${About.exam}${d.provisional ? '(暫定)' : ''}` : '対局の結果', 186, 28, '#bdd3c9', S, 700);
     const up = tiles ? 1 : 0;
     put(big, up ? 296 : 354, up ? 112 : 168, '#ffe07a');
     if (d.dream) put(d.dream.final ? `${d.dream.final.score}点` : d.dream.limit || '和了', up ? 352 : 430, up ? 36 : 50, '#fff'); else if (d.fate) put(`「${d.fate.title}」${d.fate.want}`, 440, 36, '#fff'); else if (d.type) put(d.type, up ? 352 : 430, up ? 36 : 50, '#fff');
