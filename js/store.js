@@ -6,6 +6,10 @@ const Store = (() => {
   return {
     async loadGame() { return read('game', null); },
     async saveGame(g) { return write('game', g); },
+    game: () => read('game', null),
+    // 「推しとごほうび麻雀」は、窓を閉じるまでだけ覚えておく
+    joy: () => { try { return JSON.parse(sessionStorage.getItem('mahjong.joy')); } catch { return null; } },
+    saveJoy(g) { try { if (g) sessionStorage.setItem('mahjong.joy', JSON.stringify(g)); else sessionStorage.removeItem('mahjong.joy'); } catch { /* 保存できない環境 */ } },
     async setAside() { try { localStorage.setItem('mahjong.game.broken', localStorage.getItem('mahjong.game')); localStorage.removeItem('mahjong.game'); } catch { /* 保存できない環境 */ } },
     async records() { const r = read('records', []); return Array.isArray(r) ? r : []; },
     async addRecord(r) { return write('records', [...await this.records(), r].slice(-500)); },

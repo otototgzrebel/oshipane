@@ -25,8 +25,9 @@ const Coach = (() => {
     yakuman: { name: '役満狙い', push: -1500, call: 'never', fix: 'yakuman', note: '役満ばかり追う。緑の牌が多いと緑一色、ほかは国士無双や四暗刻など。見込みがなくなると門前でリーチを狙う' },
     // 判断を最強雀士(master.js)に任せる。見えるのは、ほかの相手と同じ手牌と公開情報だけ
     goddess: { name: '最強', push: -500, call: 'normal', master: true, note: '決まった型がない。和了る見込み、振り込む危険、点差をまとめて計算し、いちばん得な手を選ぶ' },
+    trick: { name: 'だまし屋', push: -500, call: 'normal', sly: true, note: '役がある手はリーチせず、黙って待つ。自分の捨て牌のスジで待てるときは、わざとリーチして誘う(引っかけ)' },
   };
-  const PERSONAS = ['std', 'beta', 'big', 'fast', 'yaku', 'novice', 'dora', 'honor', 'toitoi', 'yakuman', 'goddess'];
+  const PERSONAS = ['std', 'beta', 'big', 'fast', 'yaku', 'novice', 'dora', 'honor', 'toitoi', 'yakuman', 'goddess', 'trick'];
   const HAKU = 31, GREEN = [19, 20, 21, 23, 25, 32]; // 緑一色に使う牌
   // こだわる役。{ name, f: 使う牌か, sh: 切ったあとの枚数配列から、その役までの遠さ }。狙える形でなければ null
   const pairSh = (c, nm) => { let t = nm, d = 0; for (const x of c) if (x >= 3) t++; else if (x === 2) d++; t = Math.min(4, t); return 8 - 2 * t - Math.min(Math.max(0, d - 1), 4 - t) - (d ? 1 : 0); };
@@ -76,6 +77,13 @@ const Coach = (() => {
   }
   // リーチ中は引いた牌をそのまま切るしかない。白を捨てない打ち手は、白を切らされるおそれがなくなるまでリーチしない
   const mayRiichi = (g, p, best, seen) => styleOf(g, p).keep !== 'honor' || seen[HAKU] >= 4 || best.uke.some(u => u.k === HAKU);
+  // だまし屋の待ち。bait: 自分の捨て牌のスジになっていて、相手が安全だと思いそうな当たり牌の枚数。silent: リーチしなくても、どの当たり牌でも和了れるか
+  function sly(g, p, o) {
+    const P = g.pl[p], river = new Set([...P.river.map(d => kind(d.id)), o.k]), live = o.uke.filter(u => u.n), rest = P.hand.filter(i => i !== o.id);
+    const suji = k => k < 27 && [k - 3, k + 3].filter(j => j >= 0 && j < 27 && R.suit(j) === R.suit(k)).every(j => river.has(j));
+    const wins = k => { const w = k * 4 + (k < 27 && k % 9 === 4 ? 1 : 0); return !!G.score(g, p, [...rest, w], w, false, { hideUra: true, riichi: 0, ippatsu: false, last: false, rinshan: false, first: false }); };
+    return { bait: live.filter(u => suji(u.k)).reduce((a, u) => a + u.n, 0), silent: live.length > 0 && live.every(u => wins(u.k)) };
+  }
   const styleOf = (g, p) => STYLES[g.style?.[p]] || STYLES.std;
 
   // p から見えている枚数
@@ -283,6 +291,7 @@ const Coach = (() => {
     if (fix) for (const o of list) { c[o.k]--; o.fix = fix.sh(c) + (fix.flush && fix.f(o.k) ? 0.5 : 0); if (fix.pairs) o.eff = c.reduce((s, x, k) => s + (x && x < 3 ? (4 - seen[k]) * (x === 2 ? 3 : 1) : 0), 0) - o.dora; c[o.k]++; if (!fix.f(o.k)) o.eff += 8; }
     const keep = st.keep && !P.riichi;
     if (keep) for (const o of list) { o.fix = o.sh + keepCost(g, p, o, c, seen); if (st.keep === 'dora' && o.k < 27 && doras.some(d => d !== o.k && d < 27 && R.suit(d) === R.suit(o.k) && Math.abs(d - o.k) <= 2)) o.eff -= 4; }
+    if (st.sly && !open && !P.riichi) for (const o of list) if (o.sh === 0 && !o.furiten) { Object.assign(o, sly(g, p, o)); if (o.bait >= 2) o.eff *= 2.5; }
     list.sort((a, b) => (fix || keep ? a.fix - b.fix : 0) || a.sh - b.sh || b.eff - a.eff);
     // 押すか、降りるか
     let best = list[0], mode = 'attack';
@@ -295,7 +304,7 @@ const Coach = (() => {
       if (go.ev > line) { best = go; mode = 'push'; }
       else { const hold = o => st.keep === 'dora' ? (o.dora ? 6 : 0) : st.keep === 'honor' && o.k === HAKU ? 1000 : 0; best = list.slice().sort((a, b) => a.danger + hold(a) - b.danger - hold(b) || a.sh - b.sh || b.eff - a.eff)[0]; mode = 'fold'; }
     }
-    const riichi = mode !== 'fold' && best.sh === 0 && best.total > 0 && !best.furiten && mayRiichi(g, p, best, seen) && G.actions(g, p).some(a => a.t === 'riichi' && a.id === best.id);
+    const riichi = mode !== 'fold' && best.sh === 0 && best.total > 0 && !best.furiten && mayRiichi(g, p, best, seen) && !(st.sly && best.silent && best.bait < 2) && G.actions(g, p).some(a => a.t === 'riichi' && a.id === best.id);
     return { list, best, mode, riichi, threats: th, plan: pl, now: R.shanten(count(P.hand), nm) };
   }
 

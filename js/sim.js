@@ -51,7 +51,7 @@ const Sim = (() => {
     return null;
   }
   function redeal(g0, p, rnd) {
-    const g = clone(g0), ind = new Set(Array.from({ length: g.doraN }, (_, i) => 4 + i * 2)), slots = [];
+    const g = clone(g0); delete g.grow; const ind = new Set(Array.from({ length: g.doraN }, (_, i) => 4 + i * 2)), slots = [];
     g.wall.forEach((_, i) => { if ((i < 14 && i >= g.kans && !ind.has(i)) || (i >= g.pos && i < g.end)) slots.push(i); });
     let pool = slots.map(i => g.wall[i]);
     g.pl.forEach((P, q) => { if (q !== p) pool.push(...P.hand); });

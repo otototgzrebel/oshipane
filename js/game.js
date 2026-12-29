@@ -45,6 +45,8 @@ const Game = (() => {
 
   function draw(g, rinshan = false) {
     if (!rinshan && left(g) <= 0) return exhaust(g);
+    // ごほうび麻雀の「大化け」だけ: あなたが引く牌を、並べておいた牌と入れ替える。ほかのモードに g.grow はない
+    if (g.grow?.length && g.turn === 0 && !rinshan) { const j = g.wall.indexOf(g.grow.shift(), g.pos); if (j >= 0 && j < g.end) [g.wall[g.pos], g.wall[j]] = [g.wall[j], g.wall[g.pos]]; }
     const id = rinshan ? g.wall[g.kans - 1] : g.wall[g.pos++];
     g.pl[g.turn].hand.push(id);
     g.drawn = id; g.rinshan = rinshan; g.phase = 'discard'; g.kuikae = [];

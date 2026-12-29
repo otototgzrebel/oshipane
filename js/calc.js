@@ -57,10 +57,10 @@ const Calc = (() => {
   const count2 = n => TEN[n / 10 | 0] + ONE[n % 10], hanKana = n => (n < 10 ? HAN[n] : count2(n)) + 'ハン', fuKana = n => n === 25 ? 'ニジュウゴフ' : (n >= 100 ? 'ヒャク' : '') + (n % 100 ? TEN[n % 100 / 10] : '').replace(/ウ$/, 'ッ') + (n === 100 ? 'フ' : 'プ');
   const yakuKana = n => { const m = /^(場風|自風|役牌) (.)$/.exec(n); return m ? (m[1] === '役牌' ? '' : m[1] === '場風' ? 'バカゼ、' : 'ジカゼ、') + TILE[m[2]] : KANA[n]; };
   function shout(r) {
-    const dora = r.yakuman ? 0 : r.yaku.filter(y => /ドラ/.test(y[0])).reduce((s, y) => s + y[1], 0), l = r.yaku.filter(y => !/ドラ/.test(y[0])).map(y => ({ t: y[0], sub: r.yakuman ? '' : `${y[1]}翻`, say: yakuKana(y[0]), kind: 'yk' }));
+    const dora = r.yakuman ? 0 : r.yaku.filter(y => /ドラ/.test(y[0])).reduce((s, y) => s + y[1], 0), l = r.yaku.filter(y => !/ドラ/.test(y[0])).map(y => ({ t: y[0], sub: r.yakuman ? '' : `${y[1]}翻`, say: yakuKana(y[0]) + (r.yakuman ? '！' : ''), kind: 'yk', ...(r.yakuman ? { big: true } : {}) })); // big: 役満の役。1つずつ、ゆっくり大きく言う
     if (dora) l.push({ t: `ドラ${dora}`, sub: `${dora}翻`, say: 'ドラ' + count2(dora), kind: 'yk' });
     if (!r.yakuman) l.push({ t: `${r.fu}符${r.han}翻`, sub: '', say: `${fuKana(r.fu)}、${hanKana(r.han)}`, kind: 'fh' });
-    if (r.limit) l.push({ t: `${r.limit}！`, sub: '', say: (LIMIT[r.limit] || count2(r.yakuman) + 'バイヤクマン') + '！', kind: 'lim' });
+    if (r.limit) l.push({ t: `${r.limit}！`, sub: '', say: (LIMIT[r.limit] || count2(r.yakuman) + 'バイヤクマン') + '！', kind: 'lim', ...(r.yakuman ? { big: true } : {}) });
     return l;
   }
   return { read, forms, shout, KANA };

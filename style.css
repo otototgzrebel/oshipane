@@ -320,7 +320,7 @@ body.tall #acts{grid-area:acts;align-self:center;max-width:none}
 #line{display:block;padding:0}#line button{display:inline-flex;margin:0 4px 6px 0;vertical-align:top}
 #line .here{display:inline-block;padding:28px 6px 0}
 #notice{position:absolute;left:0;right:0;top:300px;display:grid;justify-items:center;pointer-events:none;z-index:1}
-#notice p{margin:0;max-width:640px;background:#0c2a21e6;color:#fff;border:2px solid var(--gold);border-radius:14px;padding:14px 22px;font-size:20px;line-height:1.5;text-align:center;animation:rise .3s ease-out}
+#notice p{margin:0;max-width:640px;background:#0c2a21fa;color:#fff;border:2px solid var(--gold);border-radius:14px;padding:14px 22px;font-size:20px;line-height:1.5;text-align:center;animation:rise .3s ease-out}
 #notice b{display:block;color:var(--gold);font:400 26px/1.3 var(--display)}
 body.sm #notice p{font-size:27px;max-width:780px}body.sm #notice b{font-size:34px}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
@@ -747,7 +747,7 @@ em.odc{font-style:normal;font-weight:700;display:inline-block;padding:0 6px;bord
 .talk strong{font-size:18px;color:#fff}body.sm .talk strong{letter-spacing:0;font-size:23px}.talk{width:204px}body.sm .talk{width:236px}
 /* 作戦ボード */
 #ops{position:absolute;inset:0;pointer-events:none}
-.board{position:absolute;left:64px;right:64px;top:196px;padding:14px 24px 16px;border-radius:18px;background:#0a231bb8;box-shadow:inset 0 0 0 2px #ffe07a80;color:#fff;text-shadow:0 0 4px #000,0 2px 3px #000;animation:pop1 .25s both;transition:opacity .3s;font-size:20px;line-height:1.35}.board.bye{opacity:0}
+.board{position:absolute;left:64px;right:64px;top:196px;padding:14px 24px 16px;border-radius:18px;background:#0a231be0;box-shadow:inset 0 0 0 2px #ffe07a80;color:#fff;text-shadow:0 0 4px #000,0 2px 3px #000;animation:pop1 .25s both;transition:opacity .3s;font-size:20px;line-height:1.35}.board.bye{opacity:0}
 .bh{display:flex;align-items:center;gap:16px}.bh svg{width:84px;height:84px;border-radius:12px;flex:none}
 .board h3{margin:0;font:400 46px/1.1 var(--display);color:var(--gold);-webkit-text-stroke:.02em currentColor}.board h3 small{display:block;font:700 22px/1.3 "Zen Kaku Gothic New",sans-serif;color:#fff;-webkit-text-stroke:0;margin-top:4px}
 .board p{margin:0}.board .how{font-size:32px;font-weight:700;line-height:1.25;margin-top:8px}
@@ -757,10 +757,10 @@ em.odc{font-style:normal;font-weight:700;display:inline-block;padding:0 6px;bord
 .form{margin-top:9px;padding-top:8px;border-top:1px solid #ffffff50}.form h4{margin:0 0 5px;font-size:20px;color:var(--gold)}.form h4 small{margin-left:12px;font-size:18px;color:#fff}
 .tl14{display:flex;gap:2px;text-shadow:none}.tl14 .mini{--w:43px;width:43px;height:60px}.tl14 .nd .mini{box-shadow:0 0 0 3px var(--gold);border-radius:6px;translate:0 -4px;z-index:1}.tl14 .ml{margin-left:6px;display:flex;opacity:.8}
 .res{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;margin-top:8px!important}.res em{font-style:normal;color:var(--gold);font-weight:700}.res strong{font:400 34px/1.1 var(--display);color:var(--gold);margin-left:auto}
-.pline{position:absolute;left:0;right:0;top:448px;translate:16px calc(-50% + 178px);scale:.45;opacity:.5;rotate:-7deg;text-align:center;font:400 84px/1.1 "Reggae One",var(--display);color:#ffe27a;-webkit-text-stroke:6px #06231a;paint-order:stroke fill;white-space:nowrap;animation:pline 1.9s ease-in-out}.pline span,.pline b{display:block;font-weight:400}.pline b{font-size:calc(min(156px,640px / var(--n)));line-height:1}
-@keyframes pline{0%{opacity:0;scale:1.35;translate:0 -50%}13%,58%{opacity:.94;scale:1;translate:0 -50%}}
-@media(prefers-reduced-motion:reduce){.pline{animation:none}}
-#stage.planning .goal,#stage:has(#pop .pop,#call>:not(.news)) .pline{visibility:hidden}
+.pline{position:absolute;left:0;right:0;top:448px;translate:16px calc(-50% + 178px);scale:.45;opacity:.5;rotate:-7deg;text-align:center;font:400 84px/1.1 "Reggae One",var(--display);color:#ffe27a;-webkit-text-stroke:6px #06231a;paint-order:stroke fill;white-space:nowrap}.pline.new{animation:pline 2.2s ease-out}.pline span,.pline b{display:block;font-weight:400}.pline b{font-size:calc(min(156px,640px / var(--n)));line-height:1}
+@keyframes pline{0%{opacity:0;rotate:-12deg}12%,65%{opacity:1;rotate:-7deg}}
+@media(prefers-reduced-motion:reduce){.pline.new{animation:none}}
+#stage.planning :is(.goal,#bubs,#center,#center *),#stage:has(#pop .pop,#call>:not(.news),#notice p,.talk,.fxw) .pline,#stage:has(.fxw,.fxs) :is(#pop,#notice),#stage:has(.fxw) :is(#center,#center *),#stage:has(#call>:not(.news)) :is(#ops,#pop),#stage:has(.fxs) .goal{visibility:hidden}
 body.sm .board{left:34px;right:34px;top:176px;font-size:24px}body.sm .board h3{font-size:54px}body.sm .board h3 small{font-size:27px}body.sm .board .how{font-size:38px}body.sm .board li{font-size:29px;padding:5px 8px}body.sm .board li small,body.sm .board .deal{font-size:22px}body.sm .board .deal b{font-size:29px}body.sm .form h4{font-size:26px}body.sm .form h4 small{font-size:23px}body.sm .tl14 .mini{--w:49px;width:49px;height:68px}body.sm .res strong{font-size:42px}
 #goal .goal{pointer-events:auto;cursor:pointer}
 body.xs .board .deal span{display:none}body.xs .board li small,body.xs .form h4 small,body.xs .board .res,body.xs .board .deal{font-size:26px}body.xs .board h3 small{font-size:30px}body.xs .board li{padding:5px 6px}
@@ -896,12 +896,13 @@ dialog.away .ft{flex-wrap:wrap}.aw{flex:0 0 100%;display:grid;grid-template-colu
 
 /* 和了の読み上げ。役が1つずつ飛び出し、最後に「倍満！」 */
 .yell{position:absolute;left:0;right:0;top:50%;translate:0 -50%;padding:calc(var(--ph)*.3) 4vw;text-align:center;color:#fff;background:linear-gradient(90deg,#0a231b00,#0a231bf7 9% 91%,#0a231b00);font-family:var(--display);transition:opacity .16s,scale .16s}.yell.bye{opacity:0;scale:1 .3}
+.yell ul:has(.ym){flex-direction:column}.yell li.ym{font-size:min(calc(var(--pw)*.5),12vw);line-height:1.2;color:#fff;text-shadow:0 0 26px #ffb03a}.yell li.ym.on{animation:yelllim .42s cubic-bezier(.2,1.5,.4,1)}
 .yell>small{display:block;font-size:calc(var(--pw)*.13);color:#d5e5de}.yell>small span{color:var(--gold)}
 .yell ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 calc(var(--pw)*.13)}.yell li{font-size:calc(var(--pw)*.23);line-height:1.35;white-space:nowrap}.yell li b{font-weight:400;font-size:.55em;color:var(--gold);margin-left:.25em}
 .yell strong{display:block;font-weight:400;font-size:calc(var(--pw)*.25);line-height:1.3;color:var(--gold)}.yell .lim{font-size:calc(var(--pw)*.6);line-height:1.15;text-shadow:0 0 30px #ffb03a}
 .yell :is(li,strong){opacity:0}.yell .on{opacity:1;animation:yellin .28s cubic-bezier(.2,1.6,.4,1)}.yell .lim.on{animation:yelllim .42s cubic-bezier(.2,1.5,.4,1)}#pay.still .yell .on{animation:none}
 @keyframes yellin{from{opacity:0;scale:2.2}}@keyframes yelllim{from{opacity:0;scale:4}60%{scale:.92}}
-.pc{animation-delay:calc(var(--lead,0ms) + 50ms)}
+.pc{animation-delay:50ms}#pay.wait :not(.yell,.yell *),#pay.wait::before,#pay.wait .pst::after{animation-play-state:paused!important}
 @media(max-height:480px) and (orientation:landscape){dialog.away .ft{display:grid;grid-template-columns:minmax(0,1fr) auto}}
 .talk strong{word-break:normal}
 
@@ -933,3 +934,36 @@ dialog.away .ft{flex-wrap:wrap}.aw{flex:0 0 100%;display:grid;grid-template-colu
 @media(max-width:899px) and (max-height:620px) and (orientation:landscape){.home .ft{padding:4px 1vw}.home .ft .row{flex-wrap:nowrap;gap:0}.home .ft .row>*{flex:0 1 auto;padding:0 min(1.5vw,12px);font-size:clamp(12px,1.9vw,14px);white-space:nowrap}}
 @media(max-width:480px) and (orientation:portrait){.home .ft{padding:6px 2vw}.home .ft .row{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-around;gap:0 4px}.home .ft .row>*{padding:0 4px;font-size:13px;white-space:nowrap}}
 @media(max-width:480px) and (max-height:700px) and (orientation:portrait){.home .ft .row>*{min-height:34px}}
+/* 段階が変わったときの、欄の中だけの合図 */
+.turned{animation:turned 1.2s ease-in-out 4 alternate}@keyframes turned{to{color:var(--gold);text-shadow:0 0 12px #ffe07a}}@media(prefers-reduced-motion:reduce){.turned{animation:none;color:var(--gold)}}
+/* 左右の欄が細いとき: 題名は下の段へ、下のボタンは2段にして、文字を重ねない */
+body.thin header h1{grid-row:2;grid-column:1;font-size:18px;white-space:nowrap}body.thin #mode{grid-column:2/5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}body.thin header{grid-template-columns:auto minmax(0,1fr) auto auto;gap:2px 6px}body.thin #mute{grid-column:1/3;justify-self:start}
+body.thin #skips{grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}body.thin #skips button{grid-column:span 2;min-height:36px;font-size:12px;padding:0 1px;letter-spacing:-.02em}body.thin #skips:has(#fore:not([hidden])) :is(#wait,#fore){grid-column:span 3;letter-spacing:0}body.thin #skips:has(#fore:not([hidden])) #wait small{display:inline;margin-left:5px}body.thin #skips:not(:has(#fore:not([hidden]))) button{grid-column:span 3}
+
+/* 推しとごほうび麻雀。となりに座る推しと、稼いだ点 */
+.tonari{display:flex;align-items:center;gap:12px;margin:4px 0 10px;break-inside:avoid}.tonari .pic{flex:0 0 auto;width:112px}.tonari svg{display:block;width:100%;border-radius:12px}
+.tonari p{margin:0;flex:1;min-width:0;padding:10px 14px;border-radius:12px;background:#0003;box-shadow:inset 0 0 0 2px var(--gold);font-weight:700;line-height:1.45}.tonari p b{display:block;color:var(--gold);font-size:.85em;overflow-wrap:anywhere}
+.tonari.big1 .pic{width:132px}.tonari.big1 p{font-size:1.15em}
+.joyn{display:flex;gap:6px 18px;margin:6px 0;break-inside:avoid}.joyn div{min-width:0}.joyn dt{font-size:13px;color:var(--sub)}.joyn dd{margin:0;font:400 26px/1.15 var(--display);color:var(--gold);white-space:nowrap}.joyn dd small{font-size:14px;color:var(--sub)}
+.modes b.xl+small{display:none}
+@media(max-width:720px) and (orientation:portrait),(max-height:480px) and (orientation:landscape){.modes b.xl{font-size:13px!important;line-height:1.2!important}.modes:has(.xl) #m-1 small{display:none}}
+.goal.joy{white-space:nowrap}.prepjoy label small{display:block;font-size:12.5px;color:var(--sub);line-height:1.3}
+body.both #panel .tonari{display:block}body.both #panel .tonari .pic{display:block;width:min(150px,20vh);margin:0 auto 8px}
+@media(min-width:900px) and (max-height:1000px),(max-width:720px) and (orientation:portrait),(max-height:480px) and (orientation:landscape){.modes #m-0{grid-column:1/3}.modes:has(.cont) :is(.cont,#m-0){grid-column:auto}}
+@media(min-width:900px) and (min-height:781px) and (max-height:1000px){.modes,.modes:has(.cont){grid-template-columns:1fr 1fr;gap:13px}.modes button,.modes:has(.cont) button{min-height:0;padding:9px 14px}}
+@media(max-width:720px) and (orientation:portrait),(max-height:480px) and (orientation:landscape){.modes #joy1 b:not(.long){font-size:16px;letter-spacing:-.05em;white-space:nowrap}}
+.faces .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;width:100%}.faces button{min-height:0;padding:0;border-radius:8px;overflow:hidden;background:none;opacity:.6}.faces svg{display:block;width:100%}.faces [aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--gold)}
+@media(max-height:480px) and (orientation:landscape){.tonari{gap:8px;margin:0 0 4px}.tonari .pic{width:64px}.tonari p{padding:5px 9px;font-size:14px;line-height:1.35}.tonari.big1 .pic{width:84px}.joyn{gap:4px 12px;margin:2px 0}.joyn dd{font-size:20px}.faces .pick{grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}}
+@media(max-width:720px) and (orientation:portrait){.tonari .pic{width:84px}.tonari.big1 .pic{width:104px}}
+/* 皮算用と点数表 */
+.tora{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}.tora th{font-size:13px;font-weight:500;color:var(--sub);text-align:left;padding:2px 6px}.tora td{padding:4px 6px;border-top:1px solid #ffffff26;vertical-align:middle}.tora td b{color:var(--gold);font-size:17px;white-space:nowrap}.tora td small{display:block;font-size:12.5px;white-space:nowrap}
+.rise{list-style:none;margin:8px 0;padding:0;display:flex;gap:5px}.rise li{flex:1;min-width:0;padding:4px 5px;border-radius:8px;background:#0006;text-align:center;line-height:1.25}.rise small,.rise em{display:block;font-style:normal;font-size:12.5px;white-space:nowrap}.rise b{font-size:15px;white-space:nowrap}.rise .lim b{color:var(--gold)}
+.torab .tora th{font-size:18px}.torab .tora td small{font-size:18px}.torab .tora td b{font-size:29px}.torab .rise{gap:10px;margin:10px 0}.torab .rise small,.torab .rise em{font-size:19px}.torab .rise b{font-size:27px}.torab p{font-size:19px}
+.torab h3{display:flex;align-items:baseline;gap:18px}.torab h3 small{margin:0!important}
+.price{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-bottom:8px}.price th,.price td{padding:3px 6px;border-bottom:1px solid #ffffff22;text-align:right;white-space:nowrap}.price th:first-child{text-align:left}.price .on,.price .on th{background:var(--gold);color:#17342a;font-weight:700}
+.calc .nx{text-align:right;margin:0 14px;color:var(--gold)}
+.crew .pick .lock{background:#0a231b;color:var(--sub);font:400 26px/1 var(--display)}#star .pic.lock{display:grid;place-items:center;background:#0a231b;color:var(--sub);font:400 calc(var(--h)*.6)/1 var(--display)}
+.join{break-inside:avoid;padding:8px 12px;border-radius:10px;box-shadow:inset 0 0 0 2px var(--gold)}.join p{margin:0}.join p b{display:block;color:var(--gold)}.join ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 12px}.join li{display:flex;align-items:center;gap:8px}.join svg{width:44px;height:44px;border-radius:8px}
+.truth{break-inside:avoid;margin:6px 0;padding:6px 12px;border-radius:10px;background:#0c2a21}.truth p{margin:2px 0}
+@media(max-height:480px) and (orientation:landscape){dialog:has(#jnext) #look{display:none}#star .lock+.who2 b{display:none}#star .lock+.who2 strong{display:block;font-size:13px;white-space:normal}}
+body.xs .torab .tora th,body.xs .torab .tora td small,body.xs .torab .rise small,body.xs .torab .rise em{font-size:27px}body.xs .torab .tora td b{font-size:40px}body.xs .torab .rise b{font-size:36px}body.xs .torab p{display:none}

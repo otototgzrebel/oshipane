@@ -9,75 +9,81 @@ const Cast = (() => {
       name: '常盤木 しおり', short: 'しおり', kana: 'ときわぎ しおり', kind: '女の子', bg: '#bfe0d6',
       pitch: '見えている牌から、いつも正しく計算する',
       intro: '図書室の窓ぎわで牌譜を読むのが日課。勝っても負けても、同じ顔で帰っていく。',
-      lines: { normal: '次の一枚、もう決めてあります。', riichi: '計算どおり。リーチです。', win: '和了です。端数まで合いました。', lose: '……想定の範囲内です。たぶん。', worry: '押すか、引くか。数えます。', oya: '私が親です。1.5倍で計算します。', ren: '連荘です。予定どおりですね。', gone: '親が流れました。……計算し直します。' },
+      lines: { normal: '次の一枚、もう決めてあります。', riichi: '計算どおり。リーチです。', win: '和了です。端数まで合いました。', lose: '……想定の範囲内です。たぶん。', worry: '押すか、引くか。数えます。' },
     },
     beta: {
       name: 'かめのもなか', short: 'もなか', kana: 'かめのもなか', kind: '動物', bg: '#f6dfae',
       pitch: '攻められたら、甲羅にこもってすぐ降りる',
       intro: '甲羅の中がいちばん好き。こわい音がすると、すぐに首をひっこめる。',
-      lines: { normal: 'ゆっくりで、いいですか……？', riichi: 'い、いまだけ、出ます！', win: 'わあ……長生きは、するものです。', lose: 'だから出たくなかったのにぃ。', worry: 'あ、もう帰ります。甲羅に。', oya: 'ぼ、ぼくが親……？ ツモらないでね？', ren: 'えっ、まだ親なの？ 連荘だって。', gone: '親、流れたぁ。ちょっとほっとした。' },
+      lines: { normal: 'ゆっくりで、いいですか……？', riichi: 'い、いまだけ、出ます！', win: 'わあ……長生きは、するものです。', lose: 'だから出たくなかったのにぃ。', worry: 'あ、もう帰ります。甲羅に。' },
     },
     big: {
       name: '緋熊 つばき', short: 'つばき', kana: 'ひぐま つばき', kind: '女の子', bg: '#f7c2b0',
       pitch: '安い手は捨て、高い手でどこまでも押す',
       intro: '祭りの太鼓と大きな数字が好き。小さな当たりには、あくびで返す。',
-      lines: { normal: '安い手？ いらないね。', riichi: 'でっかいの、いくよ！', win: 'これこれ！ この重さ！', lose: 'あっはは、派手に散った！', worry: 'へえ、受けて立とうじゃん。', oya: 'あたしが親だ！ 倍で取るよ！', ren: '連荘だ！ まだまだいくよ！', gone: '親が流された！ くーっ、いいとこで！' },
+      lines: { normal: '安い手？ いらないね。', riichi: 'でっかいの、いくよ！', win: 'これこれ！ この重さ！', lose: 'あっはは、派手に散った！', worry: 'へえ、受けて立とうじゃん。' },
     },
     fast: {
       name: 'うさぎのチャキ', short: 'チャキ', kana: 'うさぎのチャキ', kind: '動物', bg: '#bcdcf5',
       pitch: '安くても鳴いて、誰より早く和了る',
       intro: '配達の仕事を終えて、駆け足で卓につく。じっとしている時間が苦手。',
-      lines: { normal: 'はやくはやく、次！', riichi: 'もう着いちゃった。リーチ！', win: 'お届け完了！ もう一局！', lose: '転んだー！ でも次いこう！', worry: '走れば間に合うって！', oya: 'ぼくが親！ とばしていくよ！', ren: '連荘だ！ もう一周！', gone: 'あーっ、親が流された！ はやいよ！' },
+      lines: { normal: 'はやくはやく、次！', riichi: 'もう着いちゃった。リーチ！', win: 'お届け完了！ もう一局！', lose: '転んだー！ でも次いこう！', worry: '走れば間に合うって！' },
     },
     yaku: {
       name: 'ソメイ三号', short: 'ソメイ', kana: 'そめい さんごう', kind: 'ロボット', bg: '#e2d2f2',
       pitch: 'どんな配牌も、1色に染め上げる',
       intro: '元は着物の染め工場の機械。美しくない手は、部品が受けつけない。',
-      lines: { normal: '色ムラ、検出。整エマス。', riichi: '仕上ゲ工程ニ、入リマス。', win: '完成。美シイ、デス。', lose: '工程ヲ、間違エマシタ……。', worry: '途中デ止メルト、色ガ濁ル。', oya: '親番、開始。1.5倍デ、染メマス。', ren: '連荘。染メ直シ、シマス。', gone: '親ガ、流レマシタ。色落チ、デス。' },
+      lines: { normal: '色ムラ、検出。整エマス。', riichi: '仕上ゲ工程ニ、入リマス。', win: '完成。美シイ、デス。', lose: '工程ヲ、間違エマシタ……。', worry: '途中デ止メルト、色ガ濁ル。' },
     },
     novice: {
       name: 'たぬきのぽん太', short: 'ぽん太', kana: 'たぬきのぽんた', kind: '動物', bg: '#d8e8a6',
       pitch: '危険牌も点差も、まるで気にしない',
       intro: '先週、麻雀をおぼえた。頭の葉っぱは、本人いわくお守り。',
-      lines: { normal: 'これ、鳴いていいやつ？', riichi: '言ってみたかったんだ、リーチ！', win: 'あがれた！ ねえ、あがれたよ！', lose: 'え、今のだめだったの？', worry: 'みんな顔がこわいよ？', oya: 'ぼくが親！ 親って、えらいの？', ren: '連荘だ！ もう1回ぼくの番！', gone: 'あれ、親おわり？ 流されちゃった。' },
+      lines: { normal: 'これ、鳴いていいやつ？', riichi: '言ってみたかったんだ、リーチ！', win: 'あがれた！ ねえ、あがれたよ！', lose: 'え、今のだめだったの？', worry: 'みんな顔がこわいよ？' },
     },
     dora: {
       name: 'リスのボマー', short: 'ボマー', kana: 'りすのぼまー', kind: '動物', bg: '#ffd3a1',
       pitch: 'ドラを抱えこんで、大爆発を狙う',
       intro: '森でいちばんの花火師。光るものは、ほお袋にしまって放さない。',
-      lines: { normal: 'これは渡さないよ。だいじな火薬だもん。', riichi: '導火線、点火！ リーチ！', win: 'ドッカーン！ 特大の一発！', lose: 'ふ、不発……けほっ。', worry: 'まだ火をつけないで！', oya: 'ぼくが親だよ。火薬は1.5倍！', ren: '連荘だ！ 火薬、追加！', gone: '親が流された……。しけっちゃった。' },
+      lines: { normal: 'これは渡さないよ。だいじな火薬だもん。', riichi: '導火線、点火！ リーチ！', win: 'ドッカーン！ 特大の一発！', lose: 'ふ、不発……けほっ。', worry: 'まだ火をつけないで！' },
     },
     honor: {
       name: '白フクロウのハク', short: 'ハク', kana: 'しろふくろうのはく', kind: '動物', bg: '#b9c9e6',
       pitch: '白だけは、降りるときも絶対に捨てない',
       intro: '雪の森の物知り。まっ白な牌だけは、夜も羽の下であたためている。',
-      lines: { normal: 'ホウ。白は、よいものです。', riichi: 'ホウ！ 飛び立つ時です。', win: '静かに待てば、重なるのです。', lose: 'ホ、ホウ……目が回ります。', worry: '白だけは。白だけは渡しません。', oya: 'ホウ。わたくしが親です。', ren: 'ホウ、連荘です。まだ飛べますよ。', gone: '親が流されました。風が変わりましたな。' },
+      lines: { normal: 'ホウ。白は、よいものです。', riichi: 'ホウ！ 飛び立つ時です。', win: '静かに待てば、重なるのです。', lose: 'ホ、ホウ……目が回ります。', worry: '白だけは。白だけは渡しません。' },
     },
     toitoi: {
       name: '歌う悪魔トイ', short: 'トイ', kana: 'うたうあくまとい', kind: '女の子', bg: '#e9bfe4',
       pitch: 'ポンで揃える、対々和ひとすじ',
       intro: '魔界のロック歌手をめざす小悪魔。くつ下もマイクも、なんでも2つずつ持つ。',
-      lines: { normal: '次の曲、いっちゃうよ？', riichi: 'サビ入りまーす！ リーチ！', win: 'トイトイトイ♪ アンコール！', lose: '音、はずしたぁ……。', worry: 'ブーイング？ 燃えるじゃん！', pon: 'トイトイトイ♪', oya: 'あたしが親！ センターはもらった！', ren: '連荘だ！ アンコール、いくよ！', gone: '親が流された！ まだ歌ってたのに！' },
+      lines: { normal: '次の曲、いっちゃうよ？', riichi: 'サビ入りまーす！ リーチ！', win: 'トイトイトイ♪ アンコール！', lose: '音、はずしたぁ……。', worry: 'ブーイング？ 燃えるじゃん！', pon: 'トイトイトイ♪' },
     },
     yakuman: {
       name: 'ドラゴンのリュウイ', short: 'リュウイ', kana: 'どらごんのりゅうい', kind: '動物', bg: '#cdebb0',
       pitch: '緑一色に国士無双。夢はいつも役満',
       intro: '緑の宝物だけを集める子どもの竜。小さな得には、見向きもしない。',
-      lines: { normal: 'ぼく、でっかい夢しか見ないよ。', riichi: 'がおー！ 伝説、はじまるよ！', win: 'みてみて、宝物そろった！', lose: '夢、さめちゃった……。', worry: '竜は、にげないもん！', oya: 'ぼくが親だ！ 役満も1.5倍だよ！', ren: '連荘だー！ がおー！', gone: '親が流された……。ぼくの玉座がぁ。' },
+      lines: { normal: 'ぼく、でっかい夢しか見ないよ。', riichi: 'がおー！ 伝説、はじまるよ！', win: 'みてみて、宝物そろった！', lose: '夢、さめちゃった……。', worry: '竜は、にげないもん！' },
     },
     // aura: 和了の発声で光を放つ。spill: 振り込んだときも発声の枠に顔を出す
     goddess: {
       name: 'ダ女神様', short: 'ダ女神様', kana: 'だめがみさま', kind: '女神', bg: '#d9cdea', aura: true, spill: 'うっ……',
       pitch: '酔いつぶれているのに、いちばん強い',
       intro: 'お酒で天界を追い出された女神。和了った一瞬だけ、本来の神々しさが戻る。',
-      lines: { normal: 'すぅ……むにゃ……もう飲めなぁい。', riichi: 'んぁ？ りーち……ひっく。', win: 'ひれ伏しなさい。これが神の一打です。', lose: 'うっ……おろろろろ……。', worry: 'うるさぁい……頭にひびくぅ……。', oya: 'んぅ……わたし、親ぁ？ 飲むぅ……。', ren: 'れんちゃん……？ もう一杯ぃ……。', gone: '親、流れたのぉ……？ お酒も流れたぁ……。' },
+      lines: { normal: 'すぅ……むにゃ……もう飲めなぁい。', riichi: 'んぁ？ りーち……ひっく。', win: 'ひれ伏しなさい。これが神の一打です。', lose: 'うっ……おろろろろ……。', worry: 'うるさぁい……頭にひびくぅ……。' },
+    },
+    trick: {
+      name: 'オポッサムのシレット', short: 'シレット', kana: 'おぽっさむのしれっと', kind: '動物', bg: '#f1c9a5',
+      pitch: 'だまって待ち、安全そうな牌で誘う',
+      intro: '森の小さな劇団で、死体の役ばかりの役者。本当のことを言うと、しっぽがかゆくなる。',
+      lines: { normal: 'きょうは勝つ気、ないんだ。うそだけど。', riichi: 'オイラのリーチ、安全だよ？', win: 'うそぴょーん！ ずっと起きてました！', lose: 'きゅう……これは、本物のほう……。', worry: 'ぱたり。……オイラ、しんでます。' },
     },
     // 個性を伏せて当てる対局のときの姿。席ごとに面が違うだけで、中身の手がかりにはならない
-    mask1: { name: 'きつね面の客', short: 'きつね面', kana: 'きつねめんのきゃく', kind: '覆面', bg: '#c9ccd8', lines: { normal: '……。', riichi: '……参る。', win: '……いただく。', lose: '……っ。', worry: '……。', oya: '……私が親だ。', ren: '……連荘だ。', gone: '……親が流れたか。' } },
-    mask2: { name: 'ねこ面の客', short: 'ねこ面', kana: 'ねこめんのきゃく', kind: '覆面', bg: '#c9ccd8', lines: { normal: '……。', riichi: '……参る。', win: '……いただく。', lose: '……っ。', worry: '……。', oya: '……私が親だ。', ren: '……連荘だ。', gone: '……親が流れたか。' } },
-    mask3: { name: 'とり面の客', short: 'とり面', kana: 'とりめんのきゃく', kind: '覆面', bg: '#c9ccd8', lines: { normal: '……。', riichi: '……参る。', win: '……いただく。', lose: '……っ。', worry: '……。', oya: '……私が親だ。', ren: '……連荘だ。', gone: '……親が流れたか。' } },
+    mask1: { name: 'きつね面の客', short: 'きつね面', kana: 'きつねめんのきゃく', kind: '覆面', bg: '#c9ccd8', lines: { normal: '……。', riichi: '……参る。', win: '……いただく。', lose: '……っ。', worry: '……。' } },
+    mask2: { name: 'ねこ面の客', short: 'ねこ面', kana: 'ねこめんのきゃく', kind: '覆面', bg: '#c9ccd8', lines: { normal: '……。', riichi: '……参る。', win: '……いただく。', lose: '……っ。', worry: '……。' } },
+    mask3: { name: 'とり面の客', short: 'とり面', kana: 'とりめんのきゃく', kind: '覆面', bg: '#c9ccd8', lines: { normal: '……。', riichi: '……参る。', win: '……いただく。', lose: '……っ。', worry: '……。' } },
   };
-  const KEYS = ['std', 'beta', 'big', 'fast', 'yaku', 'novice', 'dora', 'honor', 'toitoi', 'yakuman', 'goddess'], MASKS = ['mask1', 'mask2', 'mask3'];
+  const KEYS = ['std', 'beta', 'big', 'fast', 'yaku', 'novice', 'dora', 'honor', 'toitoi', 'yakuman', 'goddess', 'trick'], MASKS = ['mask1', 'mask2', 'mask3'];
 
   // ---- 部品。p: 塗りと線, s: 塗りだけ, l: 線だけ ----
   const p = (d, f, w = 4) => `<path d="${d}" fill="${f}" stroke="${K}" stroke-width="${w}"/>`;
@@ -296,6 +302,34 @@ const Cast = (() => {
       + (m === 'normal' ? l('M12 58 h17 l-17 19 h17 M34 24 h14 l-14 16 h14', 5, '#7a6a9c') : m === 'worry' ? l('M20 40 l14 10 M40 22 l8 15 M14 66 l17 1', 5, '#7a6a9c') : '');
   };
 
+  // オポッサム。攻められると死んだふりをする。和了で舌を出し、放銃では本当に気を失う
+  DRAW.trick = m => {
+    const f = '#8f8794', d = '#5d5566', w = '#fbf6ef', pk = '#f2a0ab', eye = '#756e7c', ear = '#3a3344', cape = '#7a3b52', dead = m === 'worry', out = m === 'lose', flat = dead || out;
+    const ears = mirror(e(66, 62, 25, 26, ear, 4) + e(69, 66, 13, 14, pk));
+    const skull = p('M46 116 C46 72 82 50 120 50 C158 50 194 72 194 116 C194 142 176 158 156 170 C142 184 132 190 120 190 C108 190 98 184 84 170 C64 158 46 142 46 116Z', f)
+      + p('M120 82 C106 58 62 70 58 110 C56 136 74 150 90 164 C102 178 110 184 120 184 C130 184 138 178 150 164 C166 150 184 136 182 110 C178 70 134 58 120 82Z', w, 3.5)
+      + s('M112 56 L120 86 L128 56Z', d) + both(k => `<ellipse cx="${120 + k * 31}" cy="113" rx="21" ry="24" fill="${eye}" transform="rotate(${k * -14} ${120 + k * 31} 113)"/>`);
+    const nose = p('M107 146 Q120 136 133 146 Q130 160 120 160 Q110 160 107 146Z', pk, 3.5) + e(115, 147, 4, 2.5, '#fff') + l('M96 152 L66 146 M96 158 L68 162 M144 152 L174 146 M144 158 L172 162', 2.5, '#8f8794');
+    const cross = k => l(`M${120 + k * 31 - 10} 103 l20 20 m0 -20 l-20 20`, 6, '#fff');
+    const lid = k => l(`M${120 + k * 31 - 12} 112 Q${120 + k * 31} 122 ${120 + k * 31 + 12} 112`, 5.5, '#fff');
+    const open = (k, half) => { const x = 120 + k * 31; return e(x, 113, 13, 14, '#fff') + e(x + (half ? 5 : 2), 115, 8, 9, '#c8452f') + e(x + (half ? 5 : 2), 115, 3.5, 5, K) + e(x + (half ? 2 : -1), 110, 3, 3, '#fff') + (half ? s(`M${x - 15} 98 H${x + 15} V112 Q${x} 107 ${x - 15} 112Z`, eye) + l(`M${x - 14} 112 Q${x} 106 ${x + 14} 111`, 4.5) : ''); };
+    const tongue = p('M121 167 Q122 188 133 189 Q144 187 138 166Z', '#ef7486', 3);
+    const look = { normal: open(-1, 1) + open(1, 1), riichi: open(-1, 0) + lid(1), win: both(k => l(`M${120 + k * 31 - 13} 119 Q${120 + k * 31} 97 ${120 + k * 31 + 13} 119`, 6, '#fff')), worry: cross(-1) + open(1, 1), lose: both(cross) }[m];
+    const lips = { normal: l('M104 166 Q122 178 142 162', 4), riichi: l('M102 165 Q120 182 142 161', 4) + s('M128 173 l9 -5 l-1 11Z', '#fff'), win: p('M98 163 Q120 170 142 163 Q140 188 120 189 Q100 188 98 163Z', '#8d2f3c', 3.5) + p('M110 176 Q120 169 130 176 L130 196 Q128 207 120 207 Q112 207 110 196Z', '#ef7486', 3) + l('M120 180 V196', 2.5, '#c84f64'), worry: l('M104 168 Q120 164 138 166', 4) + tongue, lose: p('M106 168 Q120 160 134 168 Q132 180 120 180 Q108 180 106 168Z', '#8d2f3c', 3) + tongue }[m];
+    const head = ears + skull + look + blush(56, 141, '#f59a8f') + nose + lips;
+    const sign = (x, y, r, c, t) => `<g transform="rotate(${r} ${x} ${y})">` + p(`M${x - 5} ${y + 20} h10 v52 h-10Z`, '#a9713f', 3.5) + p(`M${x - 36} ${y - 26} h72 v50 h-72Z`, '#fffdf4') + `<text x="${x}" y="${y + 9}" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="30" fill="${c}">${t}</text></g>`;
+    const paw = (x, y) => p(`M${x - 13} ${y + 8} q-2 -18 13 -19 q15 1 13 19 q-13 9 -26 0Z`, pk, 3.5);
+    const tail = l('M196 246 C236 226 234 176 206 172 C186 170 184 194 202 194', 15) + l('M196 246 C236 226 234 176 206 172 C186 170 184 194 202 194', 8, pk);
+    if (flat) { // 花を胸に、横たわる
+      const lily = `<g transform="rotate(-28 92 210)">` + l('M92 246 V206', 5, '#3f8f55') + p('M92 212 C74 204 70 188 74 178 C82 180 86 184 92 192 C98 184 102 180 110 178 C114 188 110 204 92 212Z', '#ffffff', 3.5) + e(92, 190, 3.5, 6, '#f7c22e') + '</g>';
+      const soul = out ? `<g transform="translate(168 -2) scale(.86)">` + p('M22 74 C2 60 6 20 34 20 C62 20 66 56 46 68 Q34 74 36 88 Q24 86 22 74Z', '#ffffff', 4) + e(27, 42, 3.5, 5, K) + e(43, 42, 3.5, 5, K) + e(35, 55, 5, 4, '#8d2f3c') + '</g>' : '';
+      return p('M-4 208 H244 V250 H-4Z', '#1f7a56') + l('M0 218 H240', 4, '#2f9a70') + `<g transform="translate(${out ? -6 : 0} 14) rotate(${out ? 24 : -17} 120 130)">${head}</g>` + p('M40 250 C44 214 86 202 120 202 C160 202 196 214 202 250Z', cape) + lily + paw(82, 222) + paw(112, 226) + soul;
+    }
+    return tail + p('M46 246 C48 208 82 190 120 190 C158 190 192 208 194 246Z', f) + p('M40 250 C42 206 82 190 104 188 Q120 204 136 188 C158 190 198 206 200 250 H150 Q148 220 120 208 Q92 220 90 250Z', cape) + e(120, 206, 9, 9, '#ffd23e', 3.5)
+      + (m === 'win' ? `<g transform="translate(0 -10)">${head}</g>` : head)
+      + (m === 'riichi' ? sign(46, 170, -10, '#2f9a5a', '安全') + paw(50, 224) : m === 'win' ? sign(44, 168, -12, '#d8432f', 'うそ') + paw(50, 222) : p('M150 216 C146 200 152 186 156 176 q8 -6 11 3 l0 14 q20 0 20 18 q-4 18 -22 18 q-13 -2 -15 -13Z', pk, 3.5));
+  };
+
   const hood = '#3b3a55', hood2 = '#54527a', w = '#fdf8ee', red = '#cf3b32';
   function masked(m, face) {
     const tilt = { normal: 0, riichi: 0, win: -5, lose: 9, worry: 4 }[m];
@@ -313,10 +347,9 @@ const Cast = (() => {
   const SONG = [[392, 0, .14], [523, .14, .14], [392, .32, .14], [523, .46, .14], [494, .64, .14], [659, .78, .42]];
   const known = m => MOODS[m] ? m : 'normal';
   const svg = (key, mood = 'normal') => { const m = known(mood), c = LIST[key]; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="${c.name}(${MOODS[m]})" stroke-linecap="round" stroke-linejoin="round">${back(m, c.bg)}${DRAW[key](m)}${front(m)}</svg>`; };
-  // 強さの目安: 11人から4人ずつを東風戦で打たせたときの平均順位(tools/strength.js。1人あたり約3,450戦、誤差は±0.04ほど)。打ち方を変えたら測り直す
-  const POWER = { std: 2.31, beta: 2.50, big: 2.36, fast: 2.41, yaku: 2.63, novice: 2.47, dora: 2.46, honor: 2.81, toitoi: 2.71, yakuman: 2.73, goddess: 2.13 };
+  // 強さの目安: 11人から4人ずつを東風戦で打たせたときの平均順位(tools/strength.js。1人あたり約3,450戦、誤差は±0.04ほど。trick だけは12人から選んだ約2563戦)。打ち方を変えたら測り直す
+  const POWER = { std: 2.31, beta: 2.50, big: 2.36, fast: 2.41, yaku: 2.63, novice: 2.47, dora: 2.46, honor: 2.81, toitoi: 2.71, yakuman: 2.73, goddess: 2.13, trick: 2.38 };
   const stars = key => 5 - [2.25, 2.38, 2.55, 2.77].filter(x => POWER[key] > x).length;
-  return { POWER, stars, LIST, KEYS, MASKS, MOODS, SONG, svg, pon: key => LIST[key].lines.pon || '', oya: (key, when) => LIST[key].lines[when], // when: 'oya' 親番が来た、'ren' 連荘、'gone' 親が流れた
-    line: (key, mood) => LIST[key].lines[known(mood)] };
+  return { POWER, stars, LIST, KEYS, MASKS, MOODS, SONG, svg, pon: key => LIST[key].lines.pon || '', line: (key, mood) => LIST[key].lines[known(mood)] };
 })();
 if (typeof module !== 'undefined') module.exports = Cast;
