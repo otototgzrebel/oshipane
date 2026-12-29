@@ -18,6 +18,7 @@ const Store = (() => {
   function parse(text) {
     try {
       const x = JSON.parse(text), d = x?.data; if (x?.app !== 'oshipane' || !plain(d) || !plain(d.settings)) return null;
+      for (const [k, v] of Object.entries(d.settings)) if (v !== null && (['lesson', 'guard', 'joy', 'dream', 'calm', 'tour', 'came'].includes(k) ? !plain(v) : ['mates', 'fates', 'quips', 'hide', 'greet'].includes(k) ? !Array.isArray(v) : typeof v === 'object')) return null; // 型の違う設定を入れると、画面が開かなくなる
       const out = { settings: d.settings }; if (Array.isArray(d.records)) out.records = d.records.filter(plain).slice(-500); if (plain(d.album)) out.album = d.album;
       return /[<>]/.test(JSON.stringify({ ...out, settings: { ...out.settings, oshi: '' } })) || typeof (d.settings.oshi ?? '') !== 'string' ? null : { at: String(x.at || ''), data: out };
     } catch { return null; }

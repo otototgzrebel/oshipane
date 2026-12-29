@@ -7,7 +7,7 @@
   set.joy = { level: 'rich', wish: 'any', face: 'std', tip: true, ...set.joy }; set.joy.rec = { ...Joy.blank(), ...set.joy.rec }; // 「推しとごほうび麻雀」の設定と記録
   // 時間で消える表示のうち、設定で出さないことにしたもの。[キー, 名前, 説明]
   if (!Array.isArray(set.mates)) set.mates = Unlock.BASE.slice(); // 対局に来る相手。unlock.js
-  const TOASTS = [['say', 'コーチのひとこと', '出さなくても、同じ内容が「一手」の欄に出ます'], ['lesson', '指導の卒業と復活'], ['step', '1手戻る、進むの説明'], ['call', 'ポン、チー、カン、リーチの大きな文字', '出さないときは、相手の手牌に小さな札を付けます'], ['gasp', '危険牌を通したときの相手の驚き', `${About.exam}だけ`], ['plan', '作戦ボード(だれに何をすれば勝てるか)', '出さなくても、卓の左下の札を押すと開きます'], ['tora', 'リーチをかけたあとの皮算用', '出さなくても、卓の左下の札を押すと出ます'], ['oya', '親番、連荘、親流れのひとこと'], ['joy', `${About.joy.title}の、配牌の知らせ`], ['mad', '長く止まっているときの、相手の催促', '「トイレ」を押している間は出ません'], ['pay', '和了したときに、点が流れる大きな矢印', '出さなくても、結果の画面に同じ動きの図が出ます'], ['yell', '和了したときの、役と「倍満！」などの読み上げ', '矢印の前に出ます。画面を押すと飛ばせます']];
+  const TOASTS = [['say', 'コーチのひとこと', '出さなくても、同じ内容が「一手」の欄に出ます'], ['lesson', '指導の卒業と復活'], ['step', '1手戻る、進むの説明'], ['call', 'ポン、チー、カン、リーチの大きな文字', '出さないときは、相手の手牌に小さな札を付けます'], ['gasp', '危険牌を通したときの相手の驚き', `${About.exam}だけ`], ['plan', '作戦ボード(だれに何をすれば勝てるか)', '出さなくても、卓の左下の札を押すと開きます'], ['tora', 'リーチをかけたあとの皮算用', '出さなくても、卓の左下の札を押すと出ます'], ['oya', '親番、連荘、親流れのひとこと'], ['join', '新しい対戦相手の登場シーン', '出さなくても、「あなたの成績」の「相手」で見られます'], ['joy', `${About.joy.title}の、配牌の知らせ`], ['mad', '長く止まっているときの、相手の催促', '「トイレ」を押している間は出ません'], ['pay', '和了したときに、点が流れる大きな矢印', '出さなくても、結果の画面に同じ動きの図が出ます'], ['yell', '和了したときの、役と「倍満！」などの読み上げ', '矢印の前に出ます。画面を押すと飛ばせます']];
   const off = k => Array.isArray(set.hide) && set.hide.includes(k);
   // 指導の要素。前の版の設定で消してあったものは、手動で消したものとして固定する
   set.dan ??= set.bub;
@@ -879,9 +879,9 @@
       return `<li class="${c}"><small>${{ rank: '平均順位', win: '和了率', deal: '放銃率', pts: '和了の平均点', acc: '正確さ', fold: '降りの正確さ' }[key]}</small><b>${x === null ? 'まだ' : a.show(x)}</b><i>${c ? { good: '良い', soso: 'ふつう', low: 'これから' }[c] : ''}</i><em>ふつうは${a.show(a.at[1])}${key === 'deal' ? '<s>、低いほど良い</s>' : ''}</em></li>`;
     };
     open(`<h2>あなたの成績</h2>${pg('まとめ', !l.length ? `<p class="big">まだ成績がありません</p><p>${all.length ? 'やり直した局のある対局は、数えていません。' : ''}1対局を最後まで打つと、順位、和了率、放銃率がここに並びます。</p>` : `<div class="keep"><p class="sum"><span>最近の${l.length}対局</span>${chips(l, 10)}<small>左が新しい</small></p><ul class="tiles">${['rank', 'win', 'deal', 'pts', 'acc', 'fold'].map(tile).join('')}</ul>${w ? `<p class="say">${d.k ? `はじめの${d.k}対局と最近の${d.k}対局を比べると、` : ''}${w}</p>` : ''}${few ? '<p class="note">局数がまだ少ないので、数字は大きく振れます。</p>' : ''}</div>`, 'one')}
-      ${pg('グラフ', await statsHtml(), slim() ? 'one' : 'split')}${pg('リスト', await listHtml())}${pg('役', yakuPage(album), 'one')}${pg('トロフィー', troPage(album, albumCtx(await Store.records())), 'one')}
+      ${pg('グラフ', await statsHtml(), slim() ? 'one' : 'split')}${pg('リスト', await listHtml())}${pg('役', yakuPage(album), 'one')}${pg('トロフィー', troPage(album, albumCtx(await Store.records())), 'one')}${pg('相手', matesPage(), 'one')}
       <div class="row"><button class="go" id="sgoal" type="button">覚える勝ち方</button><button id="sback" type="button">タイトル画面に戻る</button></div>`, showHome);
-    drawTrend(); $('sgoal').onclick = showGoal; $('sback').onclick = showHome; bindYaku(album); if (typeof tab === 'string' && tab) win.show(tab);
+    drawTrend(); $('sgoal').onclick = showGoal; $('sback').onclick = showHome; bindYaku(album); dlg.querySelectorAll('.mates button').forEach(b => { b.onclick = () => arrive([b.dataset.k], null, '閉じる'); }); if (typeof tab === 'string' && tab) win.show(tab);
   }
   // 全員の打ち筋を数える(個性の観察と、あなたのタイプ判定に使う)
   function observe(p, a) {
@@ -909,13 +909,22 @@
   let past = [];
   function invite(hush) {
     const o = Unlock.step(set.mates, { a: Album.fix(Store.album()), r: past }); if (o.mates.length === set.mates?.length) return [];
-    set.mates = o.mates; Store.saveSettings(set); if (!hush) g.joined = [...new Set([...(g.joined || []), ...o.now])]; return o.now;
+    set.mates = o.mates; set.came = { ...set.came, ...o.by }; if (!hush) { g.joined = [...new Set([...(g.joined || []), ...o.now])]; set.greet = [...new Set([...(set.greet || []), ...o.now])]; } Store.saveSettings(set); return o.now;
+  }
+  // 登場シーン(arrive.js)。set.greet: まだ登場シーンを見せていない人、set.came: {キー: 来たきっかけ 'how'(条件) か 'n'(対局数)}
+  const cameBy = k => ({ how: `きっかけ: ${Unlock.how(k)}`, n: `きっかけ: ${Unlock.EVERY}対局ごとに1人` })[set.came?.[k]] || '';
+  const arrive = (list, done, end) => Arrive.play({ list, done, end, why: cameBy, still: matchMedia('(prefers-reduced-motion:reduce)').matches });
+  function greet(then) { // 見せるものがあれば流して true。終わったら then
+    const l = (set.greet || []).filter(k => set.mates.includes(k) && Arrive.ACT[k]); if (!set.greet?.length) return false;
+    set.greet = []; Store.saveSettings(set); if (!l.length || off('join') || navigator.webdriver) return false; // 自動の確認では出さない(test/arrive.js だけ出す)
+    clockOff(); if (dlg.open) dlg.close(); arrive(l, then, '結果を見る'); return true;
   }
   const joinHtml = l => l?.length ? `<div class="join"><p><b>新しい対戦相手が来ました</b>次の対局から、卓に着くことがあります。</p><ul>${l.map(k => `<li>${Cast.svg(k)}<span>${Cast.LIST[k].name}</span></li>`).join('')}</ul></div>` : '';
   async function syncAlbum() { const a = Album.fix(Store.album()), o = Album.award(a, albumCtx(await Store.records()), new Date().toISOString()); if (o.tro.length) Store.saveAlbum(o.a); return o; }
   const day = s => { const d = new Date(s); return isNaN(d) ? '' : `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
   const yakuPage = a => `<p class="sum"><span><b>${Album.kinds(a)}</b> / ${Album.YAKU.length}種類</span>${a.best ? `<span>最高 <b>${num(a.best.total)}点</b></span>` : ''}<small>役を押すと、作り方と記録が出ます</small></p>${Album.GROUPS.map(([name, l], i) => `<div class="keep yg"><h3><span>${name}</span><small data-g="${i}">${l.filter(y => a.yaku[y[0]]).length} / ${l.length}</small></h3><div class="ycs">${l.map(y => { const o = a.yaku[y[0]]; return `<button type="button" class="yc${o ? ' on' : ''}" data-y="${y[0]}" aria-pressed="false">${y[0]}<i>${o ? `${o.n}回` : 'まだ'}</i></button>`; }).join('')}</div></div>`).join('')}`;
   const troPage = (a, c) => `<p class="sum"><span><b>${Album.TROPHIES.filter(t => a.got[t.id]).length}</b> / ${Album.TROPHIES.length}個</span><small>1手戻った局と、やり直した局は数えません</small></p><ul class="tros">${Album.TROPHIES.map(t => { const at = a.got[t.id], p = !at && t.prog ? t.prog({ ...c, a }) : null; return `<li class="keep${at ? ' on' : ''}">${Album.cup(t, !!at)}<span><b>${t.name}</b><small>${t.how}</small><em>${at ? day(at) : p && p[1] > 1 ? `${Math.min(p[0], p[1])} / ${p[1]}` : 'まだ'}</em></span></li>`; }).join('')}</ul>`;
+  const matesPage = () => `<p class="sum"><span><b>${Cast.KEYS.filter(k => set.mates.includes(k)).length}</b> / ${Cast.KEYS.length}人</span><small>金の枠の相手を押すと、登場シーンを見られます</small></p><ul class="mates">${Cast.KEYS.map(k => { const c = Cast.LIST[k], pic = Cast.svg(k); return `<li>${!set.mates.includes(k) ? `<div class="lock"><i aria-hidden="true">？</i><span><b>？？？</b>${Unlock.how(k)}</span></div>` : Arrive.ACT[k] ? `<button type="button" data-k="${k}">${pic}<span><b>${c.name}</b><em>登場シーン</em></span></button>` : `<div>${pic}<span><b>${c.name}</b>最初からいる相手</span></div>`}</li>`; }).join('')}</ul>`;
   function bindYaku(a) {
     dlg.querySelectorAll('.yc').forEach(b => { b.onclick = () => {
       const was = b.getAttribute('aria-pressed') === 'true', n = b.dataset.y, y = Album.INFO[n], o = a.yaku[n];
@@ -2349,6 +2358,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
     if (g.dream) return showDream();
     if (g.joy) return showJoy();
     if (g.fate) return showFate();
+    if (!g.exam && !drill && greet(showResult)) return;
     const r = g.result, ind = Game.indicators(g), shot = dealIn(), mem = g.re || looped();
     if (shot && looped()) { shot.warned = g.loop.fall?.warned; if (g.loop.fall?.again) shot.taunt = About.re.taunt; }
     let h = guardHtml(), title = '';
@@ -2392,6 +2402,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
       g.tro = [...(g.tro || []), ...(await syncAlbum()).tro]; // この対局で取ったトロフィー
       past = await Store.records(); invite(); saveG(g);
     }
+    if (greet(() => showFinal(tab))) return;
     const j = await judgeHtml();
     if (tab) render();
     open(`<h2>${!g.guard ? `${rk.indexOf(0) + 1}位でした` : Guard.pass(g.guard, rk.indexOf(0) + 1) ? '守りきった！' : '守れなかった……'}</h2>${pg('結果', `<table><tr><th>順位</th><th>持ち点</th><th>ポイント</th></tr>${rk.map((p, i) => `<tr class="${p ? '' : 'mine'}"><td>${i + 1}位 ${NAMES[p]}</td><td>${g.scores[p]}</td><td>${sign(pt[p])}</td></tr>`).join('')}</table>

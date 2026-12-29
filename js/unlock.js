@@ -15,13 +15,15 @@ const Unlock = (() => {
     { key: 'goddess', how: 'ほかの11人が全員そろう', test: ({ have }) => have.size >= 11 },
   ];
   const how = k => LIST.find(x => x.key === k)?.how || '';
-  // いまの顔ぶれ mates に、条件を満たした人と、記録で会ったことのある人を足す。返り値は {mates, now: 新しく来た人}
+  // いまの顔ぶれ mates に、条件を満たした人と、記録で会ったことのある人を足す。返り値は {mates, now: 新しく来た人, by: 来たきっかけ('how' は条件、'n' は対局数)}
   function step(mates, { a, r = [] }) {
-    const old = Array.isArray(mates) ? mates : BASE, have = new Set([...BASE, ...old]);
+    const old = Array.isArray(mates) ? mates : BASE, have = new Set([...BASE, ...old]), by = {};
     for (const x of r) for (const f of Array.isArray(x?.foes) ? x.foes : []) if (LIST.some(o => o.key === f?.[0])) have.add(f[0]);
-    for (const o of LIST) if (!have.has(o.key) && o.test({ a, r, have })) have.add(o.key);
-    for (const o of LIST) if (have.size < BASE.length + Math.floor(r.length / EVERY) && !have.has(o.key)) have.add(o.key);
-    return { mates: [...have], now: [...have].filter(k => !old.includes(k) && !BASE.includes(k)) };
+    const meet = () => { for (const o of LIST) if (!have.has(o.key) && o.test({ a, r, have })) { have.add(o.key); by[o.key] = 'how'; } };
+    meet();
+    for (const o of LIST) if (have.size < BASE.length + Math.floor(r.length / EVERY) && !have.has(o.key)) { have.add(o.key); by[o.key] = 'n'; }
+    meet(); // 対局数で11人そろったときも、その場で最後の1人が来る
+    return { mates: [...have], now: [...have].filter(k => !old.includes(k) && !BASE.includes(k)), by };
   }
   return { BASE, LIST, EVERY, how, step };
 })();

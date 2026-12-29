@@ -37,6 +37,7 @@ const Sound = (() => {
     stop: (c, o, t) => [0, 0.13].forEach(d => tone(c, o, t + d, 740, 0.12, 0.16, 'square')),
     // 牌を台に叩きつける: 強い打牌の音に、台の低い響きを重ねる
     slam: (c, o, t) => { tap(c, o, t, 1.2); tone(c, o, t, 78, 0.4, 0.6); tone(c, o, t, 130, 0.22, 0.3, 'triangle'); tap(c, o, t + 0.09, 0.35); tap(c, o, t + 0.16, 0.2); },
+    drum: (c, o, t) => [0, 0.33, 0.7].forEach((d, i) => { tone(c, o, t + d, 82, 0.4, i > 1 ? 0.65 : 0.42); tone(c, o, t + d, 150, 0.16, 0.25, 'triangle'); }), // 太鼓
     // 大きな矢印が飛ぶ風切り音と、点棒がじゃらじゃら流れ込む音
     fly: (c, o, t) => { const w = c.createOscillator(), g = c.createGain(); w.type = 'sawtooth'; w.frequency.setValueAtTime(160, t); w.frequency.exponentialRampToValueAtTime(1100, t + 0.3); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13, t + 0.22); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34); w.connect(g).connect(o); w.start(t); w.stop(t + 0.36); },
     pour: (c, o, t) => { for (let i = 0; i < 34; i++) { const at = t + i * 0.025 + Math.random() * 0.02, f = 2300 + Math.random() * 2600; tone(c, o, at, f, 0.06, 0.055, 'triangle'); if (i % 3 === 0) tap(c, o, at, 0.16); } },
