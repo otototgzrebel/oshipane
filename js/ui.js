@@ -366,7 +366,7 @@
     const t = Tora.read(g); if (!t) return ''; const tiles = x => x.ks.slice(0, 5).map(k => mini(plain(k))).join('') + (x.ks.length > 5 ? `<small>ほか${x.ks.length - 5}種</small>` : ''), rows = t.rows.slice(0, small ? 3 : 4);
     const list = `<table class="tora"><tr><th>待ち</th><th>ロン</th><th>ツモ</th></tr>${rows.map(x => `<tr><td>${tiles(x)}<small>残り${x.n}枚</small></td><td>${t.furiten ? '<small>フリテンで不可</small>' : `<b>${ptText(x.ron)}</b><small>${hanText(x.ron)}</small>`}</td><td><b>${ptText(x.tsumo, true)}</b><small>${hanText(x.tsumo)}</small></td></tr>`).join('')}</table>`;
     const steps = t.steps.length > 1 ? `<ol class="rise">${t.steps.map(x => `<li${x.limit ? ' class="lim"' : ''}><small>${x.add ? `あと${x.add}翻` : 'いま'}</small><b>${x.limit || `${x.han}翻`}</b><em>${num(x.total)}</em></li>`).join('')}</ol>` : '';
-    const luck = t.best.tsumo.yakuman ? '<p>役満です。一発や裏ドラが付いても、点は変わりません。</p>' : `<p>一発、ツモ、裏ドラ1枚で、それぞれ1翻増えます。裏ドラが乗る見込みは約${Math.round(t.ura * 100)}%。</p>`;
+    const luck = t.best.tsumo.yakuman ? t.best.ron && !t.best.ron.yakuman ? '<p>ツモなら役満です。ロンのときは、一発と裏ドラで翻が増えます。</p>' : '<p>役満です。一発や裏ドラが付いても、点は変わりません。</p>' : `<p>一発、ツモ、裏ドラ1枚で、それぞれ1翻増えます。裏ドラが乗る見込みは約${Math.round(t.ura * 100)}%。</p>`;
     if (small) return `<h2>皮算用</h2>${list}${steps}${luck}`;
     const now = Game.ranking(g).indexOf(0) + 1, to = Edge.after(g, t.best.tsumo, 'tsumo');
     return `<div class="board torab" role="status"><h3>皮算用<small>${g.joy ? '和了ったら、この点' : `ツモなら${now === to ? `${now}位のまま` : `${now}位→${to}位`}`}</small></h3>${list}${steps}${luck}</div>`;
@@ -375,7 +375,7 @@
   let toraDue = false;
   function openTora() {
     toraDue = false; clearTimeout(boardTimer); board.open = false; if (!Tora.read(g)) return false;
-    tora = true; stayOn(TORA, () => { shutPlan(); tick(); }); render(); return true;
+    tora = true; $('notice').innerHTML = ''; stayOn(TORA, () => { shutPlan(); tick(); }); render(); return true;
   }
   // 局の最初と、相手、親番、狙いの役が変わったときと、テンパイしたときに、自分で開く。続けて出ないよう、3巡はあける
   function autoPlan() {
@@ -1523,9 +1523,11 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
     const p = (a, b) => b ? Math.round(a / b * 100) + '%' : '-', who = persona(q);
     const ys = Object.entries(o.yaku).map(e => e[0] + (e[1] > 1 ? '×' + e[1] : '')).join('、');
     return `<h3>この対局での打ち筋</h3><p>${o.h}局で、鳴いた局 ${p(o.call, o.h)}、リーチ ${p(o.ri, o.h)}、和了 ${o.win}回${o.win ? `(平均${Math.round(o.pts / o.win / 100) * 100}点)` : ''}、放銃 ${o.deal}回。${o.pick ? `リーチを受けて、もっと安全な牌を選べた場面で守ったのは${o.pick}打中${o.ok}打。` : ''}${ys ? `和了った役は${ys}。` : ''}</p>`
-      + (who ? `<p><b>${Coach.STYLES[who].name}</b>: ${Coach.STYLES[who].note}。</p>` : g.persona === 'guess' ? `<p>${whoSelect(q)}</p>${Coach.PERSONAS.filter(k => set.mates.includes(k)).map(k => `<p class="note kinds">${Coach.STYLES[k].name}: ${Coach.STYLES[k].note}</p>`).join('')}` : '');
+      + (who ? `<p><b>${Coach.STYLES[who].name}</b>: ${Coach.STYLES[who].note}。</p>` : g.persona === 'guess' ? `<p>${whoSelect(q)}</p>${crewOf().map(k => `<p class="note kinds">${Coach.STYLES[k].name}: ${Coach.STYLES[k].note}</p>`).join('')}` : '');
   }
-  const whoSelect = q => `<label class="who">${NAMES[q]}はどの型？ <select id="who-${q}" data-who="${q}"><option value="">まだ分からない</option>${Coach.PERSONAS.filter(k => set.mates.includes(k)).map(k => `<option value="${k}" ${g.who?.[q] === k ? 'selected' : ''}>${Coach.STYLES[k].name}</option>`).join('')}</select></label>`;
+  // 当てる候補は、来た相手だけ。前の版から途中の対局で、まだ来ていない相手がいるときは全員を並べる
+  const crewOf = () => { const l = Object.values(g.style || {}); return Coach.PERSONAS.filter(k => l.some(x => !set.mates.includes(x)) || set.mates.includes(k)); };
+  const whoSelect = q => `<label class="who">${NAMES[q]}はどの型？ <select id="who-${q}" data-who="${q}"><option value="">まだ分からない</option>${crewOf().map(k => `<option value="${k}" ${g.who?.[q] === k ? 'selected' : ''}>${Coach.STYLES[k].name}</option>`).join('')}</select></label>`;
   function yakuHtml(q) {
     const who = believed(q), ys = Read.yaku(g, q, who).slice(0, 4);
     return `<h3>作っていそうな役</h3>${ys.length ? `<ul class="yk">${ys.map(y => `<li><b>${y.name}</b> ${y.pct >= 100 ? '確定' : '約' + y.pct + '%'}<small>${y.why}</small></li>`).join('')}</ul>${who ? `<p class="note">${Coach.STYLES[who].name}という${persona(q) ? '個性' : 'あなたの見立て'}も計算に入れています。</p>` : ''}` : '<p>まだ、役を絞れるほどの手がかりはありません。</p>'}`;
@@ -2624,6 +2626,35 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
     $('new').onclick = () => { set.exam = m === 1; saveForm(); close(); fresh(true); tick(); };
     $('new').focus({ preventScroll: true });
   }
+  // ---- データ: 最初からやり直す、控えをファイルに残す、控えから戻す ----
+  const KEEP = ['oshi', 'sound', 'se', 'voice', 'vol', 'mora', 'fast', 'stay', 'fx', 'hide']; // やり直しても残す設定
+  const when = s => { const d = new Date(s); return isNaN(d) ? '日時不明' : `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const whatIn = b => { const n = Array.isArray(b.data.records) ? b.data.records.length : 0; return `${when(b.at)}の控え。${n}対局、役${Album.kinds(Album.fix(b.data.album))}種類、対戦相手${Array.isArray(b.data.settings?.mates) ? b.data.settings.mates.length : Unlock.BASE.length}人`; };
+  function dataHtml() {
+    const b = Store.backup();
+    return `<div class="keep opts"><h3>最初からやり直す</h3>${opt('wipe', 'データを消して最初から', '消す前のデータは、控えとしてこのブラウザに残します')}${b ? opt('unwipe', '控えと入れ替える', whatIn(b)) : ''}</div>
+      <div class="keep opts"><h3>控えのファイル</h3>${opt('packout', 'ファイルに保存する', '成績、トロフィー、対戦相手、設定。別の端末にも移せます')}${opt('packin', 'ファイルから戻す', 'いまのデータは、控えとして残します')}<input type="file" id="packf" accept=".json,application/json" hidden><p class="note" id="packmsg" role="status">打ちかけの対局は、ファイルに入りません。</p></div>`;
+  }
+  function bindData(back) {
+    const FAIL = 'このブラウザに空きがなく、入れ替えられませんでした。データは元のままです。', b = Store.backup();
+    const go = (title, text, yes, data) => {
+      open(`<h2>${title}</h2>${text}<p class="note" id="swapmsg" role="status"></p><div class="row"><button class="go" id="swapno" type="button">やめる</button><button id="swapok" type="button" class="taboo">${yes}</button></div>`, back, 'ask');
+      $('swapno').onclick = back; $('swapok').onclick = () => { stopTimer(); stopLive(); if (Store.swap(data())) location.reload(); else $('swapmsg').textContent = FAIL; }; $('swapno').focus({ preventScroll: true });
+    };
+    const lose = b ? '<p>前の控えは、いまのデータで上書きされます。</p>' : '';
+    $('wipe').onclick = () => go('最初からやり直しますか？', `<p>成績、役とトロフィー、等級、合格の記録、打ちかけの対局が消え、対戦相手は3人に戻ります。推しの名前、音、速さ、知らせの設定は残ります。</p><p>消したデータは控えに残り、「設定と成績」の「データ」から戻せます。</p>${lose}`, '消して最初から', () => ({ settings: Object.fromEntries(KEEP.filter(k => set[k] !== undefined).map(k => [k, set[k]])) }));
+    if ($('unwipe')) $('unwipe').onclick = () => go('控えと入れ替えますか？', `<p>${whatIn(b)}に戻します。いまのデータは、代わりに控えになります。</p>`, '入れ替える', () => b.data);
+    $('packout').onclick = () => {
+      const d = new Date(), a = document.createElement('a'), url = URL.createObjectURL(new Blob([Store.pack()], { type: 'application/json' }));
+      a.href = url; a.download = `oshipane-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); $('packmsg').textContent = `${a.download} を保存します。`;
+    };
+    $('packin').onclick = () => $('packf').click();
+    $('packf').onchange = async e => {
+      e.stopPropagation(); const f = e.target.files[0]; if (!f) return; const x = f.size < 2e7 ? Store.parse(await f.text()) : null; e.target.value = '';
+      if (!x) { $('packmsg').textContent = 'このファイルは、おしパネの控えとして読めませんでした。'; return; }
+      go('ファイルから戻しますか？', `<p>${whatIn(x)}に入れ替えます。いまのデータは控えに残ります。打ちかけの対局は、ここで終わります。</p>${lose}`, '入れ替える', () => x.data);
+    };
+  }
   async function showMenu(exit) {
     stopTimer();
     const live = !exit, back = exit || (() => { close(); tick(); });
@@ -2638,6 +2669,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
       ${pg('練習の等級', rankHtml(), 'split')}
       ${pg('成績', await statsHtml(), slim() ? 'one' : 'split')}
       ${pg('リスト', await listHtml())}
+      ${pg('データ', dataHtml(), 'split')}
       <div class="row"><button class="go" id="back" type="button">${live ? '対局に戻る' : backTo(exit)}</button>${drill && live ? '<button id="dback" type="button">見直しに戻る</button>' : live && !g.exam && !g.re && !g.dream && !g.joy && g.start && g.acts?.length ? '<button id="redoh" type="button" class="taboo">禁断: この局をやり直す</button>' : ''}${live ? '<button id="home" type="button">タイトル画面に戻る</button>' : ''}</div>`, back);
     drawTrend();
     dlg.onchange = saveForm;
@@ -2646,7 +2678,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
       if (!set.sound) { set.sound = true; Store.saveSettings(set); tuneSound(); }
       Sound.wake(); setTimeout(() => { Sound.play('call'); const said = Sound.say('ポン！', 1); if ($('soundmsg')) $('soundmsg').textContent = !set.voice || said ? '' : 'このブラウザには日本語の声が入っていないので、声は出ません。画面の文字と効果音だけになります。'; }, 60);
     };
-    $('back').onclick = back;
+    $('back').onclick = back; bindData(() => showMenu(exit));
     if ($('redoh')) $('redoh').onclick = redoHand; if ($('dback')) $('dback').onclick = endDrill;
     if ($('home')) $('home').onclick = showHome;
   }
