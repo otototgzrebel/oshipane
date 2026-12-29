@@ -21,7 +21,7 @@ const Story = (() => {
   // 同じ局を打ち直したら、新しい結果に置き換える
   const add = (story, g) => { const x = note(g); return [...story.filter(s => s.key !== x.key), x]; };
 
-  // d: {story, rank, score, scores, length, redone, level, up, purse, loops, re, fate:{title, want, loops}, oshi}
+  // d: {story, rank, score, scores, length, redone, level, up, fate:{title, want, loops}, oshi}
   // 出来事を、珍しい順に返す。lines は投稿の本文、fact は2つ目として添えるときの短い事実
   function events(d) {
     const st = d.story || [], who = d.oshi || '推し', out = [];
@@ -73,7 +73,6 @@ const Story = (() => {
     if (d.rank === 2 && lead === 0) ev('tie2', 53, ['トップと同点の2着。席順だけが足りなかった。', `同点の2着。${who}は実質1位、と言い張りたい。`]);
     if (first && close) ev('near', 58, [`2位と${pt(lead)}点差。心臓に悪いトップ。`, `${pt(lead)}点差で逃げきった。寿命が縮んだ。`, `勝因は${pt(lead)}点。それで十分。`]);
     if (d.up) ev('up', 89, [`${d.up}に上がった。もうザコとは呼ばせない。`, `昇級、${d.up}。${who}に報告します。`, `${d.up}。牌理は努力を見ていた。`]);
-    if (d.loops && first) ev('re', 57, [`${d.loops}回引き返して、トップを獲りにいった。`, `${d.loops}回ぶんの代償で買った1位。`, `あの一打を${d.loops}回選び直した。悔いはない。`]);
 
     // ---- 悪い出来事 ----
     const worst = deals.slice().sort((a, b) => b.deal.worst.big - a.deal.worst.big || b.deal.worst.total - a.deal.worst.total)[0];
@@ -91,7 +90,6 @@ const Story = (() => {
     if (last4 && high >= 40000) ev('fall', 82, [`一時は${pt(high)}点。最後は4着。`, `${pt(high)}点からの転落。${who}、見なかったことにして。`, `${pt(high)}点あったんです。本当なんです。`], `一時は${pt(high)}点。`);
     if (last4 && close) ev('near4', 53, [`3位と${pt(lead)}点差の4着。その${pt(lead)}点が遠い。`, `あと${pt(lead)}点あれば、${who}は最下位じゃなかった。`]);
     if (d.rank === 2 && close) ev('near2', 53, [`トップまで${pt(lead)}点。眠れない夜になる。`, `${pt(lead)}点差の2着。リーチ棒が憎い。`]);
-    if (d.purse !== undefined && d.purse < 55) ev('purse', 59, ['「ちょっとまって！」が多すぎる人生。', '待ったを使い切った。人生にはもう残っていない。', '引き返すポイント、完売しました。'], '待ったは使い切り。');
     if (st.some(s => s.extra)) ev('extra', 40, [`${d.length === 4 ? '南入' : '西入'}までもつれた。全員しぶとい。`, `延長戦の末に${d.rank}着。長い夜だった。`]);
 
     // ---- 順位だけで言えること ----

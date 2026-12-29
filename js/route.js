@@ -192,36 +192,6 @@ const Route = (() => {
     if (top !== old) { r.best = top; r.riichi = top.sh === 0 && top.total > 0 && !top.furiten && G.actions(g, p).some(a => a.t === 'riichi' && a.id === top.id); }
     return r;
   }
-  // 鳴くか。鳴いたあとの道筋と、見送ったままの道筋の値打ちを比べる。a: 速さと役の残りだけで見た判断
-  function weigh(g, p) {
-    const q = scene(g, p), P = g.pl[p], k = kind(g.react.id), pass = worthOf(routes(q, P.hand, P.melds)); let best = null;
-    for (const a of G.actions(g, p)) if (a.t === 'pon' || a.t === 'chi') {
-      const rest = P.hand.filter(i => !a.use.includes(i)), melds = [...P.melds, { type: a.t, k: a.t === 'chi' ? Math.min(k, ...a.use.map(kind)) : k, tiles: [g.react.id, ...a.use] }];
-      for (const id of new Map(rest.map(i => [kind(i), i])).values()) if (kind(id) !== k) { const rs = routes({ ...q, open: true }, rest.filter(i => i !== id), melds), v = worthOf(rs); if (!best || v > best.v) best = { a, v, rs }; }
-    }
-    return { pass, best };
-  }
-  function call(g, p, a) {
-    if (a.t === 'ron' || a.t === 'minkan') return a;
-    if (C.threats(g, p).length) return a.t === 'pass' ? dare(g, p)?.a || a : a;
-    const { pass, best } = weigh(g, p); if (!best) return a;
-    if (a.t === 'pass') return best.v > pass * set.take && best.v > 0 ? best.a : a;
-    return best.v < pass * set.leave ? { t: 'pass' } : a;
-  }
-
-  // 攻められていても、役満まであと1手以内になる鳴きは、期待収支が見送りを上回れば鳴く
-  function dare(g, p) {
-    const q = scene(g, p), P = g.pl[p], k = kind(g.react.id), th = C.threats(g, p), val = C.worth(g, p), cost = pain(g, p, val, th), last = G.ranking(g); let best = null;
-    if (g.hand >= g.length - 1 && last[0] === p && g.scores[p] - g.scores[last[1]] >= 5000) return null;
-    const risk = j => 100 * (1 - th.reduce((s, t) => s * (1 - C.rate(g, t.q, j, q.seen).v * t.w / 100), 1)), top = (rs, d, q) => rs.filter(x => x.pt >= 32000).map(x => fight(q, x, d, th, val, cost)).sort((a, b) => b.ev - a.ev)[0];
-    const stay = top(routes(q, P.hand, P.melds), 0, q);
-    for (const a of G.actions(g, p)) if (a.t === 'pon' || a.t === 'chi') {
-      const rest = P.hand.filter(i => !a.use.includes(i)), melds = [...P.melds, { type: a.t, k: a.t === 'chi' ? Math.min(k, ...a.use.map(kind)) : k, tiles: [g.react.id, ...a.use] }], o = { ...q, open: true };
-      for (const id of new Map(rest.map(i => [kind(i), i])).values()) if (kind(id) !== k) { const f = top(routes(o, rest.filter(i => i !== id), melds).filter(x => x.sh <= 1), risk(kind(id)), o); if (f && (!best || f.ev > best.ev)) best = { ...f, a }; }
-    }
-    return best && best.ev > Math.max(set.line, stay ? stay.ev : 0) ? best : null;
-  }
-
   // ---- 狙い ----
   const label = n => n.replace('立直', 'リーチ').replace('断么九', 'タンヤオ');
   // いま見込みのある役。先頭が本命。形は Aim.yaku と同じで、sh は何手でテンパイするか、extra は最短より何手多いか
@@ -241,34 +211,6 @@ const Route = (() => {
     rs.splice(rs.indexOf(top), 1); rs.unshift(top); r.aims = aims([top, ...rs.slice(1).filter(x => x.ev >= top.ev * 0.25)]);
     return { ...r.aims[0], fresh: was?.key !== top.key, from: was?.name, drawn: g.drawn === null ? undefined : kind(g.drawn) };
   }
-  // 切った牌の評価。狙いの役を外す一打を見直したい打牌に数える。ほかは Coach.grade と同じ
-  function grade(g, r, id, riichi) {
-    const m = r.list.find(o => o.k === kind(id)), b = r.best, x = r.aims?.[0], old = C.grade(g, r, id, riichi);
-    if (m !== b && r.brave && !m.routes.some(y => y.key === r.brave.x.key && y.sh <= r.brave.x.sh)) { const w = r.brave.x; return { rank: 'miss', type: 'yaku', text: `${label(w.name)}まであと${w.sh}手、約${Math.round(w.pt / 100) * 100}点の手です。攻められていても、降りるより${kname(b.k)}切りで押すほうが見合いました。` }; }
-    if (m !== b && r.duty && r.mode === 'push' && m.sh > b.sh) return { rank: 'miss', type: 'back', text: `最終局の${r.duty.me + 1}着で、降りても順位は上がりません。${kname(b.k)}切りで${b.sh ? `あと${b.sh}手を保って` : 'テンパイして'}押す場面でした。` };
-    if (!x || r.mode !== 'attack' || m === b || m.value === undefined || old.type === 'red') return old;
-    const has = m.routes.find(y => y.key === x.key), lost = !has || has.sh > x.sh;
-    if (m.value < b.value * 0.45 && lost) return { rank: 'miss', type: 'yaku', text: m.routes.length ? `${kname(m.k)}を切ると、狙いの${x.label}が遠のきます。${kname(b.k)}切りなら${x.sh ? `あと${x.sh}手` : 'テンパイ'}でした。` : `${kname(m.k)}を切ると、和了れる役が残りません。${kname(b.k)}切りなら${x.label}が残りました。` };
-    if (!r.turned) return old;
-    if (m.value >= b.value * 0.7) return { rank: 'good', text: m === r.turned ? `進む牌の枚数はこちらが上です。役まで見ると、${x.label}に向かう${kname(b.k)}切りが上でした。` : `ほぼ同じ価値です。${x.label}に向かう${kname(b.k)}切りが上でした。` };
-    if (m.sh <= b.sh) return { rank: 'miss', type: 'yaku', text: `${kname(m.k)}切りは速くても、${lost ? `狙いの${x.label}が遠のきます` : '打点が残りません'}。${kname(b.k)}切りなら約${x.pt}点が見えました。` };
-    return old;
-  }
-  // なぜその一打か。役の側からの理由を、Coach.explain の前に添える
-  function reason(g, r) {
-    if (r.brave) { const w = r.brave.x; return `${label(w.name)}まであと${w.sh}手で、約${Math.round(w.pt / 100) * 100}点の手です。`; }
-    if (r.duty) return r.mode === 'fold' ? `${G.stage(g)}のトップ目です。` : r.duty.me ? `${G.stage(g)}の${r.duty.me + 1}着です。${r.duty.up ? '和了れば順位が上がります。' : ''}` : '';
-    const x = r.aims?.[0]; if (!x || r.mode !== 'attack') return '';
-    const way = x.done ? `${x.label}は確定。` : `${x.label}まで${x.sh ? `あと${x.sh}手` : 'テンパイ'}で、`;
-    if (r.turned) { const o = r.turned, b = r.best; return `枚数だけなら${kname(o.k)}切りですが、${o.routes.length ? `${way.replace(/で、$/, 'です。')}約${x.pt}点が見える${kname(b.k)}切りをすすめます。` : `それでは和了れる役が残りません。${x.label}が残る${kname(b.k)}を切ります。`}`; }
-    if (G.isOpen(g.pl[0]) && x.sh > r.best.sh) return `狙いは${x.label}。形だけなら${r.best.sh ? `あと${r.best.sh}手` : 'テンパイ'}でも、役を付けるにはあと${x.sh}手です。`;
-    return `狙いは${x.label}。`;
-  }
-  // 回し打ちの場面か。リーチを受けていて、安全な牌が切れて、まだ追いつく見込みがある
-  function around(g, p, r) {
-    const w = set.turn[r.now], t = g.pl[p].river.length + 1;
-    return r.mode === 'fold' && !r.duty && !r.guard && w && t <= w[0] && r.best.danger <= 3 && r.threats.some(x => x.riichi) ? { gain: w[1] } : null;
-  }
-  return { around, label, aims, follow, grade, reason, set, weigh, call, defs, routes, scene, refine, DUTY, dare, worthOf, chance, points, alive, breaks, lone };
+  return { label, aims, follow, set, defs, routes, scene, refine, DUTY, pain, fight, worthOf, chance, points, alive, breaks, lone };
 })();
 if (typeof module !== 'undefined') module.exports = Route;

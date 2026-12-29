@@ -60,7 +60,8 @@ const Book = (root, cap, stack) => {
   pgr.innerHTML = '<button type="button" aria-label="前のページ">‹</button><span></span><button type="button" aria-label="次のページ">›</button>';
   pgr.children[0].onclick = () => turn(-1); pgr.children[2].onclick = () => turn(1);
   new MutationObserver(() => { if (!busy) { busy = 1; queueMicrotask(() => { busy = 0; if (root.isConnected) sync(); }); } }).observe(bd, { childList: true, subtree: true, characterData: true });
-  bd.addEventListener('load', () => layout(), true);
+  // 牌の画像は1手で100枚以上読み込まれるので、測り直しは1コマに1回へまとめる
+  let due = 0; bd.addEventListener('load', () => { due ||= requestAnimationFrame(() => { due = 0; if (root.isConnected) layout(); }); }, true);
   let last = 0;
   bd.addEventListener('wheel', e => { if (Math.abs(e.deltaY) < 8 || e.target.closest('textarea') || Date.now() - last < 220) return; last = Date.now(); turn(Math.sign(e.deltaY)); }, { passive: true });
   let x0 = null; bd.addEventListener('touchstart', e => { x0 = e.target.closest('#moves,input,textarea') ? null : [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
