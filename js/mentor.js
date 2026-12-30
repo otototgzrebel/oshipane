@@ -113,7 +113,6 @@ const Mentor = (() => {
   // ---- 打牌の評価 ----
   // 見込みがどれだけ下がったかで決める。種類は、下がった理由のうちいちばん目立つもの
   function grade(g, r, id, riichi) {
-    if (!r.mentor) return T.grade(g, r, id, riichi);
     const k = kind(id), m = r.list.find(o => o.k === k), b = r.best, loss = b.pt - m.pt;
     if (m === b && G.isRed(g, id) && !G.isRed(g, b.id)) return { rank: 'miss', type: 'red', text: '同じ牌なら、赤ではないほうを切りましょう。' };
     if (m === b) return r.riichi && !riichi ? { rank: 'good', text: '切る牌は最善。ここはリーチもかけたいところでした。' } : { rank: 'best', text: '' };

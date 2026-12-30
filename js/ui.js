@@ -7,7 +7,7 @@
   set.joy = { level: 'rich', wish: 'any', face: 'std', tip: true, ...set.joy }; set.joy.rec = { ...Joy.blank(), ...set.joy.rec }; // 「推しとごほうび麻雀」の設定と記録
   // 時間で消える表示のうち、設定で出さないことにしたもの。[キー, 名前, 説明]
   if (!Array.isArray(set.mates)) set.mates = Unlock.BASE.slice(); // 対局に来る相手。unlock.js
-  const TOASTS = [['say', 'コーチのひとこと', '出さなくても、同じ内容が「一手」の欄に出ます'], ['lesson', '指導の卒業と復活'], ['step', '1手戻る、進むの説明'], ['call', 'ポン、チー、カン、リーチの大きな文字', '出さないときは、相手の手牌に小さな札を付けます'], ['gasp', '危険牌を通したときの相手の驚き', `${About.exam}だけ`], ['plan', '作戦ボード(だれに何をすれば勝てるか)', '出さなくても、卓の左下の札を押すと開きます'], ['tora', 'リーチをかけたあとの皮算用', '出さなくても、卓の左下の札を押すと出ます'], ['oya', '親番、連荘、親流れのひとこと'], ['join', '新しい対戦相手の登場シーン', '出さなくても、「あなたの成績」の「相手」で見られます'], ['joy', `${About.joy.title}の、配牌の知らせ`], ['mad', '長く止まっているときの、相手の催促', '「トイレ」を押している間は出ません'], ['pay', '和了したときに、点が流れる大きな矢印', '出さなくても、結果の画面に同じ動きの図が出ます'], ['yell', '和了したときの、役と「倍満！」などの読み上げ', '矢印の前に出ます。画面を押すと飛ばせます']];
+  const TOASTS = [['say', 'コーチのひとこと', '出さなくても、同じ内容が「一手」の欄に出ます'], ['lesson', '指導の卒業と復活'], ['step', '1手戻る、進むの説明'], ['call', 'ポン、チー、カン、リーチの大きな文字', '出さないときは、相手の手牌に小さな札を付けます'], ['gasp', '危険牌を通したときの相手の驚き', `${About.exam}だけ`], ['plan', '作戦ボード(だれに何をすれば勝てるか)', '出さなくても、卓の左下の札を押すと開きます'], ['tora', 'リーチをかけたあとの皮算用', '出さなくても、卓の左下の札を押すと出ます'], ['oya', '親番、連荘、親流れのひとこと'], ['join', '新しい対戦相手の登場シーン', '出さなくても、「あなたの成績」の「相手」で見られます'], ['joy', `${About.joy.title}の、配牌の知らせ`], ['mad', '長く止まっているときの、催促と自動の休憩', '「トイレ」を押している間は出ません'], ['pay', '和了したときに、点が流れる大きな矢印', '出さなくても、結果の画面に同じ動きの図が出ます'], ['yell', '和了したときの、役と「倍満！」などの読み上げ', '矢印の前に出ます。画面を押すと飛ばせます']];
   const off = k => Array.isArray(set.hide) && set.hide.includes(k);
   // 指導の要素。前の版の設定で消してあったものは、手動で消したものとして固定する
   set.dan ??= set.bub;
@@ -1023,9 +1023,10 @@
     }
     return [`${ladder}${need}`, plan];
   }
-  function leave() {
+  // auto: 長く打たないので、相手が気をきかせて休憩にした
+  function leave(auto = false) {
     if (!canLeave() || dlg.open) return;
-    stopTimer(); sweep(); const t0 = Date.now(), who = { 1: castOf(1), 2: castOf(2), 3: castOf(3) }, next = Chat.script(who); let timer2 = 0, clock2 = 0;
+    stopTimer(); sweep(); const t0 = Date.now(), who = { 1: castOf(1), 2: castOf(2), 3: castOf(3) }, next = Chat.script(who, Math.random, auto); let timer2 = 0, clock2 = 0;
     const secs = () => Math.floor((Date.now() - t0) / 1000), stamp = () => { const s = secs(); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
     const back = () => { clearTimeout(timer2); clearInterval(clock2); Sound.hush(); close(); stir(); if (!g.dream) { const q = 1 + (g.acts?.length || 0) % 3; chatter([{ q, text: Chat.LINES[who[q]].back }]); drawBubs(); } if (myTurn()) clockOn(); else tick(); };
 const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600, page = !plan ? pg('', rank, 'br') : wide ? pg('', `<div class="br2"><div>${rank}</div><div><h3>これからの戦術</h3>${plan}</div></div>`, 'br one') : pg('順位と点数', rank, 'br') + pg('戦術', plan, 'br');
@@ -1043,13 +1044,14 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
     $('awb').onclick = back; $('awb').focus({ preventScroll: true });
   }
   $('away').onclick = () => { $('away').blur(); leave(); };
-  // ボタンを押さずに、あなたの番で長く止まっていると、相手がいら立つ。画面を触っている間は、考えている途中とみて数えない
-  const MAD = [40, 80, 140]; let still = Date.now(), madN = 0;
+  // ボタンを押さずに、あなたの番で長く止まっていると、相手がいら立つ。3回催促しても動かなければ、トイレとみなして休憩にする。画面を触っている間は、考えている途中とみて数えない
+  const MAD = [40, 75, 110], GONE = 130; let still = Date.now(), madN = 0;
   function stir() { still = Date.now(); madN = 0; }
   for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(e, stir, { capture: true, passive: true });
   setInterval(() => {
     if (!g || document.hidden || dlg.open || !canLeave() || g.dream || off('mad') || !(g.phase === 'react' ? myActs().length > 1 : g.turn === 0)) return stir();
     if (madN < MAD.length && Date.now() - still >= MAD[madN] * 1000) { const q = 1 + ((g.acts?.length || 0) + madN) % 3; chatter([{ q, text: Chat.LINES[castOf(q)].mad[madN++] }]); drawBubs(); }
+    else if (madN === MAD.length && Date.now() - still >= GONE * 1000) leave(true);
   }, 1000);
   function apply(p, a) {
     const from = g.turn; if (!p && a.t !== 'pass') { board.open = tora = false; toraDue = a.t === 'riichi' && !off('tora') && !turbo(); } // 打ったら、作戦ボードは縮める
