@@ -70,6 +70,23 @@ const Fx = (() => {
     show(`<div class="fxt"><i></i>${tileHtml}<b>${text}</b></div>`, 2600);
     const s = document.getElementById('stage'); s.classList.remove('quake'); void s.offsetWidth; s.classList.add('quake');
   }
+  // ---- 手牌を倒す。和了と、流局のテンパイで、伏せていた手を1枚ずつパタパタと開く ----
+  // rows: [{ me, name, note, n: 手の中の枚数, tiles: [[表の牌の html, 左からの位置]], melds: html, w: 牌の幅, win: 和了牌の位置(なければ -1) }]。速さは時刻(ミリ秒)で返す
+  const FALL = { start: 160, step: 26, drop: 300, win: 190, look: 480 };
+  function openTime(rows, fast) {
+    if (!rows.length) return { land: 0, done: 0, end: 0 };
+    const k = fast ? 0.45 : 1, n = Math.max(...rows.map(r => r.n)), land = (FALL.start + n * FALL.step + FALL.drop) * k, done = land + (rows.some(r => r.win >= 0) ? FALL.win * k : 0);
+    return { k, land, done, end: done + FALL.look * k };
+  }
+  function open(rows, fast) {
+    shut(); if (!rows.length) return;
+    const T = openTime(rows, fast), el = document.createElement('div'), up = rows.filter(r => !r.me), top = 600 - Math.max(0, up.length - 1) * 54; el.id = 'open'; el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = `--drop:${FALL.drop * T.k}ms;--land:${T.land}ms;--win:${FALL.win * T.k}ms`;
+    el.innerHTML = rows.map(r => `<div class="or${r.me ? ' me' : ''}" style="top:${r.me ? 794 : top + up.indexOf(r) * 108}px"><p><b>${r.name}</b>${r.note}</p>${r.tiles.map(([h, x], i) => `<span class="ot${i === r.win ? ' wt' : ''}" style="left:${x}px;--w:${r.w}px;--at:${Math.round((FALL.start + i * FALL.step) * T.k)}ms">${h}${r.me || i === r.win ? '' : '<span class="tile back"></span>'}</span>`).join('')}${r.melds}</div>`).join('');
+    document.getElementById('stage').append(el);
+  }
+  const shut = () => document.getElementById('open')?.remove();
+
   // ---- 和了の得点移動。払う人から和了った人へ、画面全体を使って大きな矢印を飛ばし、点棒を流し込む ----
   // moves の v は、その和了の合計の点数。矢印の太さと派手さは、この点数で決まる。lv: 0=3900点未満、1=満貫未満、2=満貫、3=跳満、4=倍満以上、5=役満
   // d: { moves: [{ from, to, n, v }], lv, seats: [{ name, face, before, after, delta }], head, total, pot, fast, still, label }
@@ -137,7 +154,7 @@ const Fx = (() => {
     return { el, go, light: c => l[q.indexOf(c)].classList.add('on') };
   }
   const later = (f, ms) => timers.push(setTimeout(f, ms));
-  function clear() { timers.forEach(clearTimeout); timers = []; box().replaceChildren(); document.getElementById('pay')?.remove(); document.getElementById('stage').classList.remove('quake'); }
-  return { kanchan, penchan, atama, pull, kinds, many, finish, word, over, slam, pay, payTime, payLevel, thick, later, clear };
+  function clear() { timers.forEach(clearTimeout); timers = []; box().replaceChildren(); shut(); document.getElementById('pay')?.remove(); document.getElementById('stage').classList.remove('quake'); }
+  return { kanchan, penchan, atama, pull, kinds, many, finish, word, over, slam, open, openTime, shut, pay, payTime, payLevel, thick, later, clear };
 })();
 if (typeof module !== 'undefined') module.exports = Fx;

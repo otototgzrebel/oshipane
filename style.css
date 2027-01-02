@@ -1019,3 +1019,25 @@ dialog.arrive{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;
 @media(max-height:480px) and (orientation:landscape){.mates{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.mates button,.mates div{padding:3px 6px;gap:6px;font-size:11.5px;line-height:1.25}.mates b{font-size:12.5px}.mates svg,.mates i{width:40px;height:40px}}
 .arrive .arvft button{flex:none;width:auto;margin:0;height:auto;min-height:40px;padding:4px 20px}.arrive .arvft span+button{margin-left:0}
 @media(max-width:720px) and (max-height:720px) and (orientation:portrait){.mates{gap:4px}.mates button,.mates div{padding:2px 5px;font-size:11px}.mates svg,.mates i{width:32px;height:32px;font-size:20px}.mates b{font-size:12px}.mates button em{display:none}}
+
+/* 手牌を倒す(Fx.open)。帯は下の捨て牌と重ならないよう、透かさない */
+#open{position:absolute;inset:0;z-index:1;pointer-events:none}
+#open .or{position:absolute;left:0;width:860px;height:106px;background:#0c2a21;box-shadow:0 0 0 2px #f6f8f366,0 8px 22px #0009;border-radius:8px;perspective:700px;animation:orin .14s both}
+#open .or p{position:absolute;left:12px;top:1px;margin:0;font-size:16px;line-height:22px;color:#fff}#open .or p b{color:var(--gold);margin-right:8px}
+body.sm #open .or p{font-size:20px}
+#open .or>.tile{animation:orin .14s both}
+#open .ot{position:absolute;top:26px;width:var(--w);height:calc(var(--w)*1.36);transform-style:preserve-3d}
+#open .ot .tile{left:0!important;top:0!important;transform-origin:50% 100%;backface-visibility:hidden}
+#open .ot>.tile:first-child{animation:fallin calc(var(--drop)*.55) calc(var(--at) + var(--drop)*.45) cubic-bezier(.5,0,.9,.6) both}
+#open .ot>.back{animation:fallout calc(var(--drop)*.45) var(--at) ease-in both}
+#open .me .ot>.tile:first-child{animation:fallme var(--drop) var(--at) cubic-bezier(.4,0,.8,.6) both}
+#open .wt>.tile:first-child,#open .me .wt>.tile:first-child{animation:wtin var(--win) var(--land) cubic-bezier(.6,0,.9,.5) both;box-shadow:0 0 0 3px var(--gold),0 0 18px var(--gold)}
+#stage:has(#open .me) #hand{visibility:hidden}
+/* 席の小さな手牌も、帯の手牌に合わせて開く */
+.tile.rv::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:linear-gradient(#f0b944,#dc9a25);transform-origin:50% 100%;animation:cover .18s .4s ease-in both}@keyframes cover{to{transform:scaleY(0)}}
+@keyframes orin{from{opacity:0}}
+@keyframes fallin{0%{opacity:0;transform:rotateX(84deg)}1%{opacity:1}70%{transform:rotateX(0)}84%{transform:rotateX(9deg)}100%{opacity:1;transform:none}}
+@keyframes fallout{0%{transform:none}99%{opacity:1}100%{opacity:0;transform:rotateX(-84deg)}}
+@keyframes fallme{0%{transform:translateY(-9px)}45%{transform:translateY(-16px) rotateX(-64deg)}80%{transform:none}90%{transform:rotateX(-10deg)}100%{transform:none}}
+@keyframes wtin{0%{opacity:0;transform:translateY(-90px) scale(1.7) rotate(-9deg)}40%{opacity:1}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.tile.rv::before{display:none}#open *{animation:none!important}#open .ot>.back{display:none}}

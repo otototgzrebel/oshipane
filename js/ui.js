@@ -123,7 +123,7 @@
       const drew = g.phase === 'discard' && g.turn === p && g.drawn !== null;
       P.hand.forEach((id, i) => {
         const x = 130 + i * 30 + (drew && i === P.hand.length - 1 ? 10 : 0);
-        out.push(open ? tile(id, x, 742, '', 30) : tile(null, x, 742, 'back', 30));
+        out.push(open ? tile(id, x, 742, res && set.fx ? 'rv' : '', 30) : tile(null, x, 742, 'back', 30));
       });
       // 上家の鳴いた牌は、言い切りの帯の上に出るところまで寄せる
       const end = 180 + P.hand.length * 30, wide = P.melds.reduce((a, m) => a + meldHtml(m, p, 0, 0, 30)[1] + 8, 0);
@@ -1096,7 +1096,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
     if (a.t === 'discard' && !shout) feel(p);
     advice = null; picking = false; sel = hov = clock = null; peek = forced = false;
     saveG(g); // 1手ごとに保存するので、いつ閉じても続きから始められる
-    reading = false; hold = hit ? finale(hit) : calm && set.fx ? 1900 : 0;
+    reading = false; const fell = g.phase === 'end' && set.fx ? lay() : 0; hold = Math.max(fell && fell.end, hit ? finale(hit, fell.done) : calm && set.fx ? 1900 : 0);
     if (g.phase === 'end' && g.result.wins?.some(w => (w.p && Cast.LIST[castOf(w.p)].aura) || (w.from && Cast.LIST[castOf(w.from)].spill))) hold = Math.max(hold, 2400); // 女神の光と、吐く姿を見せる間
     if (g.phase === 'end' && g.result.type === 'win' && set.fx && !off('pay')) hold = payShow(hold);
     if (calm && set.fx) { Fx.clear(); Fx.later(() => { Fx.word('よく耐えた！', `我慢の${calm.n}巡、放銃ゼロ`); Sound.play('brave'); Sound.say('よく耐えた！', 0); }, 200); }
@@ -1122,10 +1122,24 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
   }
   // 和了の演出。かかる時間(ミリ秒)を返す。卓を押せば飛ばせる
   let hold = 0;
-  function finale({ win, slam, words }) {
+  // 和了った手(流局ではテンパイの手)を倒して見せる。相手の手は卓の中ほどに大きく、あなたの手は手牌の場所で開く
+  function lay() {
+    const r = g.result, list = r.type === 'win' ? r.wins.map(x => ({ p: x.p, id: x.id, note: x.from === null ? 'ツモ' : 'ロン' })) : (r.tenpai || []).map(p => ({ p, note: 'テンパイ' }));
+    const rows = list.map(({ p, id, note }) => {
+      const P = g.pl[p], won = id !== undefined, hand = P.hand.filter(i => !won || i !== id), wide = w => hand.length * w + (won ? w * 1.25 : 0) + P.melds.reduce((a, m) => a + meldHtml(m, p, 0, 0, w)[1] + 10, 0);
+      let w = 58; while (w > 30 && wide(w) > 824) w--;
+      let x = Math.round((860 - wide(w)) / 2); const tiles = hand.map(i => { const t = [tile(i, 0, 0, isDora(i) ? 'dora' : ''), x]; x += w; return t; }); if (won) { x += Math.round(w * 0.25); tiles.push([tile(id, 0, 0, isDora(id) ? 'dora' : ''), x]); x += w; }
+      let melds = ''; for (const m of P.melds.slice().reverse()) { x += 10; const [h, n] = meldHtml(m, p, x, 26, w); melds += h.join(''); x += n; }
+      return { me: !p, name: NAMES[p], note, n: hand.length, tiles, melds, w, win: won ? hand.length : -1 };
+    });
+    const fast = turbo(), t = Fx.openTime(rows, fast); if (!rows.length) return t;
+    Fx.open(rows, fast); Fx.later(() => Sound.play(fast ? 'fall2' : 'fall', list[0].p), 160 * t.k); if (list[0].id !== undefined) Fx.later(() => Sound.play('tile', list[0].p), t.done - 20);
+    return t;
+  }
+  function finale({ win, slam, words }, from = 0) {
     let at = 0;
-    if (slam) { at = 250; Fx.later(() => { Fx.slam(tile(win.id, -60, -82, '', 120), slam); Fx.later(() => Sound.play('slam'), 170); }, at); at += 1250; }
-    for (const [big, small] of words) { const t = at || 700; Fx.later(() => { Fx.word(big, small); Sound.say(big, 0, 1, true); }, t); at = t + Math.max(950, set.sound && set.voice && Sound.hasVoice() ? Sound.length(big, 1.15, set.mora).ms + 100 : 0); } // 前のひとことを言い終わるまで、次へ進まない
+    if (slam) { at = Math.max(250, from); Fx.later(() => { Fx.slam(tile(win.id, -60, -82, '', 120), slam); Fx.later(() => Sound.play('slam'), 170); }, at); at += 1250; }
+    for (const [big, small] of words) { const t = at || Math.max(700, from); Fx.later(() => { Fx.word(big, small); Sound.say(big, 0, 1, true); }, t); at = t + Math.max(950, set.sound && set.voice && Sound.hasVoice() ? Sound.length(big, 1.15, set.mora).ms + 100 : 0); } // 前のひとことを言い終わるまで、次へ進まない
     return at ? at + 350 : 0;
   }
   // 和了の得点移動を画面いっぱいに見せる。at: ほかの演出が終わる時刻。全部が終わる時刻を返す
@@ -1175,7 +1189,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
       else Fx.later(() => next(0), lasts(c));
     };
     reading = !!d.calls;
-    Fx.later(() => { const p = Fx.pay(d, endHold); if (d.calls) Fx.later(() => call(p, 0), 250); else fly(p); }, at);
+    Fx.later(() => { Fx.shut(); const p = Fx.pay(d, endHold); if (d.calls) Fx.later(() => call(p, 0), 250); else fly(p); }, at);
     return at + lead + T.end;
   }
   // 発声(ポン、リーチ、ロンなど)でいったん止める。右下に残り秒数を出し、押すとすぐ進む
