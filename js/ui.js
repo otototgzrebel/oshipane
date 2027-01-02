@@ -1089,7 +1089,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
     if (g.phase !== 'end') shout ||= said;
     const hit = set.fx ? Fx.finish(g) : null, pulled = set.fx && Fx.pull(g), wide = had === null || g.phase === 'end' || g.pl[0].furiten ? '' : Fx.many(Fx.kinds(g, g.pl[0].hand), had), calm = calmed();
     if (hands && g.dream && !riding() && g.phase !== 'end' && g.pl.some((P, i) => i && P.melds.length > hands[i])) { const c = Dream.called(g, g.acts); swerve(hope, c); }
-    if (hit) Fx.clear();
+    if (hit || calm && set.fx) Fx.clear(); // 手牌を倒す演出(lay)より先に片付ける
     const closed = follow(p, a);
     if (g.phase === 'end' && !closed) { closeHand(); closeLap(); collect(); }
     if (g.joy) joyNote(p, a, joyWas);
@@ -1099,7 +1099,7 @@ const [rank, plan] = briefHtml(), wide = innerWidth >= 900 && innerHeight >= 600
     reading = false; const fell = g.phase === 'end' && set.fx ? lay() : 0; hold = Math.max(fell && fell.end, hit ? finale(hit, fell.done) : calm && set.fx ? 1900 : 0);
     if (g.phase === 'end' && g.result.wins?.some(w => (w.p && Cast.LIST[castOf(w.p)].aura) || (w.from && Cast.LIST[castOf(w.from)].spill))) hold = Math.max(hold, 2400); // 女神の光と、吐く姿を見せる間
     if (g.phase === 'end' && g.result.type === 'win' && set.fx && !off('pay')) hold = payShow(hold);
-    if (calm && set.fx) { Fx.clear(); Fx.later(() => { Fx.word('よく耐えた！', `我慢の${calm.n}巡、放銃ゼロ`); Sound.play('brave'); Sound.say('よく耐えた！', 0); }, 200); }
+    if (calm && set.fx) { Fx.later(() => { Fx.word('よく耐えた！', `我慢の${calm.n}巡、放銃ゼロ`); Sound.play('brave'); Sound.say('よく耐えた！', 0); }, 200); }
     tick();
     if (riding()) return void (dared = null); // 自動で進めている間は、一打ごとの演出を出さない
     if (g.phase === 'end') dared = null;
